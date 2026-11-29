@@ -1,0 +1,149 @@
+{
+  "month": "2026-10",
+  "generatedAt": "2026-11-05T08:25:58Z",
+  "windowMonths": 12,
+  "worseMonths": 6,
+  "longDistance": {
+    "runs": 31074,
+    "measured": 29254,
+    "avgDelayMin": 16.1,
+    "medianDelayMin": 7.0,
+    "fullCancelPct": 2.1
+  },
+  "prevMonth": {
+    "month": "2026-09",
+    "avgDelayMin": 18.5,
+    "fullCancelPct": 2.7
+  },
+  "regional": {
+    "runs": 700044,
+    "measured": 662618,
+    "avgDelayMin": 4.1,
+    "fullCancelPct": 2.2
+  },
+  "minTrainRuns": 15,
+  "worstTrains": [
+    {
+      "name": "FLX 1328",
+      "slug": "flx-1328",
+      "origin": "Berlin Südkreuz",
+      "dest": "Köln Hbf",
+      "runs": 31,
+      "avg": 75.3
+    },
+    {
+      "name": "FLX 1807",
+      "slug": "flx-1807",
+      "origin": "Hamburg Hbf",
+      "dest": "Köln Hbf",
+      "runs": 18,
+      "avg": 73.4
+    },
+    {
+      "name": "IC 60403",
+      "slug": "ic-60403",
+      "origin": "Amsterdam Centraal",
+      "dest": "Zürich HB",
+      "runs": 28,
+      "avg": 63.3
+    },
+    {
+      "name": "ICE 1541",
+      "slug": "ice-1541",
+      "origin": "Köln Hbf",
+      "dest": "Berlin Südkreuz",
+      "runs": 28,
+      "avg": 63.1
+    },
+    {
+      "name": "FLX 1327",
+      "slug": "flx-1327",
+      "origin": "Köln Hbf",
+      "dest": "Berlin Südkreuz",
+      "runs": 29,
+      "avg": 60.7
+    },
+    {
+      "name": "ICE 1520",
+      "slug": "ice-1520",
+      "origin": "Köln Hbf",
+      "dest": "Hamburg-Altona",
+      "runs": 25,
+      "avg": 57.1
+    },
+    {
+      "name": "ICE 1122",
+      "slug": "ice-1122",
+      "origin": "Köln Hbf",
+      "dest": "Hamburg-Altona",
+      "runs": 19,
+      "avg": 56.5
+    },
+    {
+      "name": "ICE 544",
+      "slug": "ice-544",
+      "origin": "Berlin Ostbahnhof",
+      "dest": "Köln Hbf",
+      "runs": 31,
+      "avg": 56.2
+    },
+    {
+      "name": "FLX 1242",
+      "slug": "flx-1242",
+      "origin": "Stuttgart Hbf",
+      "dest": "Hamburg Hbf",
+      "runs": 19,
+      "avg": 53.2
+    },
+    {
+      "name": "FLX 1321",
+      "slug": "flx-1321",
+      "origin": "Köln Hbf",
+      "dest": "Berlin Südkreuz",
+      "runs": 30,
+      "avg": 52.9
+    }
+  ],
+  "bestTrains": [
+    {
+      "name": "EC 230",
+      "slug": "ec-230",
+      "origin": "Gdynia Glowna",
+      "dest": "Berlin Hauptbahnhof",
+      "runs": 24,
+      "avg": -3.3
+    },
+    {
+      "name": "RJ 87",
+      "slug": "rj-87",
+      "origin": "München Hbf",
+      "dest": "Bologna Centrale",
+      "runs": 30,
+      "avg": -2.4
+    },
+    {
+      "name": "RJ 83",
+      "slug": "rj-83",
+      "origin": "München Hbf",
+      "dest": "Bologna Centrale",
+      "runs": 30,
+      "avg": -1.8
+    },
+    {
+      "name": "RJX 265",
+      "slug": "rjx-265",
+      "origin": "München Hbf",
+      "dest": "Wien Hbf",
+      "runs": 30,
+      "avg": -1.8
+    },
+    {
+      "name": "RJ 85",
+      "slug": "rj-85",
+      "origin": "München Hbf",
+      "dest": "Venezia Santa Lucia",
+      "runs": 30,
+      "avg": -1.7
+    }
+  ]
+}

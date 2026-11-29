@@ -30,6 +30,7 @@ const DATA_DIR = path.join(ROOT, "data");
 const FONT_DIR = path.join(ROOT, "scripts", "fonts");
 const OUT_DIR = path.join(ROOT, "public", "og");
 const SAMPLE = process.env.OG_SAMPLE || "";
+const ONLY_MONTHS = process.env.OG_ONLY === "months";
 const W = 1200;
 const H = 630;
 
@@ -60,8 +61,13 @@ const MONTHS = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   de: ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."],
 };
+const MONTHS_LONG = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  de: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+};
 const NBSP = "\u00a0";
 const monthLabel = (m, lang) => `${MONTHS[lang][Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+const monthLong = (m, lang) => `${MONTHS_LONG[lang][Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 const spanLabel = (a, b, lang) => `${monthLabel(a, lang)} ${lang === "de" ? "bis" : "to"} ${monthLabel(b, lang)}`;
 const dec = (lang) => (lang === "de" ? "," : ".");
 const fmt1 = (n, lang) => n.toFixed(1).replace(".", dec(lang));
@@ -551,6 +557,138 @@ function leagueWide(worst, t, lang, span, n) {
   );
 }
 
+// ---------------------------------------------------------------- monthly report cards
+
+function monthVsLine(r, t, lang) {
+  const prev = r.prevMonth;
+  if (!prev) return null;
+  const diff = Math.round((r.longDistance.avgDelayMin - prev.avgDelayMin) * 10) / 10;
+  const prevLabel = monthLong(prev.month, lang);
+  const prevAvg = fmt1(prev.avgDelayMin, lang);
+  if (diff < 0) return t("month.vsDown", { diff: fmt1(-diff, lang), prev: prevLabel, prevAvg });
+  if (diff > 0) return t("month.vsUp", { diff: fmt1(diff, lang), prev: prevLabel, prevAvg });
+  return t("month.vsSame", { prev: prevLabel, prevAvg });
+}
+
+function monthWide(r, t, lang) {
+  const label = monthLong(r.month, lang);
+  const ld = r.longDistance;
+  const reg = r.regional;
+  const sp = lang === "de" ? NBSP : " ";
+  const vsLine = monthVsLine(r, t, lang);
+  const worseLine =
+    r.worseMonths === 0
+      ? t("month.worse0", { n: r.windowMonths })
+      : t("month.worse", { worse: r.worseMonths, n: r.windowMonths });
+  const num = String(Math.max(0, Math.round(ld.avgDelayMin)));
+  return sheet(
+    W,
+    H,
+    [34, 60, 26],
+    t("month.kicker"),
+    t,
+    d(
+      { flexGrow: 1, alignItems: "center" },
+      d(
+        { flexDirection: "column", width: 480 },
+        d({ fontFamily: COND, fontWeight: 800, fontSize: 74, lineHeight: 0.98 }, label),
+        d({ flexDirection: "column", marginTop: 22 }, [
+          factRow(`${fmt1(ld.medianDelayMin, lang)}${sp}${t("unit.min")}`, t("month.fact.median"), 22),
+          factRow(fmtShare1(ld.fullCancelPct, lang), t("month.fact.canc"), 22),
+          factRow(`${fmt1(reg.avgDelayMin, lang)}${sp}${t("unit.min")}`, t("month.fact.regional"), 22),
+        ]),
+      ),
+      vrule(),
+      d(
+        { flexDirection: "column", width: 560 },
+        d(
+          { alignItems: "flex-end", fontFamily: COND, fontWeight: 800, fontSize: 190, lineHeight: 0.8, letterSpacing: -4, color: C.ink },
+          num,
+          d({ fontSize: 68, lineHeight: 1, marginLeft: 10, marginBottom: 8, letterSpacing: 0 }, t("unit.min")),
+        ),
+        d({ marginTop: 18 }, rich(t("month.fig", { month: label }), 29)),
+        vsLine ? d({ fontSize: 22, fontWeight: 600, color: C.ink2, marginTop: 22, lineHeight: 1.25 }, vsLine) : null,
+        d({ fontSize: 20, color: C.muted, marginTop: 8, lineHeight: 1.25 }, worseLine),
+      ),
+    ),
+  );
+}
+
+function monthTrainRow(row, i, top, lang, min) {
+  const sp = lang === "de" ? NBSP : " ";
+  const barW = Math.max(3, Math.round((Math.max(0, row.avg) / top) * 100));
+  return d(
+    { alignItems: "center", height: 84, borderBottom: `2px solid ${C.rule}` },
+    d({ width: 48, fontFamily: COND, fontWeight: 800, fontSize: 36, color: C.ink2 }, String(i)),
+    d(
+      { flexDirection: "column", flexGrow: 1 },
+      d(
+        { alignItems: "center", whiteSpace: "nowrap" },
+        d({ fontFamily: COND, fontWeight: 800, fontSize: 36, lineHeight: 1 }, row.name),
+        d(
+          { alignItems: "center", fontSize: 22, color: C.muted, marginLeft: 14 },
+          clip(cardName(row.origin), 18),
+          d({ margin: "0 6px" }, arrow(18, C.muted)),
+          clip(cardName(row.dest), 18),
+        ),
+      ),
+      d({ width: 620, height: 12, background: C.track, marginTop: 8, position: "relative" }, d({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${barW}%`, background: delayColor(Math.max(0, row.avg)) })),
+    ),
+    d({ width: 190, justifyContent: "flex-end", fontFamily: COND, fontWeight: 800, fontSize: 44, lineHeight: 1 }, `${fmt1(row.avg, lang)}${sp}${min}`),
+  );
+}
+
+function monthPortrait(r, t, lang) {
+  const label = monthLong(r.month, lang);
+  const ld = r.longDistance;
+  const reg = r.regional;
+  const sp = lang === "de" ? NBSP : " ";
+  const min = t("unit.min");
+  const vsLine = monthVsLine(r, t, lang);
+  const num = String(Math.max(0, Math.round(ld.avgDelayMin)));
+  const worst = r.worstTrains.slice(0, 5);
+  const top = Math.max(1, ...worst.map((x) => x.avg));
+  const statCell = (labelText, valueText, isLast = false) =>
+    d(
+      { flexDirection: "column", flexGrow: 1, paddingRight: isLast ? 0 : 20, marginRight: isLast ? 0 : 20, borderRight: isLast ? "none" : `2px solid ${C.rule}` },
+      d({ fontSize: 22, color: C.muted, fontWeight: 500 }, labelText),
+      d({ fontFamily: COND, fontWeight: 800, fontSize: 48, lineHeight: 1.05, marginTop: 4 }, valueText),
+    );
+  return sheet(
+    1080,
+    1350,
+    [56, 64, 44],
+    t("month.kicker"),
+    t,
+    d({ fontFamily: COND, fontWeight: 800, fontSize: 108, lineHeight: 0.96, marginTop: 26 }, label),
+    d({ fontSize: 26, color: C.ink2, marginTop: 12 }, t("month.lede", { measured: fmtInt(ld.measured, lang), runs: fmtInt(ld.runs, lang) })),
+    d(
+      { alignItems: "flex-end", marginTop: 28 },
+      d(
+        { alignItems: "flex-end", fontFamily: COND, fontWeight: 800, fontSize: lang === "de" ? 220 : 240, lineHeight: 0.8, letterSpacing: -4, color: C.ink },
+        num,
+        d({ fontSize: 78, lineHeight: 1, marginLeft: 10, marginBottom: 10, letterSpacing: 0 }, min),
+      ),
+      d(
+        { flexDirection: "column", flexGrow: 1, marginLeft: 28, paddingBottom: 6 },
+        rich(t("month.fig", { month: label }), 36),
+        vsLine ? d({ fontSize: 24, fontWeight: 600, color: C.ink2, marginTop: 10, lineHeight: 1.2 }, vsLine) : null,
+      ),
+    ),
+    d(
+      { marginTop: 30, padding: "18px 0", borderTop: `3px solid ${C.ink}`, borderBottom: `2px solid ${C.rule}` },
+      statCell(t("month.fact.median"), `${fmt1(ld.medianDelayMin, lang)}${sp}${min}`),
+      statCell(t("month.fact.canc"), fmtShare1(ld.fullCancelPct, lang)),
+      statCell(t("month.fact.regional"), `${fmt1(reg.avgDelayMin, lang)}${sp}${min}`, true),
+    ),
+    d(
+      { flexDirection: "column", flexGrow: 1, marginTop: 28 },
+      d({ fontFamily: COND, fontWeight: 800, fontSize: 34, marginBottom: 8 }, t("month.card.worst")),
+      d({ flexDirection: "column", borderTop: `2px solid ${C.ink}` }, worst.map((row, i) => monthTrainRow(row, i + 1, top, lang, min))),
+    ),
+  );
+}
+
 // ---------------------------------------------------------------- io
 
 async function readUnits(folder) {
@@ -581,6 +719,78 @@ async function lateBySlug() {
     for (const r of await readJson(path.join(dir, name))) if (typeof r[12] === "string") map.set(r[12], r[6]);
   }
   return map;
+}
+
+/** Read frozen monthly reports under data/months/ plus build the latest finished month from data/monthly.json + search shards. */
+async function readMonths() {
+  const monthsDir = path.join(DATA_DIR, "months");
+  const bySlug = new Map();
+  const files = await fs.readdir(monthsDir).catch(() => []);
+  for (const f of files.sort()) {
+    if (!/^\d{4}-\d{2}\.json$/.test(f)) continue;
+    const slug = f.slice(0, 7);
+    bySlug.set(slug, await readJson(path.join(monthsDir, f)));
+  }
+  const monthlyFile = path.join(DATA_DIR, "monthly.json");
+  if (await fs.stat(monthlyFile).then(() => true, () => false)) {
+    const m = await readJson(monthlyFile);
+    const ldSeries = m.series.longDistance;
+    const latest = ldSeries[ldSeries.length - 1];
+    if (latest && !bySlug.has(latest.month)) {
+      const target = latest.month;
+      const prev = ldSeries.length > 1 ? ldSeries[ldSeries.length - 2] : null;
+      const reg = m.series.regional.find((x) => x.month === target);
+      if (reg) {
+        const worseMonths = ldSeries.filter((x) => x.avgDelayMin > latest.avgDelayMin).length;
+        const origins = await readJson(path.join(DATA_DIR, "foreign-origins.json")).catch(() => ({}));
+        const trains = [];
+        const sdir = path.join(DATA_DIR, "search");
+        for (const name of (await fs.readdir(sdir)).sort()) {
+          if (!/^s-.+\.json$/.test(name)) continue;
+          for (const r of await readJson(path.join(sdir, name))) {
+            if (r[2] !== 0) continue;
+            const hit = (r[17] || []).find((x) => x[0] === target && x[1] >= 15);
+            if (!hit) continue;
+            const trainName = `${r[0]} ${r[1]}`;
+            trains.push({
+              name: trainName,
+              slug: typeof r[12] === "string" ? r[12] : `${r[0]}-${r[1]}`.toLowerCase(),
+              origin: origins[trainName]?.[0] ?? r[9],
+              dest: r[10],
+              runs: hit[1],
+              avg: Math.round(hit[2] * 10) / 10,
+            });
+          }
+        }
+        const worstTrains = [...trains].sort((a, b) => b.avg - a.avg || b.runs - a.runs || a.name.localeCompare(b.name)).slice(0, 10);
+        const bestTrains = [...trains].sort((a, b) => a.avg - b.avg || b.runs - a.runs || a.name.localeCompare(b.name)).slice(0, 5);
+        bySlug.set(target, {
+          month: target,
+          generatedAt: m.generatedAt,
+          windowMonths: ldSeries.length,
+          worseMonths,
+          longDistance: {
+            runs: latest.runs,
+            measured: latest.measured,
+            avgDelayMin: latest.avgDelayMin,
+            medianDelayMin: latest.medianDelayMin,
+            fullCancelPct: latest.fullCancelPct,
+          },
+          prevMonth: prev ? { month: prev.month, avgDelayMin: prev.avgDelayMin, fullCancelPct: prev.fullCancelPct } : null,
+          regional: {
+            runs: reg.runs,
+            measured: reg.measured,
+            avgDelayMin: reg.avgDelayMin,
+            fullCancelPct: reg.fullCancelPct,
+          },
+          minTrainRuns: 15,
+          worstTrains,
+          bestTrains,
+        });
+      }
+    }
+  }
+  return [...bySlug.values()].sort((a, b) => b.month.localeCompare(a.month));
 }
 
 async function loadFonts() {
@@ -681,13 +891,15 @@ async function main() {
     await fs.mkdir(SAMPLE, { recursive: true });
   } else {
     await fs.mkdir(CACHE_DIR, { recursive: true });
-    await fs.rm(dir, { recursive: true, force: true });
-    await fs.mkdir(path.join(dir, "de"), { recursive: true });
+    if (!ONLY_MONTHS) {
+      await fs.rm(dir, { recursive: true, force: true });
+      await fs.mkdir(path.join(dir, "de"), { recursive: true });
+    }
   }
   const where = (base, lang, name) => (SAMPLE ? path.join(SAMPLE, `${lang}-${name}.png`) : path.join(lang === "de" ? path.join(base, "de") : base, `${name}.png`));
 
   let count = 0;
-  for (const lang of ["en", "de"]) {
+  if (!ONLY_MONTHS) for (const lang of ["en", "de"]) {
     const t = makeT(lang);
     const span = spanLabel(firstMonth, lastMonth, lang);
     const facts = recapFacts(stats, t, lang);
@@ -717,7 +929,7 @@ async function main() {
   // Route cards: one wide (link previews) and one portrait (to share) per route and language, plus the ranking.
   let routeCount = 0;
   const routesFile = path.join(DATA_DIR, "routes.json");
-  const hasRoutes = await fs.stat(routesFile).then(() => true, () => false);
+  const hasRoutes = !ONLY_MONTHS && (await fs.stat(routesFile).then(() => true, () => false));
   if (hasRoutes) {
     const rd = await readJson(routesFile);
     const rdir = path.join(OUT_DIR, "routes", lastMonth);
@@ -750,7 +962,36 @@ async function main() {
     }
   }
 
-  if (!SAMPLE) {
+  // Monthly report cards: kept per month under public/og/months/<YYYY-MM>/[de/] so older months stay live.
+  let monthCount = 0;
+  const months = await readMonths();
+  if (months.length > 0) {
+    for (const r of months) {
+      const mdir = path.join(OUT_DIR, "months", r.month);
+      if (!SAMPLE) {
+        await fs.rm(mdir, { recursive: true, force: true });
+        await fs.mkdir(path.join(mdir, "de"), { recursive: true });
+      }
+      for (const lang of ["en", "de"]) {
+        const t = makeT(lang);
+        const jobs = [
+          ["month", monthWide(r, t, lang), W, H],
+          ["month-portrait", monthPortrait(r, t, lang), 1080, 1350],
+        ];
+        for (const [name, node, w, hh] of jobs) {
+          const outName = SAMPLE ? `${name}-${r.month}` : name;
+          try {
+            await render(node, fonts, where(mdir, lang, outName), w, hh, true);
+            monthCount += 1;
+          } catch (e) {
+            throw new Error(`render months/${r.month}/${lang}/${name}.png failed: ${e.message}`);
+          }
+        }
+      }
+    }
+  }
+
+  if (!SAMPLE && !ONLY_MONTHS) {
     for (const entry of await fs.readdir(OUT_DIR, { withFileTypes: true })) {
       if (entry.isDirectory() && /^\d{4}-\d{2}$/.test(entry.name) && entry.name !== lastMonth) {
         await fs.rm(path.join(OUT_DIR, entry.name), { recursive: true, force: true });
@@ -758,9 +999,13 @@ async function main() {
     }
   }
 
-  const pruned = SAMPLE ? 0 : await pruneCache();
+  const pruned = SAMPLE || ONLY_MONTHS ? 0 : await pruneCache();
   const ms = Math.round(performance.now() - started);
-  console.log(`og: ${count} images -> ${SAMPLE ? SAMPLE : `public/og/${lastMonth}/`}, ${routeCount} route images in ${ms} ms (${cacheStats.hit} from cache, ${cacheStats.drawn} drawn, ${pruned} stale cache files removed)`);
+  if (ONLY_MONTHS) {
+    console.log(`og: ${monthCount} month images -> public/og/months/ in ${ms} ms (${cacheStats.hit} from cache, ${cacheStats.drawn} drawn)`);
+  } else {
+    console.log(`og: ${count} images -> ${SAMPLE ? SAMPLE : `public/og/${lastMonth}/`}, ${routeCount} route images, ${monthCount} month images in ${ms} ms (${cacheStats.hit} from cache, ${cacheStats.drawn} drawn, ${pruned} stale cache files removed)`);
+  }
 }
 
 main().catch((e) => {

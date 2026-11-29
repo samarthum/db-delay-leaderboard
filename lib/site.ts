@@ -35,4 +35,9 @@ export function routeImagePath(lastMonth: string, name: string, lang: Lang = "en
   return `/og/routes/${lastMonth}/${lang === "de" ? "de/" : ""}${name}.png`;
 }
 
+/** Monthly report card pictures: public/og/months/<month>/[de/]month[-portrait].png (kept permanently per published month). */
+export function monthImagePath(month: string, name: string, lang: Lang = "en"): string {
+  return `/og/months/${month}/${lang === "de" ? "de/" : ""}${name}.png`;
+}
+
 export const OG_SIZE = { width: 1200, height: 630 } as const;

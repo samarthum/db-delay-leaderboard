@@ -25,14 +25,15 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 14. Static pages for all ~1,765 regular long-distance trains (`/train/[slug]` and `/de/zug/[slug]`), linked from every
    route timetable row and direct search navigation, with tightened live/average-delay SEO titles and Vercel Web
    Analytics (Nov 2026).
+15. Monthly report cards (`/month/[slug]` and `/de/monat/[slug]`, EN + DE) with wide and 1080x1350 portrait share
+   cards (`public/og/months/<YYYY-MM>/`), starting with frozen October 2026 (`data/months/2026-10.json`) and
+   auto-frozen on every `monthly.yml` run via `scripts/freeze_month.py` (Nov 2026). Note: per-month 15+/6+ shares
+   are not in `monthly.json` yet; add them in a future `compute.py` / `monthly.yml` pass if desired.
 
 ## Next (owner picks the order)
-1. **Monthly report card.** A shareable monthly summary ("October: long-distance trains averaged 17 min late, worst
-   route X"), page + portrait share picture, EN + DE. Draft first; the owner approves before anything is posted.
-   Needs a new month of Parquet data and a small `scripts/` job; reuse `og.mjs` card pieces.
-2. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
+1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
-3. **Notifications** ("your 08:14 is +20"). Needs a server that checks saved trains on a schedule plus push or email.
+2. **Notifications** ("your 08:14 is +20"). Needs a server that checks saved trains on a schedule plus push or email.
    Owner: wait until there is traffic (it costs money and upkeep).
 
 ## Data gaps found by the home redesign (story: "how has my train been doing lately?")

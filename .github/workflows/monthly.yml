@@ -124,6 +124,10 @@ jobs:
         if: steps.plan.outputs.act == 'true' || github.event_name == 'pull_request'
         run: python scripts/monthly.py gate --old "$OLD" --expect "${{ steps.plan.outputs.expect }}"
 
+      - name: Freeze the latest monthly report card snapshot
+        if: steps.plan.outputs.act == 'true' || github.event_name == 'pull_request'
+        run: python scripts/freeze_month.py
+
       - name: Diff summary (dry run)
         if: github.event_name == 'pull_request'
         run: |
@@ -139,6 +143,7 @@ jobs:
             data/trains
             data/lines
             data/search
+            data/months
             ${{ runner.temp }}/routes-same-window.json
 
       - name: Commit the data files to main
@@ -150,7 +155,7 @@ jobs:
             exit 0
           fi
           files='stats|monthly|stations|stops|routes|connections|connection-pairs|connections-daypart|compensation|abroad-history'
-          unexpected="$(echo "$changed" | grep -vE "^( M|\?\?| D) data/(($files)\.json|(trains|lines|search)/[^/]+\.json)$" || true)"
+          unexpected="$(echo "$changed" | grep -vE "^( M|\?\?| D) data/(($files)\.json|(trains|lines|search|months)/[^/]+\.json)$" || true)"
           if [ -n "$unexpected" ]; then
             echo "Unexpected changes, not committing:"
             echo "$unexpected"

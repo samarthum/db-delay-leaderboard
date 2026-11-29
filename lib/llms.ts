@@ -1,8 +1,9 @@
 import { getCompensation, getRoutes, getStats } from "./data";
-import { fmt1, fmtInt, fmtShare1, spanLabel } from "./format";
+import { fmt1, fmtInt, fmtShare1, monthLong, spanLabel } from "./format";
 import { route, type Lang, type RouteKey } from "./i18n";
 import { plainText } from "./jsonld";
 import { methodItems } from "./methodFaq";
+import { getLatestMonthSlug, getMonthReport } from "./months";
 import { shortStation } from "./routeSlug";
 import { DATA_SOURCE_URL, REPO_URL, SITE_NAME, SITE_URL, absoluteUrl, unitHref } from "./site";
 import { makeT } from "./t";
@@ -72,6 +73,18 @@ function header(): string[] {
   ];
 }
 
+function latestMonthLines(): string[] {
+  const r = getMonthReport(getLatestMonthSlug());
+  const label = monthLong(r.month, "en");
+  const ld = r.longDistance;
+  const worst = r.worstTrains[0];
+  return [
+    `## Latest monthly report card (${label})`,
+    "",
+    `- [${label} report card](${url("en", "month", r.month)}) ([Deutsch](${url("de", "month", r.month)})): long-distance trains averaged ${fmt1(ld.avgDelayMin)} min late (median ${fmt1(ld.medianDelayMin)} min, ${fmtShare1(ld.fullCancelPct)} of ${fmtInt(ld.runs)} scheduled trips cancelled; ${fmtInt(ld.measured)} trips measured).${worst ? ` Most delayed train: ${worst.name} (${fmt1(worst.avg)} min avg).` : ""}`,
+  ];
+}
+
 export function llmsTxt(): string {
   const { span } = facts();
   const lines = [
@@ -85,6 +98,8 @@ export function llmsTxt(): string {
     "",
     ...PAGES.map((p) => `- [${makeT("de")(navLabel(p.key))}](${url("de", p.key)})`),
     "",
+    ...latestMonthLines(),
+    "",
     `## The most delayed routes (${span})`,
     "",
     ...topRoutes(10),
@@ -95,7 +110,7 @@ export function llmsTxt(): string {
     `- [Statistics as JSON](${RAW_STATS}): the numbers behind the site (CC BY 4.0 data, MIT code).`,
     `- [Source code](${REPO_URL}): pipeline, data files and the licence of each source.`,
     `- [Source data](${DATA_SOURCE_URL}): Deutsche Bahn data collected by piebro, CC BY 4.0.`,
-    `- Page addresses: /route/<from>-<to>/ for a route, /train/<type>-<number>/ for any regular long-distance train (for example /train/ice-1541/ or /train/ice-1103/), /line/<name>-<stations>/ for a ranked regional line. German: /de/strecke/, /de/zug/, /de/linie/.`,
+    `- Page addresses: /route/<from>-<to>/ for a route, /train/<type>-<number>/ for any regular long-distance train (for example /train/ice-1541/ or /train/ice-1103/), /month/<YYYY-MM>/ for a monthly report card, /line/<name>-<stations>/ for a ranked regional line. German: /de/strecke/, /de/zug/, /de/monat/, /de/linie/.`,
     "",
     `Cite as: "${SITE_NAME}, ${SITE_URL}, delay statistics ${span}, from Deutsche Bahn data (CC BY 4.0)". Link to the page the number came from.`,
     "",
@@ -117,6 +132,8 @@ export function llmsFullTxt(): string {
     "## Pages",
     "",
     ...PAGES.map((p) => `- [${p.name}](${url("en", p.key)}) · [Deutsch](${url("de", p.key)}): ${p.about}`),
+    "",
+    ...latestMonthLines(),
     "",
     `## The 25 most delayed routes among the ${fmtInt(getRoutes().leagueSize)} busiest (${span})`,
     "",

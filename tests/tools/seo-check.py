@@ -65,6 +65,7 @@ def check_page(url_path, strict=True):
 # ---- key pages
 KEY = ["/", "/de/", "/ranking/", "/de/ranking/", "/routes/", "/de/strecken/", "/change/", "/de/umsteigen/", "/compensation/", "/de/entschaedigung/",
        "/recap/", "/de/rueckblick/", "/network/", "/de/netz/", "/method/", "/de/methode/",
+       "/month/2026-10/", "/de/monat/2026-10/",
        "/route/hamburg-hbf-berlin-hbf/", "/de/strecke/hamburg-hbf-berlin-hbf/", "/train/ice-1541/", "/de/zug/ice-1541/"]
 for p in KEY:
     check_page(p)
@@ -145,6 +146,19 @@ for _fn in sorted(os.listdir(_sdir)):
             break
     if _checked_early and _checked_unranked_nolive:
         break
+
+# monthly report card: dedicated OG image and portrait card exist in out/
+for p, og_path, port_path in (
+    ("/month/2026-10/", "/og/months/2026-10/month.png", "/og/months/2026-10/month-portrait.png"),
+    ("/de/monat/2026-10/", "/og/months/2026-10/de/month.png", "/og/months/2026-10/de/month-portrait.png"),
+):
+    s_m, *_ = check_page(p)
+    og_m = one(r'<meta property="og:image" content="([^"]*)"', s_m)
+    if og_m != SITE + og_path:
+        problems.append(f"{p}: expected og:image {SITE + og_path}, got {og_m!r}")
+    for img_p in (og_path, port_path):
+        if not os.path.exists(os.path.join(out, img_p.lstrip("/"))):
+            problems.append(f"{p}: missing image file {img_p}")
 
 # more page: noindex
 s = read(page_path("/more/"))

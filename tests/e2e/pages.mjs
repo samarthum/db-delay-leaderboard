@@ -199,6 +199,28 @@ try {
       ok(Math.round(lb.x + lb.width) === 300 + 10, `320 lang switch ends at the same x on every page ${u} (${lb.x + lb.width})`);
     }
     await p.context().close(); }
+  // Monthly report card (EN 390, DE 320, desktop 1280)
+  { for (const [u, w, h, og] of [
+      ['/month/2026-10/', 390, 844, '/og/months/2026-10/month-portrait.png'],
+      ['/de/monat/2026-10/', 320, 700, '/og/months/2026-10/de/month-portrait.png'],
+      ['/month/2026-10/', 1280, 900, '/og/months/2026-10/month.png'],
+    ]) {
+      const p = await page(w, h);
+      await go(p, u);
+      ok(await ov(p) <= 0.5, `month ${w} no overflow ${u} (${await ov(p)})`);
+      ok(p.errs.length === 0, `month ${w} no errs ${u} ${p.errs.join('|')}`);
+      const rows = await p.locator('table.bt td.two a').count();
+      ok(rows === 15, `month ${w} has 15 linked train rows (${rows})`);
+      const separated = await p.locator('table.bt td.two a').first().evaluate(a => {
+        const b = a.querySelector('b')?.getBoundingClientRect();
+        const s = a.querySelector('span')?.getBoundingClientRect();
+        return Boolean(b && s && s.top >= b.bottom - 2);
+      });
+      ok(separated, `month ${w} train name and route sit on separate lines`);
+      const ir = await p.request.get(BASE + og);
+      ok(ir.ok() && /image\/png/.test(ir.headers()['content-type'] || ''), `month share card ${og} returns png`);
+      await p.context().close();
+    } }
   // Desktop sanity
   { const p = await page(1280, 900); for (const u of ['/', '/route/hamburg-hbf-berlin-hbf/', '/train/ice-1541/', '/ranking/', '/compensation/']) { await go(p, u); ok(await ov(p) <= 0.5, 'desktop overflow ' + u); ok(p.errs.length === 0, 'desktop errs ' + u + p.errs.join('|')); await p.screenshot({ path: SHOTS + '/desk' + u.replace(/\//g, '_') + '.png' }); }
     ok(await p.locator('header a[hreflang="de"]').isVisible(), 'desktop: lang switch in header');

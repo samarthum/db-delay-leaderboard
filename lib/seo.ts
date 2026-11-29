@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import type { UnitSummary } from "./types";
 import { getCompensation, getRoutes, getStats, hasLiveRoute, hasLiveTrain } from "./data";
-import { fmt1, fmtInt, fmtMin, fmtPct, fmtShare1, spanLabel } from "./format";
+import { fmt1, fmtInt, fmtMin, fmtPct, fmtShare1, monthLong, spanLabel } from "./format";
 import { OG_LOCALE, otherLangPath, route, type Lang } from "./i18n";
-import { OG_SIZE, SITE_NAME, absoluteUrl, ogImagePath, routeImagePath, unitHref } from "./site";
+import { OG_SIZE, SITE_NAME, absoluteUrl, monthImagePath, ogImagePath, routeImagePath, unitHref } from "./site";
 import type { RouteEntry } from "./types";
+import type { MonthReport } from "./months";
 import { makeT } from "./t";
 import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
@@ -190,6 +191,28 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
     // Non-ranked trains do not draw their own OG card at build time: reuse the site card with matching alt text.
     image: "home",
     imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span }),
+  });
+}
+
+export function monthMetadata(r: MonthReport, lang: Lang): Metadata {
+  const t = makeT(lang);
+  const label = monthLong(r.month, lang);
+  const avgWhole = fmtInt(Math.max(0, Math.round(r.longDistance.avgDelayMin)), lang);
+  const title = t("seo.month.title", { month: label, avg: avgWhole });
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description: t("seo.month.desc", {
+      month: label,
+      avg: fmt1(r.longDistance.avgDelayMin, lang),
+      canc: fmtShare1(r.longDistance.fullCancelPct, lang),
+      runs: fmtInt(r.longDistance.runs, lang),
+    }),
+    path: route(lang, "month", r.month),
+    image: "month",
+    imagePath: monthImagePath(r.month, "month", lang),
+    imageAlt: t("seo.month.alt", { month: label, avg: fmt1(r.longDistance.avgDelayMin, lang) }),
   });
 }
 

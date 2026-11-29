@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Stats } from "@/lib/types";
-import { fmt1, fmtInt, fmtShare1, spanLabel } from "@/lib/format";
+import { fmt1, fmtInt, fmtShare1, monthLong, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
+import { getLatestMonthSlug, getMonthReport } from "@/lib/months";
 import { absoluteUrl, ogImagePath } from "@/lib/site";
 import { makeT } from "@/lib/t";
 import { Arrow } from "../Arrow";
@@ -18,6 +19,7 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
   const reg = recap.regional;
   const span = spanLabel(w.firstMonth, w.lastMonth, lang);
   const shareText = t("recap.shareText", { span, avg: fmt1(ld.avgDelayMin, lang), late: fmtShare1(ld.latePct, lang), canc: fmtShare1(ld.cancelledPct, lang) });
+  const latestMonth = getMonthReport(getLatestMonthSlug());
 
   return (
     <main id="main" className="container page">
@@ -65,6 +67,18 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
       <div className="actions">
         <ShareButton lang={lang} title={`Zugmonitor: ${span}`} text={shareText} url={absoluteUrl(route(lang, "recap"))} label={t("recap.share")} image={ogImagePath(w.lastMonth, "recap-tall", lang)} filename="zugmonitor-recap" />
       </div>
+
+      <Link href={route(lang, "month", latestMonth.month)} className="rowlink" prefetch={false} style={{ marginTop: 18, borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}>
+        <span>
+          {t("month.latestLink", { month: monthLong(latestMonth.month, lang) })}
+          <small>
+            {t("month.latestSub", {
+              avg: fmt1(latestMonth.longDistance.avgDelayMin, lang),
+              canc: fmtShare1(latestMonth.longDistance.fullCancelPct, lang),
+            })}
+          </small>
+        </span>
+      </Link>
 
       <section className="sec" aria-labelledby="how">
         <h2 id="how">{t("recap.how")}</h2>
