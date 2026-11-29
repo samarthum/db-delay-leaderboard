@@ -37,6 +37,8 @@ Brand: the header mark is a flustered little train (ink only); the same train, h
 
 Search and answer engines (Nov 2026, `docs/notes/seo-aeo.md`): schema.org JSON-LD on every page (site-wide Organization + WebSite + Dataset on the home pages; WebPage + BreadcrumbList everywhere; FAQPage on the Method page), `/llms.txt` and `/llms-full.txt` generated from the data, `robots.txt` naming the search and AI crawlers, keyword-first titles ("ICE 1541 delays: ..." / "ICE 1541 Verspätung: ..."), `/more/` noindex.
 
+Analytics (Nov 2026): Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
+
 Switched OFF but built: voice search (ElevenLabs Scribe; `VOICE_ENABLED=1` turns it on; owner found it buggy).
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped.
 

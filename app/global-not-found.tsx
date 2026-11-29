@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Analytics } from "@vercel/analytics/next";
 import { fontClasses } from "@/lib/fonts";
 import { makeT } from "@/lib/t";
 import { NotFoundSearch } from "@/components/NotFoundSearch";
@@ -30,6 +31,7 @@ export default function GlobalNotFound() {
             <NotFoundSearch action="/de/" label={de("notfound.go")} placeholder={de("home.placeholder")} />
           </div>
         </main>
+        <Analytics />
       </body>
     </html>
   );

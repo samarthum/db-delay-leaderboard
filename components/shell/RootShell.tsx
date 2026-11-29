@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { fontClasses } from "@/lib/fonts";
 import type { Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
@@ -23,6 +24,7 @@ export function RootShell({ lang, children }: { lang: Lang; children: ReactNode 
         <SiteFooter lang={lang} />
         <TabBar lang={lang} />
         <DeployGuard />
+        <Analytics />
       </body>
     </html>
   );
