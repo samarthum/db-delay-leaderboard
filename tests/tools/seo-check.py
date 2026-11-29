@@ -51,6 +51,12 @@ def check_page(url_path, strict=True):
     if canon != SITE + url_path: problems.append(f"{where}: canonical {canon}")
     if len(h1s) != 1: problems.append(f"{where}: {len(h1s)} <h1>")
     if re.search(r"german punctuality|german-punctuality", s, re.I): problems.append(f"{where}: old brand")
+    m_main = re.search(r"<main\b[^>]*>(.*?)</main>", s, re.S)
+    if m_main:
+        vis = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", "", m_main.group(1), flags=re.S)
+        vis = re.sub(r"<[^>]+>", " ", vis)
+        bad_ph = re.search(r"\{[a-zA-Z0-9_]+\}", vis)
+        if bad_ph: problems.append(f"{where}: unfilled placeholder {bad_ph.group(0)}")
     langs = re.findall(r'<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"', s)
     if len({l for l, _ in langs}) < 3: problems.append(f"{where}: hreflang set {langs}")
     blocks = ld_blocks(s)

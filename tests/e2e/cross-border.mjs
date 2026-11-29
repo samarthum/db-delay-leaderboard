@@ -115,6 +115,35 @@ for (const [q, lang, from, to] of SEARCHES) {
   await search(p, '', 'Köln Bruxelles');
   const be = await flat(p, '[class*=option]');
   ok(/\d+% late|few trips/.test(be) && !/no data abroad/.test(be.split('ICE')[1] || ''), 'route row: Belgium has figures (Infrabel): ' + be.slice(0, 120));
+  await search(p, '', 'Frankfurt Zürich');
+  const ch = await flat(p, '[class*=option]');
+  ok(/\d+% late|few trips/.test(ch) && !/no data abroad/.test(ch), 'route row: Switzerland has figures (opentransportdata.swiss): ' + ch.slice(0, 120));
+  await p.context().close();
+}
+// Train pages with foreign destination history (NL/CH): no contradictory border-only disclaimer, real final-stop figure,
+// and OwnStops keeps you on the train page with ?on=&off= when picking a foreign stop.
+{
+  const p = await page(390, 'none');
+  await p.goto(`${BASE}/de/zug/ice-222/`, { waitUntil: 'networkidle' });
+  const bodyDe = await flat(p);
+  ok(!/\{\w+\}/.test(bodyDe), 'ICE 222 DE: no unfilled placeholder');
+  ok(!/nur bis zum letzten Halt in Deutschland/.test(bodyDe), 'ICE 222 DE: no contradictory border-only banner');
+  ok(/Ankunft in Amsterdam Centraal/.test(bodyDe) && /Rijden de Treinen/.test(bodyDe), 'ICE 222 DE: headline figure uses Amsterdam Centraal (Rijden de Treinen)');
+  await p.locator('button.own-toggle').click();
+  await p.locator('button.own-row', { hasText: 'Düsseldorf Hbf' }).click();
+  await p.locator('button.own-row', { hasText: 'Amsterdam Centraal' }).click();
+  await p.waitForTimeout(800);
+  ok(/\/de\/zug\/ice-222\/\?on=/.test(p.url()), 'OwnStops foreign pick stays on train page: ' + p.url());
+  const tripTxt = await flat(p, '.trip');
+  ok(/Düsseldorf/.test(tripTxt) && /Amsterdam/.test(tripTxt), 'OwnStops foreign pick shows Your trip');
+  // Survivorship-biased CH train (ICE 101 -> Brig): keeps honest German headline (not 1 min!) and shows Brig cancellation callout.
+  await p.goto(`${BASE}/de/zug/ice-101/`, { waitUntil: 'networkidle' });
+  const ice101 = await flat(p);
+  ok(!/\{\w+\}/.test(ice101), 'ICE 101 DE: no unfilled placeholder');
+  ok(!/nur bis zum letzten Halt in Deutschland/.test(ice101), 'ICE 101 DE: no contradictory border-only banner');
+  const big101 = await p.locator('.fig .big').innerText();
+  ok(/12\s*Min/.test(big101), 'ICE 101 DE: keeps honest German headline (~12 min), not 1 min Brig survivorship average: ' + big101);
+  ok(/Ankunft in Brig/.test(ice101) && /fielen dort aus/.test(ice101), 'ICE 101 DE: shows Brig turnaround/cancellation callout');
   await p.context().close();
 }
 

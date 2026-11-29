@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { UnitSummary } from "./types";
-import { getCompensation, getRoutes, getStats, hasLiveRoute, hasLiveTrain } from "./data";
+import { getCompensation, getRoutes, getStats, hasLiveRoute, hasLiveTrain, isForeignStation } from "./data";
+import { canUseDestHeadline, getAbroadDestHistory } from "./abroad";
 import { fmt1, fmtInt, fmtMin, fmtPct, fmtShare1, monthLong, spanLabel } from "./format";
 import { OG_LOCALE, otherLangPath, route, type Lang } from "./i18n";
 import { OG_SIZE, SITE_NAME, absoluteUrl, monthImagePath, ogImagePath, routeImagePath, unitHref } from "./site";
@@ -174,15 +175,19 @@ export function unitMetadata(u: UnitSummary & { histogram?: { lo: number | null;
 export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Metadata {
   const t = makeT(lang);
   const name = unitName(u);
-  const avgWhole = fmtInt(Math.max(0, Math.round(u.avg)), lang);
+  const abroadDest = isForeignStation(u.dest) ? getAbroadDestHistory(name, u.dest) : null;
+  const swap = abroadDest !== null && canUseDestHeadline(abroadDest, u);
+  const avg = swap ? abroadDest.avg : u.avg;
+  const measured = swap ? abroadDest.measured : u.measured;
+  const avgWhole = fmtInt(Math.max(0, Math.round(avg)), lang);
   const titleKey = hasLiveTrain(name) ? "seo.unit.titleLive" : "seo.unit.title";
   const title = t(titleKey, { name, avg: avgWhole });
   const routeStr = `${shortStation(shownOrigin(name, u.origin))} → ${shortStation(u.dest)}`;
-  const span = windowSpan(lang);
+  const span = swap ? spanLabel(abroadDest.firstMonth, abroadDest.lastMonth, lang) : windowSpan(lang);
   const description =
-    u.avg < 0
-      ? t("seo.unit.descEarly", { name, route: routeStr, avg: fmt1(-u.avg, lang), span, n: fmtInt(u.measured, lang) })
-      : t("seo.unit.descNoPct", { rank: "", name, route: routeStr, avg: fmt1(u.avg, lang), span, n: fmtInt(u.measured, lang) });
+    avg < 0
+      ? t("seo.unit.descEarly", { name, route: routeStr, avg: fmt1(-avg, lang), span, n: fmtInt(measured, lang) })
+      : t("seo.unit.descNoPct", { rank: "", name, route: routeStr, avg: fmt1(avg, lang), span, n: fmtInt(measured, lang) });
   return pageMetadata({
     lang,
     title,

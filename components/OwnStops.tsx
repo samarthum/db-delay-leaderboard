@@ -5,7 +5,7 @@ import { softGo } from "@/lib/deploy";
 import { useEffect, useState } from "react";
 import { route, type Lang } from "@/lib/i18n";
 import { timeParam } from "@/lib/routePage";
-import { clock, type RawStop } from "@/lib/routeSearch";
+import { clock, countryOf, type RawStop } from "@/lib/routeSearch";
 import { routeSlug, shortStation } from "@/lib/routeSlug";
 import { loadRouteTable, loadStops } from "@/lib/searchClient";
 import { makeT } from "@/lib/t";
@@ -14,6 +14,7 @@ interface Stop {
   name: string;
   /** Planned departure (or arrival at the last stop), minutes after midnight. */
   time: number | null;
+  abroad: boolean;
 }
 
 /**
@@ -37,7 +38,7 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
         // A number can have several timetable variants: take the one with the most stops.
         const runs = idx.raw.trains.filter((x) => x[0] === type && x[1] === num).sort((a, b) => b[2].length - a[2].length);
         if (!alive || !runs[0]) return;
-        setStops(runs[0][2].map((s: RawStop) => ({ name: idx.raw.stations[s[0]], time: s[1] ?? s[2] })));
+        setStops(runs[0][2].map((s: RawStop) => ({ name: idx.raw.stations[s[0]], time: s[1] ?? s[2], abroad: countryOf(idx, s[0]) !== null })));
       },
       () => undefined,
     );
@@ -55,8 +56,17 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
     const time = a.time;
     loadRouteTable().then((table) => {
       const slug = routeSlug(a.name, b.name);
-      if (table[slug]) softGo(router, route(lang, "route", slug) + (time !== null ? `?t=${timeParam(time)}` : ""));
-      else {
+      if (table[slug]) {
+        softGo(router, route(lang, "route", slug) + (time !== null ? `?t=${timeParam(time)}` : ""));
+      } else if ((a.abroad || b.abroad) && /^\/(?:de\/zug|train)\//.test(window.location.pathname)) {
+        // Already on this train's page and picking a stop abroad: show Your trip right here with live + foreign history.
+        const next = `${window.location.pathname}?${new URLSearchParams({ on: a.name, off: b.name }).toString()}`;
+        window.history.pushState(null, "", next);
+        window.dispatchEvent(new Event("gp:url"));
+        setOpen(false);
+        setOn(null);
+        requestAnimationFrame(() => document.querySelector(".trip")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      } else {
         const q = `${time !== null ? `${clock(time)} ` : ""}${shortStation(a.name)} ${lang === "de" ? "nach" : "to"} ${shortStation(b.name)}`;
         softGo(router, `${route(lang, "home")}?${new URLSearchParams({ q, r: "1" }).toString()}`);
       }

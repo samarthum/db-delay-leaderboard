@@ -101,7 +101,8 @@ Settings → Environment Variables, and redeploy. The variable is inlined at bui
 - Stops abroad of cross-border trains: [Transitous](https://transitous.org/sources/) timetables (same policy).
 - History at stops abroad: Netherlands [Rijden de Treinen](https://www.rijdendetreinen.nl/en/open-data) train
   archive, CC BY 4.0; Belgium [Infrabel](https://opendata.infrabel.be/explore/dataset/stiptheid-gegevens-maandelijksebestanden/)
-  monthly raw punctuality files, CC0.
+  monthly raw punctuality files, CC0; Switzerland [opentransportdata.swiss](https://opentransportdata.swiss/en/terms-of-use/)
+  Ist-Daten, under the opentransportdata.swiss terms of use.
 - Station coordinates: [Trainline stations](https://github.com/trainline-eu/stations) (ODbL).
 - Map outline: [Natural Earth](https://www.naturalearthdata.com) (public domain), simplified by `scripts/germany_outline.py`.
 - Fonts: Barlow, Barlow Condensed and Roboto Mono (SIL OFL, licences in `scripts/fonts/`).
@@ -112,4 +113,4 @@ Not affiliated with Deutsche Bahn.
 
 Code: MIT (see `LICENSE`). The data files in `data/` are derived from the sources under Attribution and keep
 their licences: train data CC BY 4.0 / ODbL, DB Timetables API CC BY 4.0, Transitous (see https://transitous.org/sources/),
-`data/abroad-history.json` CC BY 4.0 (Rijden de Treinen) and CC0 (Infrabel).
+`data/abroad-history.json` CC BY 4.0 (Rijden de Treinen), CC0 (Infrabel), and opentransportdata.swiss terms of use.

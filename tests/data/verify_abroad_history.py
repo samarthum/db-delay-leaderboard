@@ -14,13 +14,17 @@ import csv
 import gzip
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 TYPES = {"ICE": "ICE", "EuroCity": "EC", "Intercity": "IC", "Eurocity Direct": "ECD", "Nightjet": "NJ"}
 
 
 def r1(x):
-    return None if x is None else round(x, 1)
+    if x is None:
+        return None
+    v = round(x, 1)
+    return 0.0 if v == 0 else v
 
 
 MON = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
@@ -72,6 +76,108 @@ def recount_be(doc, cache, trains, lo, hi, late, need):
                   r1(100.0 * sum(x >= late for x in dep) / len(dep)) if starts and d_ok else None,
                   r1(sum(dep) / len(dep)) if starts and d_ok else None,
                   None]
+    return out
+
+
+CH_SITE = {"Zug": "Zug(CH)"}
+
+
+def parse_ch_ts(s):
+    if not s:
+        return None
+    for fmt in ("%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M"):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def recount_ch(doc, cache, trains, lo, hi, late, need):
+    """Switzerland from cached Ist-Daten v2 raw long-distance lines (no DuckDB, pure csv + dicts)."""
+    months = doc["sources"].get("CH", {}).get("months", [])
+    cells = {}
+    for m in months:
+        path = cache / f"ch-istdaten-{m}.csv.gz"
+        de_runs = set()
+        with gzip.open(path, "rt", encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f, delimiter=";"):
+                if r["PRODUKT_ID"] != "Zug":
+                    continue
+                bday = r["BETRIEBSTAG"]
+                if f"{bday[6:10]}-{bday[3:5]}" != m:
+                    continue
+                if r["BPUIC"].startswith("80") or r["BPUIC"] == "8500090":
+                    de_runs.add((bday, r["FAHRT_BEZEICHNER"]))
+        with gzip.open(path, "rt", encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f, delimiter=";"):
+                if r["PRODUKT_ID"] != "Zug":
+                    continue
+                bday = r["BETRIEBSTAG"]
+                if f"{bday[6:10]}-{bday[3:5]}" != m:
+                    continue
+                key_run = (bday, r["FAHRT_BEZEICHNER"])
+                if key_run not in de_runs:
+                    continue
+                bpuic = r["BPUIC"]
+                if not bpuic.startswith("85") or bpuic == "8500090" or r["DURCHFAHRT_TF"] == "true":
+                    continue
+                vt = r["VERKEHRSMITTEL_TEXT"] or r["LINIEN_TEXT"]
+                lid = r["LINIEN_ID"]
+                cand = f"{vt} {lid}"
+                if cand in trains:
+                    train = cand
+                elif vt == "EC" and f"ECE {lid}" in trains:
+                    train = f"ECE {lid}"
+                else:
+                    continue
+                name = CH_SITE.get(r["HALTESTELLEN_NAME"], r["HALTESTELLEN_NAME"])
+                pa = parse_ch_ts(r["ANKUNFTSZEIT"])
+                pd = parse_ch_ts(r["ABFAHRTSZEIT"])
+                is_canc = r["FAELLT_AUS_TF"] == "true"
+                has_real = (
+                    (not is_canc and pa is not None and r["AN_PROGNOSE_STATUS"] == "REAL" and parse_ch_ts(r["AN_PROGNOSE"]) is not None)
+                    or (not is_canc and pd is not None and r["AB_PROGNOSE_STATUS"] == "REAL" and parse_ch_ts(r["AB_PROGNOSE"]) is not None)
+                )
+                order_key = (is_canc, not has_real, pa or pd or datetime.max, r["FAHRT_BEZEICHNER"])
+                runs = cells.setdefault((train, name), {})
+                old = runs.get(bday)
+                if old is None or order_key < old[0]:
+                    runs[bday] = (order_key, r, pa, pd)
+    out = {}
+    for k, runs in cells.items():
+        rows = list(runs.values())
+        n = len(rows)
+        arr, dep = [], []
+        canc = 0
+        has_arr = 0
+        for _, r, pa, pd in rows:
+            is_canc = r["FAELLT_AUS_TF"] == "true"
+            if is_canc:
+                canc += 1
+            if pa is not None:
+                has_arr += 1
+            if not is_canc and pa is not None and r["AN_PROGNOSE_STATUS"] == "REAL":
+                aa = parse_ch_ts(r["AN_PROGNOSE"])
+                if aa is not None:
+                    mins = int((aa - pa).total_seconds() / 60)
+                    if lo <= mins <= hi:
+                        arr.append(mins)
+            if not is_canc and pd is not None and r["AB_PROGNOSE_STATUS"] == "REAL":
+                ad = parse_ch_ts(r["AB_PROGNOSE"])
+                if ad is not None:
+                    mins = int((ad - pd).total_seconds() / 60)
+                    if lo <= mins <= hi:
+                        dep.append(mins)
+        starts = has_arr * 2 < n
+        a_ok, d_ok = len(arr) >= need, len(dep) >= need
+        out[k] = ["CH", n, len(arr),
+                  r1(100.0 * sum(x >= late for x in arr) / len(arr)) if a_ok else None,
+                  r1(sum(arr) / len(arr)) if a_ok else None,
+                  len(dep) if starts else 0,
+                  r1(100.0 * sum(x >= late for x in dep) / len(dep)) if starts and d_ok else None,
+                  r1(sum(dep) / len(dep)) if starts and d_ok else None,
+                  r1(100.0 * canc / n)]
     return out
 
 
@@ -158,7 +264,8 @@ def main():
                                  r1(sum(dep) / len(dep)) if starts and d_ok else None,
                                  r1(100.0 * canc / n)]
     expected.update(recount_be(doc, cache, trains, lo, hi, late, need))
-    got = {(t, s): v for t, sts in doc["trains"].items() for s, v in sts.items() if v[0] in ("NL", "BE")}
+    expected.update(recount_ch(doc, cache, trains, lo, hi, late, need))
+    got = {(t, s): v for t, sts in doc["trains"].items() for s, v in sts.items() if v[0] in ("NL", "BE", "CH")}
     for k in sorted(set(expected) | set(got)):
         e, g = expected.get(k), got.get(k)
         if e is None or g is None:
@@ -169,8 +276,9 @@ def main():
             print(f"DIFF {k}: file {g} recount {e}")
             diffs += 1
     be_months = doc["sources"].get("BE", {}).get("months", [])
+    ch_months = doc["sources"].get("CH", {}).get("months", [])
     print(f"verify abroad history: {len(expected)} cells recounted (NL {len(nl_months)} months {nl_months[0]}..{nl_months[-1]}, "
-          f"BE {len(be_months)} months), {diffs} differences")
+          f"BE {len(be_months)} months, CH {len(ch_months)} months), {diffs} differences")
     sys.exit(1 if diffs else 0)
 
 

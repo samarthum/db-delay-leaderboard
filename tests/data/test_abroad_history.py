@@ -10,10 +10,12 @@ the verifier to catch it.
 """
 import csv
 import gzip
+import importlib.util
 import json
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -100,10 +102,44 @@ def main():
                 w.writerow(common + ["1", "BRUSSEL-ZUID", "", d, "", "", "", d, "17:45:00", "", "", "-30", "", "", ""])
                 # an IC with a number DB also uses: not an ICE in Belgium, never counted
                 w.writerow([d, "1", "121", "IC 01", "SNCB/NMBS", "=", "=", "1", "BRUSSEL-ZUID", "", d, "", "", "", d, "09:00:00", "", "", "600", "", "", ""])
+    # Switzerland (opentransportdata.swiss Ist-Daten v2 layout): ECE 151 (labelled EC by SBB!) calling at Basel Bad Bf
+    # (excluded from CH stops, marks run cross-border), Basel SBB (REAL), Zug (-> Zug(CH), day 2 cancelled, day 4 PROGNOSE),
+    # and a domestic SBB IC 3000 without any German stop (must be excluded).
+    ch_head = ["BETRIEBSTAG", "FAHRT_BEZEICHNER", "BETREIBER_ID", "BETREIBER_ABK", "BETREIBER_NAME", "PRODUKT_ID",
+               "LINIEN_ID", "LINIEN_TEXT", "UMLAUF_ID", "VERKEHRSMITTEL_TEXT", "ZUSATZFAHRT_TF", "FAELLT_AUS_TF",
+               "BPUIC", "HALTESTELLEN_NAME", "ANKUNFTSZEIT", "AN_PROGNOSE", "AN_PROGNOSE_STATUS",
+               "ABFAHRTSZEIT", "AB_PROGNOSE", "AB_PROGNOSE_STATUS", "DURCHFAHRT_TF", "SLOID"]
+    for m in months:
+        y, mo = m.split("-")
+        with gzip.open(cache / f"ch-istdaten-{m}.csv.gz", "wt", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(ch_head)
+            for day in range(1, 26):
+                bd = f"{day:02d}.{mo}.{y}"
+                fid = f"ch:1:151:{day}"
+                # Basel Bad Bf (8500090) marks this as cross-border but is itself excluded from CH stops
+                w.writerow([bd, fid, "85:11", "SBB", "SBB", "Zug", "151", "EC", "", "EC", "false", "false",
+                            "8500090", "Basel Bad Bf", f"{bd} 08:00", f"{bd} 08:05:00", "PROGNOSE", f"{bd} 08:05", f"{bd} 08:10:00", "PROGNOSE", "false", ""])
+                # Basel SBB: arrival delay = day minutes + 30 seconds -> truncated to `day` min (1..25; 11 of 25 >= 15)
+                arr_h = 8 + (15 + day) // 60
+                arr_m = (15 + day) % 60
+                w.writerow([bd, fid, "85:11", "SBB", "SBB", "Zug", "151", "EC", "", "EC", "false", "false",
+                            "8500010", "Basel SBB", f"{bd} 08:15", f"{bd} {arr_h:02d}:{arr_m:02d}:30", "REAL", f"{bd} 08:20", f"{bd} 08:22:00", "REAL", "false", ""])
+                # Zug -> mapped to Zug(CH): day 2 cancelled, day 4 PROGNOSE (not REAL), others 5 min late
+                is_c = "true" if day == 2 else "false"
+                st_a = "PROGNOSE" if day == 4 else "REAL"
+                w.writerow([bd, fid, "85:11", "SBB", "SBB", "Zug", "151", "EC", "", "EC", "false", is_c,
+                            "8502204", "Zug", f"{bd} 09:30", f"{bd} 09:35:15", st_a, "", "", "", "false", ""])
+                # Pass-through stop: must be skipped
+                w.writerow([bd, fid, "85:11", "SBB", "SBB", "Zug", "151", "EC", "", "EC", "false", "false",
+                            "8500218", "Olten", f"{bd} 08:45", f"{bd} 08:47:00", "REAL", f"{bd} 08:45", f"{bd} 08:47:00", "REAL", "true", ""])
+                # Domestic SBB IC 3000 with no German stop: must not count
+                w.writerow([bd, f"ch:1:3000:{day}", "85:11", "SBB", "SBB", "Zug", "3000", "IC", "", "IC", "false", "false",
+                            "8503000", "Zürich HB", f"{bd} 10:00", f"{bd} 10:20:00", "REAL", "", "", "", "false", ""])
     stats = {"window": {"firstMonth": months[0], "lastMonth": months[-1], "monthCount": 2, "months": months},
              "params": {"clampMinMinutes": -10, "clampMaxMinutes": 600, "lateMinutes": 15}}
     (tmp / "stats.json").write_text(json.dumps(stats))
-    (tmp / "stops.json").write_text(json.dumps({"trains": [["ICE", "121", []], ["IC", "3000", []], ["ICE", "10", []]]}))
+    (tmp / "stops.json").write_text(json.dumps({"trains": [["ICE", "121", []], ["IC", "3000", []], ["ICE", "10", []], ["ECE", "151", []]]}))
     out = tmp / "abroad-history.json"
     py = sys.executable
     r = subprocess.run([py, str(ROOT / "scripts/abroad_history.py"), "--stats", str(tmp / "stats.json"), "--stops", str(tmp / "stops.json"),
@@ -133,6 +169,13 @@ def main():
        f"Liège {be.get('Liège-Guillemins')}")
     ok(be.get("Bruxelles Midi") == ["BE", 58, 58, 0.0, 0.0, 0, None, None, None], f"Bruxelles Midi (30 s early -> 0 min) {be.get('Bruxelles Midi')}")
     ok("BE" in doc["sources"] and doc["sources"]["BE"]["licence"] == "CC0", "Infrabel credited")
+    ch = doc["trains"].get("ECE 151", {})
+    ok(set(ch) == {"Basel SBB", "Zug(CH)"}, f"CH stops only (no Basel Bad Bf, no pass-through): {sorted(ch)}")
+    # Basel SBB: 50 runs, delays 1..25 twice -> 11*2=22 >= 15 (44.0%), mean 13.0, 0% cancelled
+    ok(ch.get("Basel SBB") == ["CH", 50, 50, 44.0, 13.0, 0, None, None, 0.0], f"Basel SBB {ch.get('Basel SBB')}")
+    # Zug(CH): 50 runs, 2 cancelled (4.0%), 2 PROGNOSE (not REAL) -> 46 measured, all 5 min late
+    ok(ch.get("Zug(CH)") == ["CH", 50, 46, 0.0, 5.0, 0, None, None, 4.0], f"Zug(CH) {ch.get('Zug(CH)')}")
+    ok("CH" in doc["sources"] and "opentransportdata.swiss" in doc["sources"]["CH"]["name"], "opentransportdata.swiss credited")
     r = subprocess.run([py, str(ROOT / "tests/data/verify_abroad_history.py"), "--cache", str(cache), "--json", str(out), "--stats", str(tmp / "stats.json"), "--stops", str(tmp / "stops.json")],
                        capture_output=True, text=True)
     ok(r.returncode == 0 and "0 differences" in r.stdout, "verifier agrees: " + r.stdout[-500:])
@@ -142,6 +185,30 @@ def main():
     r = subprocess.run([py, str(ROOT / "tests/data/verify_abroad_history.py"), "--cache", str(cache), "--json", str(bad), "--stats", str(tmp / "stats.json"), "--stops", str(tmp / "stops.json")],
                        capture_output=True, text=True)
     ok(r.returncode == 1 and "1 differences" in r.stdout, "planted error caught: " + r.stdout[-300:])
+    # Directly exercise ch_month_file() on a real ZIP with two daily CSVs (CRLF, missing EOF newline on day 1, Bus row).
+    spec = importlib.util.spec_from_file_location("abroad_history", ROOT / "scripts/abroad_history.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    zcache = tmp / "zcache"
+    zcache.mkdir()
+    hdr = ";".join(ch_head)
+    day1 = (
+        f"{hdr}\r\n"
+        f"01.01.2026;f1;85:11;SBB;SBB;Bus;1;B1;;B;false;false;8503000;Zürich HB;;;;;;false;\r\n"
+        f"01.01.2026;f2;85:11;SBB;SBB;Zug;151;EC;;EC;false;false;8500010;Basel SBB;01.01.2026 08:15;01.01.2026 08:20:00;REAL;;;;false;"
+    )  # intentionally no trailing newline on day 1
+    day2 = (
+        f"{hdr}\n"
+        f"02.01.2026;f3;85:11;SBB;SBB;Zug;151;EC;;EC;false;false;8500010;Basel SBB;02.01.2026 08:15;02.01.2026 08:16:00;REAL;;;;false;\n"
+    )
+    with zipfile.ZipFile(zcache / "ch-tmp-2026-01.zip", "w") as zf:
+        zf.writestr("2026-01-01_IstDaten.csv", day1)
+        zf.writestr("2026-01-02_IstDaten.csv", day2)
+    gz = mod.ch_month_file(zcache, "2026-01")
+    with gzip.open(gz, "rt", encoding="utf-8") as f:
+        got_lines = [l.rstrip("\r\n") for l in f]
+    ok(len(got_lines) == 3 and all(";Bus;" not in l for l in got_lines), f"ch_month_file zip filter + EOF newline: {len(got_lines)} lines")
+    ok(not (zcache / "ch-tmp-2026-01.zip").exists(), "ch_month_file deletes temp zip after extract")
     print(f"abroad history: {checks - fails} of {checks} checks passed")
     sys.exit(1 if fails else 0)
 

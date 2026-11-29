@@ -32,6 +32,10 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 16. Static station hub pages for all 82 major route stations (`/station/[slug]` and `/de/bahnhof/[slug]`, EN + DE)
    with live long-distance departures board (`GET /api/live/?station=<name>` for the 74 live-covered hubs), average
    arrival delay, routes from/to the station, and Change trains links (Nov 2026).
+17. Switzerland history abroad (`opentransportdata.swiss` Ist-Daten v2 streamed per month into `data/abroad-history.json`,
+   independently verified in `verify_abroad_history.py`), real final-stop delay headlines for NL/BE/CH trains on
+   train pages (removing the contradictory border-only disclaimer), and in-page foreign stop picking in `OwnStops`
+   (Nov 2026).
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
@@ -64,9 +68,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - German placeholder with a route example once the box is wider, or a shorter wording that fits 320 px.
 
 ## Cross-border follow-ups (Nov 2026)
-- History abroad for Switzerland from opentransportdata.swiss Ist-Daten (monthly archive ~1.3 GB, ~14 GB per window:
-  stream each zip in Actions and keep only the cross-border numbers; terms: cite opentransportdata.swiss). Austria:
-  find the download links of ÖBB's weekly train-run CSVs on data.oebb.at (licence to check).
+- ~~History abroad for Switzerland~~: done (item 17, `opentransportdata.swiss` Ist-Daten v2 monthly zips extracted to
+  ~3.5 MB/month long-distance slices and cached in `monthly.yml` via `actions/cache`). Austria: find the download links
+  of ÖBB's weekly train-run CSVs on data.oebb.at (licence to check).
 - A German stop where the train starts (München for RJ to Wien, Frankfurt for ICE to Amsterdam) has no history figure:
   add departure figures for starting stops to `scripts/stops.py` (pipeline change, verifier and gate too).
 - Stops abroad of trains not running in the two days after the weekly run are missing until a later run sees them.

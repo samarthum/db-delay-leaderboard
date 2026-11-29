@@ -94,6 +94,15 @@ jobs:
 
       # Cross-border trains: their history at stops abroad for the same window (scripts/abroad_history.py, each country's
       # own open data), recounted cell by cell without shared code; any difference stops the job before the commit.
+      - name: Cache extracted CH Ist-Daten monthly slices (~42 MB total, avoids re-downloading 17 GB)
+        if: steps.plan.outputs.act == 'true' || github.event_name == 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/abroad/ch-istdaten-*.csv.gz
+          key: ch-istdaten-${{ steps.plan.outputs.until }}
+          restore-keys: |
+            ch-istdaten-
+
       - name: History abroad for the window, independent recount and gate
         if: steps.plan.outputs.act == 'true' || github.event_name == 'pull_request'
         run: |

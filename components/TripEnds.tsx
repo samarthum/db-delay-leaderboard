@@ -26,7 +26,7 @@ type TripAnswer =
   | { ok: false; error: string };
 
 const REFRESH_MS = 60_000;
-const SOURCE_KEY: Record<string, Key> = { NL: "trip.srcNL", BE: "trip.srcBE" };
+const SOURCE_KEY: Record<string, Key> = { NL: "trip.srcNL", BE: "trip.srcBE", CH: "trip.srcCH" };
 
 /** The visitor's own trip on a train page or search card: on/off stops from the address (?on=&off=). undefined until read. */
 export function useTripParams(): TripParams | null | undefined {
@@ -74,6 +74,9 @@ function historyLine(idx: StopsIndex, s: RawStop, end: "on" | "off", lang: Lang,
     return cc ? t("trip.histFew") : t("trip.histStart");
   }
   if (s[5] === null || s[6] === null) return t("trip.histFew");
+  if (cc && s[7] !== null && s[7] >= 5) {
+    return t("trip.histArrCanc", { avg: avgText(s[6]), pct: fmtShare(s[5], lang), canc: fmtShare(s[7], lang) });
+  }
   return t("trip.histArr", { avg: avgText(s[6]), pct: fmtShare(s[5], lang) });
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getRoutesForTrain, getSearchParams, getStats, hasConnectionsFrom, hasLiveTrain, isForeignStation } from "@/lib/data";
+import { canUseDestHeadline, getAbroadDestHistory } from "@/lib/abroad";
 import { fmt1, fmtDate, fmtDuration, fmtInt, fmtShare1, monthLong, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { foreignOrigin, shownOrigin } from "@/lib/origins";
@@ -40,19 +41,25 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
   const path = route(lang, "train", slug);
   const url = absoluteUrl(path);
   const originShown = shownOrigin(name, unit.origin);
+  const fOrigin = foreignOrigin(name);
   const endsAbroad = isForeignStation(unit.dest);
+  const abroadDest = endsAbroad ? getAbroadDestHistory(name, unit.dest) : null;
+  const swapHeadline = abroadDest !== null && canUseDestHeadline(abroadDest, unit);
   const canChange = hasConnectionsFrom(name);
   const runs = getRoutesForTrain(name, 5);
   const latest = latestMonth(unit, w.lastMonth);
   const few = unit.measured < params.searchFewRuns;
   const liveName = hasLiveTrain(name) ? name : undefined;
   const sub = `${shortStation(originShown)} → ${shortStation(unit.dest)}`;
-  const lateText = unit.avg < 0 ? tr("res.early", { x: fmt1(-unit.avg, lang) }) : tr("res.late", { x: fmt1(unit.avg, lang) });
+  const shownAvg = swapHeadline ? abroadDest.avg : unit.avg;
+  const shownLate = swapHeadline ? abroadDest.latePct : unit.late;
+  const lateText = shownAvg < 0 ? tr("res.early", { x: fmt1(-shownAvg, lang) }) : tr("res.late", { x: fmt1(shownAvg, lang) });
+  const deLateText = unit.avg < 0 ? tr("res.early", { x: fmt1(-unit.avg, lang) }) : tr("res.late", { x: fmt1(unit.avg, lang) });
   const shareText = tr("res.shareText", {
     name,
     route: sub,
     late: lateText,
-    pct: fmtShare1(unit.late, lang),
+    pct: fmtShare1(shownLate, lang),
     canc: fmtShare1(unit.cancelled, lang),
     span,
   });
@@ -60,8 +67,8 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
   return (
     <main id="main" className="container page">
       <PageLd lang={lang} path={path} meta={searchTrainMetadata(unit, slug, lang)} name={name} trail={[]} />
-      <RememberPage lang={lang} item={{ href: path, title: name, sub, value: tr("list.avg", { x: fmt1(Math.max(0, unit.avg), lang) }), live: liveName }} />
-      <StickyTitle title={name} value={tr("list.avg", { x: fmt1(Math.max(0, unit.avg), lang) })} />
+      <RememberPage lang={lang} item={{ href: path, title: name, sub, value: tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) }), live: liveName }} />
+      <StickyTitle title={name} value={tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) })} />
       <BackLink lang={lang} />
 
       <div className="two-col">
@@ -72,7 +79,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           <div className="titlerow" style={{ marginTop: 2 }}>
             <h1 className="h1">{name}</h1>
             <div className="acts">
-              <SaveButton lang={lang} item={{ kind: "train", href: path, title: name, sub, avg: unit.avg, live: liveName }} />
+              <SaveButton lang={lang} item={{ kind: "train", href: path, title: name, sub, avg: shownAvg, live: liveName }} />
               <ShareButton look="icon" lang={lang} title={`${name} · Zugmonitor`} text={shareText} url={url} label={tr("unit.shareTrain")} filename={slug} />
             </div>
           </div>
@@ -80,12 +87,12 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
             <RouteName from={shortStation(originShown)} to={shortStation(unit.dest)} word={tr("route.to")} />
           </p>
 
-          {foreignOrigin(name) ? (
+          {fOrigin ? (
             <p className="note" style={{ marginTop: 8 }}>
-              {tr("res.fromBorder", { origin: shortStation(foreignOrigin(name)!.origin), border: shortStation(foreignOrigin(name)!.border) })}
+              {tr("res.fromBorder", { origin: shortStation(fOrigin.origin), border: shortStation(fOrigin.border) })}
             </p>
           ) : null}
-          {endsAbroad ? (
+          {endsAbroad && !abroadDest ? (
             <p className="note" style={{ marginTop: 8 }}>
               {tr("res.toBorder", { dest: shortStation(unit.dest) })}
             </p>
@@ -94,20 +101,73 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           <TripOrLive
             train={name}
             lang={lang}
-            fallback={<LiveNow train={name} lang={lang} quiet dest={endsAbroad ? shortStation(unit.dest) : undefined} origin={foreignOrigin(name) ? undefined : shortStation(unit.origin)} />}
+            fallback={<LiveNow train={name} lang={lang} quiet dest={endsAbroad ? shortStation(unit.dest) : undefined} origin={fOrigin ? undefined : shortStation(unit.origin)} />}
           />
           <OwnStops train={name} lang={lang} />
           <LastWeek train={name} lang={lang} />
 
           <h2 className="past-h">{tr("res.past", { span })}</h2>
-          <Figure
-            avg={unit.avg}
-            pct={unit.late}
-            pct6={unit.late6}
-            lang={lang}
-            sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.unit")} />}
-            basis={tr("home.networkBasis", { trips: fmtInt(unit.measured, lang), span })}
-          />
+          {swapHeadline ? (
+            <>
+              <Figure
+                avg={abroadDest.avg}
+                pct={abroadDest.latePct}
+                pct6={null}
+                lang={lang}
+                sentence={<Rich text={tr("fig.unitDest", { dest: shortStation(unit.dest) })} />}
+                basis={tr("abroad.destBasis", {
+                  trips: fmtInt(abroadDest.measured, lang),
+                  dest: shortStation(unit.dest),
+                  source: abroadDest.sourceName,
+                  span: spanLabel(abroadDest.firstMonth, abroadDest.lastMonth, lang),
+                })}
+              />
+              <p className="note" style={{ marginTop: 10 }}>
+                {unit.late6 !== null
+                  ? tr("abroad.deNote", {
+                      late: deLateText,
+                      pct: fmtShare1(unit.late, lang),
+                      pct6: fmtShare1(unit.late6, lang),
+                    })
+                  : tr("abroad.deNoteNo6", {
+                      late: deLateText,
+                      pct: fmtShare1(unit.late, lang),
+                    })}
+              </p>
+            </>
+          ) : (
+            <>
+              <Figure
+                avg={unit.avg}
+                pct={unit.late}
+                pct6={unit.late6}
+                lang={lang}
+                sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.unit")} />}
+                basis={tr("home.networkBasis", { trips: fmtInt(unit.measured, lang), span })}
+              />
+              {abroadDest ? (
+                <p className="note" style={{ marginTop: 10 }}>
+                  {abroadDest.cancelledPct !== null && abroadDest.cancelledPct >= 5
+                    ? tr("abroad.destCalloutCanc", {
+                        dest: shortStation(unit.dest),
+                        late: abroadDest.avg < 0 ? tr("res.early", { x: fmt1(-abroadDest.avg, lang) }) : tr("res.late", { x: fmt1(abroadDest.avg, lang) }),
+                        trips: fmtInt(abroadDest.measured, lang),
+                        pct: fmtShare1(abroadDest.latePct, lang),
+                        canc: fmtShare1(abroadDest.cancelledPct, lang),
+                        runs: fmtInt(abroadDest.runs, lang),
+                        source: abroadDest.sourceName,
+                      })
+                    : tr("abroad.destCallout", {
+                        dest: shortStation(unit.dest),
+                        late: abroadDest.avg < 0 ? tr("res.early", { x: fmt1(-abroadDest.avg, lang) }) : tr("res.late", { x: fmt1(abroadDest.avg, lang) }),
+                        trips: fmtInt(abroadDest.measured, lang),
+                        pct: fmtShare1(abroadDest.latePct, lang),
+                        source: abroadDest.sourceName,
+                      })}
+                </p>
+              ) : null}
+            </>
+          )}
           {latest ? (
             <p className="lately">
               {tr("res.lately", { month: monthLong(latest.month, lang), late: tr(latest.avg < 0 ? "res.early" : "res.late", { x: fmt1(Math.abs(latest.avg), lang) }) })}

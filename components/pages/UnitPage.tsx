@@ -24,6 +24,7 @@ import { TripOrLive } from "../TripEnds";
 import { OwnStops } from "../OwnStops";
 import { LastWeek } from "../LastWeek";
 import { foreignOrigin, shownOrigin } from "@/lib/origins";
+import { getAbroadDestHistory } from "@/lib/abroad";
 import { SaveButton } from "../SaveButton";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
@@ -61,6 +62,8 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
   const w = stats.window;
   const span = spanLabel(w.firstMonth, w.lastMonth, lang);
   const endsAbroad = isForeignStation(t.dest);
+  const fOrigin = !isLine ? foreignOrigin(t.name) : null;
+  const abroadDest = !isLine && endsAbroad ? getAbroadDestHistory(t.name, t.dest) : null;
   // "How has it been lately": the latest month in the window, when it has enough runs to mean something.
   const lastM = t.monthly[t.monthly.length - 1];
   const latest = lastM && lastM.avg !== null && lastM.runs >= LATEST_MONTH_MIN_RUNS && lastM.month === w.lastMonth ? { month: lastM.month, avg: lastM.avg } : null;
@@ -172,12 +175,12 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
           </p>
           {t.alsoRunsAs.length > 0 ? <p className="basis">{tr("unit.alsoRunsAs", { list: t.alsoRunsAs.join(", ") })}</p> : null}
 
-          {!isLine && foreignOrigin(t.name) ? (
+          {fOrigin ? (
             <p className="note" style={{ marginTop: 8 }}>
-              {tr("res.fromBorder", { origin: shortStation(foreignOrigin(t.name)!.origin), border: shortStation(foreignOrigin(t.name)!.border) })}
+              {tr("res.fromBorder", { origin: shortStation(fOrigin.origin), border: shortStation(fOrigin.border) })}
             </p>
           ) : null}
-          {!isLine && endsAbroad ? (
+          {!isLine && endsAbroad && !abroadDest ? (
             <p className="note" style={{ marginTop: 8 }}>
               {tr("res.toBorder", { dest: shortStation(t.dest) })}
             </p>
@@ -186,7 +189,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             <TripOrLive
               train={t.name}
               lang={lang}
-              fallback={hasLiveTrain(t.name) ? <LiveNow train={t.name} lang={lang} dest={endsAbroad ? shortStation(t.dest) : undefined} origin={foreignOrigin(t.name) ? undefined : shortStation(t.origin)} /> : null}
+              fallback={hasLiveTrain(t.name) ? <LiveNow train={t.name} lang={lang} dest={endsAbroad ? shortStation(t.dest) : undefined} origin={fOrigin ? undefined : shortStation(t.origin)} /> : null}
             />
           ) : null}
           {!isLine ? <OwnStops train={t.name} lang={lang} /> : null}
@@ -201,6 +204,17 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.unit")} />}
             basis={tr("home.networkBasis", { trips: fmtInt(t.measured, lang), span })}
           />
+          {abroadDest ? (
+            <p className="lately">
+              {tr("abroad.unitDestCallout", {
+                dest: shortStation(t.dest),
+                late: abroadDest.avg < 0 ? tr("res.early", { x: fmt1(-abroadDest.avg, lang) }) : tr("res.late", { x: fmt1(abroadDest.avg, lang) }),
+                pct: fmtShare1(abroadDest.latePct, lang),
+                trips: fmtInt(abroadDest.measured, lang),
+                source: abroadDest.sourceName,
+              })}
+            </p>
+          ) : null}
           {latest ? (
             <p className="lately">
               {tr("res.lately", { month: monthLong(latest.month, lang), late: tr(latest.avg < 0 ? "res.early" : "res.late", { x: fmt1(Math.abs(latest.avg), lang) }) })}

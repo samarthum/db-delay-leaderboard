@@ -809,7 +809,7 @@ function RouteView({
           ) : null}
           <p className={styles.fine}>{t(abroad ? "rt.border" : query.fromForeign?.length ? "rt.fromBorder" : "rt.measuredAt")}</p>
           {hits.some((h) => h.fromCc || h.toCc) ? (
-            <p className={styles.fine}>{t("rt.abroadTimes", { sources: (idx.raw.sources ?? []).map((cc) => t(cc === "NL" ? "trip.srcNL" : cc === "BE" ? "trip.srcBE" : "cc.other")).join("; ") || "–" })}</p>
+            <p className={styles.fine}>{t("rt.abroadTimes", { sources: (idx.raw.sources ?? []).map((cc) => t(cc === "NL" ? "trip.srcNL" : cc === "BE" ? "trip.srcBE" : cc === "CH" ? "trip.srcCH" : "cc.other")).join("; ") || "–" })}</p>
           ) : null}
           <p className={styles.fine}>{t("rt.times")}</p>
         </>
