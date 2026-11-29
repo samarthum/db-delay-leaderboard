@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import type { UnitSummary } from "./types";
-import { getCompensation, getStats } from "./data";
+import { getCompensation, getRoutes, getStats, hasLiveRoute, hasLiveTrain } from "./data";
 import { fmt1, fmtInt, fmtMin, fmtPct, fmtShare1, spanLabel } from "./format";
 import { OG_LOCALE, otherLangPath, route, type Lang } from "./i18n";
 import { OG_SIZE, SITE_NAME, absoluteUrl, ogImagePath, routeImagePath, unitHref } from "./site";
 import type { RouteEntry } from "./types";
-import { getRoutes } from "./data";
 import { makeT } from "./t";
 import { shortStation } from "./routeSlug";
 
@@ -144,8 +143,10 @@ export function methodMetadata(lang: Lang): Metadata {
 export function unitMetadata(u: UnitSummary & { histogram?: { lo: number | null; share: number }[] }, lang: Lang, latePct: number): Metadata {
   const t = makeT(lang);
   const rank = rankSentence(u, lang);
+  const avgWhole = fmtInt(Math.max(0, Math.round(u.minutes.avg)), lang);
   // Two regional lines can share a name (RE 1), so a line's title carries its route.
-  const title = u.category === "regional" ? t("seo.line.title", { name: u.name, route: routeOf(u), pct: fmtShare1(latePct, lang) }) : t("seo.unit.title", { name: u.name, pct: fmtShare1(latePct, lang) });
+  const titleKey = u.category === "regional" ? "seo.line.title" : hasLiveTrain(u.name) ? "seo.unit.titleLive" : "seo.unit.title";
+  const title = t(titleKey, { name: u.name, route: routeOf(u), avg: avgWhole });
   return pageMetadata({
     lang,
     title,
@@ -193,13 +194,14 @@ export function recapMetadata(lang: Lang): Metadata {
 export function routeMetadata(r: RouteEntry, lang: Lang): Metadata {
   const t = makeT(lang);
   const span = windowSpan(lang);
-  const vars = { from: r.from, to: r.to, pct: fmtShare1(r.late, lang), pct6: fmtShare1(r.late6, lang), n: fmtInt(r.trips, lang), span };
-  const title = t("seo.route.title", vars);
+  const avgWhole = fmtInt(Math.max(0, Math.round(r.avg)), lang);
+  const vars = { from: r.from, to: r.to, avg: avgWhole, pct: fmtShare1(r.late, lang), pct6: fmtShare1(r.late6, lang), span };
+  const title = t(hasLiveRoute(r.from, r.to) ? "seo.route.titleLive" : "seo.route.title", vars);
   return pageMetadata({
     lang,
-    title: { absolute: `${title} · ${SITE_NAME}` },
+    title: { absolute: title.length > 62 ? title : `${title} · ${SITE_NAME}` },
     socialTitle: title,
-    description: t("seo.route.desc", vars),
+    description: t("seo.route.desc", { ...vars, avg: fmt1(r.avg, lang) }),
     path: route(lang, "route", r.slug),
     image: "home",
     imagePath: routeImagePath(getStats().window.lastMonth, r.slug, lang),
@@ -210,14 +212,14 @@ export function routeMetadata(r: RouteEntry, lang: Lang): Metadata {
 export function routesMetadata(lang: Lang): Metadata {
   const t = makeT(lang);
   const data = getRoutes();
-  const worst = data.routes.find((r) => r.rank === 1);
+  const worst = data.routes.filter((r) => r.rank !== null).sort((a, b) => b.avg - a.avg)[0];
   const span = windowSpan(lang);
   const title = t("seo.routes.title");
   return pageMetadata({
     lang,
     title,
     socialTitle: title,
-    description: t("seo.routes.desc", { n: data.leagueSize, from: worst?.from ?? "", to: worst?.to ?? "", pct: worst ? fmtShare1(worst.late, lang) : "", span }),
+    description: t("seo.routes.desc", { n: data.leagueSize, from: worst?.from ?? "", to: worst?.to ?? "", avg: worst ? fmt1(worst.avg, lang) : "", span }),
     path: route(lang, "routes"),
     image: "home",
     imagePath: routeImagePath(getStats().window.lastMonth, "ranking", lang),

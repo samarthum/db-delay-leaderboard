@@ -94,11 +94,24 @@ bc = [n for n in nodes(ld_blocks(s)) if n.get("@type") == "BreadcrumbList"][0]
 if [i["name"] for i in bc["itemListElement"]][:3] != ["Zugmonitor", "Rankings", "Routes, ranked"]: problems.append(f"route breadcrumb: {[i['name'] for i in bc['itemListElement']]}")
 
 # titles for the three families
-for p, rx in (("/train/ice-1541/", r"^ICE 1541 delays: [\d.]+% of trips 15\+ min late · Zugmonitor$"),
-              ("/route/hamburg-hbf-berlin-hbf/", r"^Hamburg Hbf → Berlin Hbf train delays: [\d.]+% of trips 15\+ min late · Zugmonitor$"),
-              ("/de/zug/ice-1541/", r"^ICE 1541 Verspätung: [\d,]+\u00a0% der Fahrten mind\. 15\u00a0Min\. zu spät · Zugmonitor$")):
+for p, rx in (("/train/ice-1541/", r"^ICE 1541 delays: live today, \d+ min avg · Zugmonitor$"),
+              ("/route/hamburg-hbf-berlin-hbf/", r"^Hamburg Hbf → Berlin Hbf train delays: live today, \d+ min avg · Zugmonitor$"),
+              ("/de/zug/ice-1541/", r"^ICE 1541 Verspätung: heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$"),
+              ("/de/strecke/hamburg-hbf-berlin-hbf/", r"^Verspätung Hamburg Hbf → Berlin Hbf: heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$")):
     _, title, *_ = check_page(p)
     if not re.search(rx, title or ""): problems.append(f"{p}: unexpected title {title!r}")
+# routes and trains without live data must not claim live/heute/today
+_data = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
+_ls = json.load(open(os.path.join(_data, "live-stations.json"), encoding="utf8"))
+_lt = json.load(open(os.path.join(_data, "live-trains.json"), encoding="utf8"))
+_rk = json.load(open(os.path.join(_data, "stats.json"), encoding="utf8"))["rankings"]["longDistance"]
+_nolive = [f"/route/{r['slug']}/" for r in json.load(open(os.path.join(_data, "routes.json"), encoding="utf8"))["routes"] if not (r["from"] in _ls and r["to"] in _ls)][:1]
+_nolive += [f"/train/{u['slug']}/" for u in _rk["minutes"] + _rk["percent"] if u["name"] not in _lt][:1]
+for _p in _nolive:
+    _de = ("/de/strecke/" if _p.startswith("/route/") else "/de/zug/") + _p.split("/")[2] + "/"
+    for _q, _rx in ((_p, r"\blive\b|\btoday\b"), (_de, r"\blive\b|\bheute\b")):
+        _, _t, *_ = check_page(_q, strict=False)
+        if re.search(_rx, _t or "", re.I): problems.append(f"no-live page claims live: {_q} {_t!r}")
 line_dirs = sorted(os.listdir(os.path.join(out, "line")))
 line_dirs = [d for d in line_dirs if os.path.isdir(os.path.join(out, "line", d))]
 _, lt, *_ = check_page(f"/line/{line_dirs[0]}/")

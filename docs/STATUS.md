@@ -35,7 +35,7 @@ Phone navigation: four tabs (Search, Change trains, Rankings, Network); top bar 
 
 Brand: the header mark is a flustered little train (ink only); the same train, hand-drawn at 16 px, is the favicon; the line train is also on every share card and the Android home-screen icon (web manifest per language). Sources and how to redraw the icons: `docs/notes/product-and-ui.md` (Brand mark).
 
-Search and answer engines (Nov 2026, `docs/notes/seo-aeo.md`): schema.org JSON-LD on every page (site-wide Organization + WebSite + Dataset on the home pages; WebPage + BreadcrumbList everywhere; FAQPage on the Method page), `/llms.txt` and `/llms-full.txt` generated from the data, `robots.txt` naming the search and AI crawlers, keyword-first titles ("ICE 1541 delays: ..." / "ICE 1541 Verspätung: ..."), `/more/` noindex.
+Search and answer engines (Nov 2026, `docs/notes/seo-aeo.md`): schema.org JSON-LD on every page (site-wide Organization + WebSite + Dataset on the home pages; WebPage + BreadcrumbList everywhere; FAQPage on the Method page), `/llms.txt` and `/llms-full.txt` generated from the data, `robots.txt` naming the search and AI crawlers, keyword-first titles ("ICE 1541 delays: live today, 50 min avg" / "ICE 1541 Verspätung: heute live, Ø 50 Min."; live wording only when `hasLiveTrain` / `hasLiveRoute`), `/more/` noindex.
 
 Analytics (Nov 2026): Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
 

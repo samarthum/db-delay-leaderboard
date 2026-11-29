@@ -124,3 +124,10 @@ export function hasLiveTrain(name: string): boolean {
   const t = require("../data/live-trains.json") as Record<string, unknown>;
   return Object.prototype.hasOwnProperty.call(t, name);
 }
+
+/** True when both route endpoints exist in data/live-stations.json, so the route page shows a live board. */
+export function hasLiveRoute(from: string, to: string): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const s = require("../data/live-stations.json") as Record<string, unknown>;
+  return Object.prototype.hasOwnProperty.call(s, from) && Object.prototype.hasOwnProperty.call(s, to);
+}
