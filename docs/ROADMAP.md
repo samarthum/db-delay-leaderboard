@@ -29,6 +29,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    cards (`public/og/months/<YYYY-MM>/`), starting with frozen October 2026 (`data/months/2026-10.json`) and
    auto-frozen on every `monthly.yml` run via `scripts/freeze_month.py` (Nov 2026). Note: per-month 15+/6+ shares
    are not in `monthly.json` yet; add them in a future `compute.py` / `monthly.yml` pass if desired.
+16. Static station hub pages for all 82 major route stations (`/station/[slug]` and `/de/bahnhof/[slug]`, EN + DE)
+   with live long-distance departures board (`GET /api/live/?station=<name>` for the 74 live-covered hubs), average
+   arrival delay, routes from/to the station, and Change trains links (Nov 2026).
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
@@ -71,7 +74,6 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 ## Smaller ideas and open decisions
 - Delete or redirect `/more/` (unlinked).
 - Voice search: decide whether to fix or remove (switched off, owner found it buggy).
-- Station pages with a live departures board (route pages have one; stations do not).
 - Live: compare today's delay with the usual ("+12 now; usually +7 at this point").
 - Fill the remaining trains from abroad faster (run `scripts/foreign_origins.mjs` on a weekday and a weekend day).
 - ~~Refresh history data monthly~~: done (`.github/workflows/monthly.yml`, Nov 2026). Open: also refresh

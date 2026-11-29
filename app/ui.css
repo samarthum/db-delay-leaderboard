@@ -494,8 +494,62 @@
   text-decoration: line-through;
   color: var(--ink-2);
 }
-.live tr.cx .tn {
+.live tr.cx .tn,
+.live tr.cx .two b {
   color: var(--ink-2);
+}
+/* Live departures board on station pages: narrow time + status on 320 px so long destinations never collide */
+.live-st col.c-time {
+  width: 82px;
+}
+.live-st col.c-st {
+  width: 124px;
+}
+.live-st .two {
+  padding-right: 6px;
+}
+.live-st .two .dest {
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 379px) {
+  .live-st col.c-time {
+    width: 68px;
+  }
+  .live-st col.c-st {
+    width: 102px;
+  }
+  .live-st .st {
+    padding-left: 8px;
+  }
+  .live-st .st b {
+    font-size: 14px;
+  }
+}
+/* Station hub list fold on /network/ */
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0 18px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.hub-grid a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 0;
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule);
+  font-size: 15px;
+}
+.hub-grid a .v {
+  color: var(--ink-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .live-note {
   margin-top: 14px;

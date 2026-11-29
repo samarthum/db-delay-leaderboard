@@ -221,6 +221,51 @@ try {
       ok(ir.ok() && /image\/png/.test(ir.headers()['content-type'] || ''), `month share card ${og} returns png`);
       await p.context().close();
     } }
+  // Station pages: live departures board (mocked) at 320 px DE + 390 px EN + 1280 px desktop, plus non-live stations
+  { const mockBoard = {
+      ok: true, station: 'München Hbf', asOf: '2611291000',
+      trains: [
+        { cat: 'ICE', n: '624', pd: '2611291015', late: 12, canc: false, plat: '21', platChanged: true, dest: 'Frankfurt(Main)Hbf' },
+        { cat: 'ICE', n: '708', pd: '2611291030', late: null, canc: true, plat: '20', platChanged: false, dest: 'Münster(Westf)Hbf' },
+        { cat: 'EC', n: '114', pd: '2611291050', late: 0, canc: false, plat: '11', platChanged: false, dest: 'Saarbrücken Hbf' },
+      ],
+    };
+    for (const [u, w, h, wantStatus] of [
+      ['/station/muenchen-hbf/', 390, 844, 'No delay reported'],
+      ['/de/bahnhof/muenchen-hbf/', 320, 700, 'Keine Verspätung gemeldet'],
+      ['/station/muenchen-hbf/', 1280, 900, '12 min late'],
+    ]) {
+      const p = await page(w, h);
+      await p.route('**/api/live/?station=*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockBoard) }));
+      await go(p, u);
+      await p.locator('#station-live').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+      ok(await ov(p) <= 0.5, `station ${w} no overflow ${u} (${await ov(p)})`);
+      ok(p.errs.length === 0, `station ${w} no errs ${u} ${p.errs.join('|')}`);
+      ok(await p.locator('section.live table.bt tbody tr').count() === 3, `station ${w} shows 3 live departures`);
+      const txt = await p.locator('section.live').innerText();
+      ok(txt.includes(wantStatus), `station ${w} live status includes "${wantStatus}"`);
+      const noCollide = await p.locator('section.live table.bt tbody tr').evaluateAll(rows =>
+        rows.every(tr => {
+          const two = tr.querySelector('td.two');
+          const st = tr.querySelector('td.st');
+          if (!two || !st) return false;
+          const r1 = two.getBoundingClientRect();
+          const r2 = st.getBoundingClientRect();
+          return two.scrollWidth <= two.clientWidth + 1 && r1.right <= r2.left + 1;
+        })
+      );
+      ok(noCollide, `station ${w} destination column does not collide with status column`);
+      await p.context().close();
+    }
+    for (const u of ['/de/bahnhof/bonn-hbf/', '/de/bahnhof/wolfsburg-hbf/']) {
+      const pNoLive = await page(390, 844);
+      let liveAsked = 0;
+      await pNoLive.route('**/api/live/*', r => { liveAsked++; return r.continue(); });
+      await go(pNoLive, u);
+      ok(await ov(pNoLive) <= 0.5 && pNoLive.errs.length === 0, `non-live station ${u} renders cleanly`);
+      ok(liveAsked === 0 && await pNoLive.locator('#station-live').count() === 0, `non-live station ${u} makes no live request`);
+      await pNoLive.context().close();
+    } }
   // Desktop sanity
   { const p = await page(1280, 900); for (const u of ['/', '/route/hamburg-hbf-berlin-hbf/', '/train/ice-1541/', '/ranking/', '/compensation/']) { await go(p, u); ok(await ov(p) <= 0.5, 'desktop overflow ' + u); ok(p.errs.length === 0, 'desktop errs ' + u + p.errs.join('|')); await p.screenshot({ path: SHOTS + '/desk' + u.replace(/\//g, '_') + '.png' }); }
     ok(await p.locator('header a[hreflang="de"]').isVisible(), 'desktop: lang switch in header');

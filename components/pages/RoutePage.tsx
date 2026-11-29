@@ -2,6 +2,7 @@ import Link from "next/link";
 import { runsThisWay } from "@/lib/routePage";
 import type { RouteEntry, RouteTrain } from "@/lib/types";
 import { getReverseRoute, getRouteCompensation, getRoutes, getStats, getTrainSlugMap } from "@/lib/data";
+import { getStationBySlug, getStationSlugMap } from "@/lib/stations";
 import { lateShareColor } from "@/lib/colors";
 import { fmt1, fmtDuration, fmtInt, fmtShare, fmtShare1, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
@@ -41,6 +42,8 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
   const reverse = getReverseRoute(r);
   const comp = getRouteCompensation(r.slug);
   const others = all.routes.filter((x) => x.from === r.from && x.slug !== r.slug).sort((a, b) => b.trips - a.trips).slice(0, 5);
+  const fromSlug = getStationSlugMap().get(r.from);
+  const fromStation = fromSlug ? getStationBySlug(fromSlug) : null;
   const url = absoluteUrl(route(lang, "route", r.slug));
   const shareText = t("route.shareText", { from: r.from, to: r.to, avg: Math.round(r.avg), pct: fmtShare1(r.late, lang), pct6: fmtShare1(r.late6, lang), span });
   const list = r.list.filter((tr) => runsThisWay(tr[2], tr[3]));
@@ -179,11 +182,20 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
                 </summary>
                 <div className="body">
                   <RouteList rows={others} lang={lang} />
+                  {fromStation ? (
+                    <Link href={route(lang, "station", fromStation.slug)} className="more" prefetch={false}>
+                      {t(fromStation.hasLive ? "station.routeLink" : "station.routeLinkNoLive", { name: fromStation.name })} <Arrow />
+                    </Link>
+                  ) : null}
                   <Link href={route(lang, "routes")} className="more" prefetch={false}>
                     {t("route.rankings")} <Arrow />
                   </Link>
                 </div>
               </details>
+            ) : fromStation ? (
+              <Link href={route(lang, "station", fromStation.slug)} className="rowlink" prefetch={false}>
+                <span>{t(fromStation.hasLive ? "station.routeLink" : "station.routeLinkNoLive", { name: fromStation.name })}</span>
+              </Link>
             ) : null}
             <Link href={`${route(lang, "change")}?s=${encodeURIComponent(r.to)}#typical`} className="rowlink" prefetch={false}>
               <span>{t("route.changes", { to: r.to })}</span>

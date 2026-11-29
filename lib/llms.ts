@@ -4,6 +4,7 @@ import { route, type Lang, type RouteKey } from "./i18n";
 import { plainText } from "./jsonld";
 import { methodItems } from "./methodFaq";
 import { getLatestMonthSlug, getMonthReport } from "./months";
+import { getAllStations } from "./stations";
 import { shortStation } from "./routeSlug";
 import { DATA_SOURCE_URL, REPO_URL, SITE_NAME, SITE_URL, absoluteUrl, unitHref } from "./site";
 import { makeT } from "./t";
@@ -73,6 +74,13 @@ function header(): string[] {
   ];
 }
 
+function topStations(n: number): string[] {
+  return [...getAllStations()]
+    .sort((a, b) => b.arrivals - a.arrivals)
+    .slice(0, n)
+    .map((s) => `- [${s.name}](${url("en", "station", s.slug)}) ([Deutsch](${url("de", "station", s.slug)})): ${fmt1(s.avg)} min avg arrival delay across ${fmtInt(s.arrivals)} arrivals of all trains (long-distance and regional); ${s.fromRoutes.length + s.toRoutes.length} direct long-distance routes${s.hasLive ? ", live departures" : ""}`);
+}
+
 function latestMonthLines(): string[] {
   const r = getMonthReport(getLatestMonthSlug());
   const label = monthLong(r.month, "en");
@@ -104,13 +112,17 @@ export function llmsTxt(): string {
     "",
     ...topRoutes(10),
     "",
+    "## Major stations",
+    "",
+    ...topStations(10),
+    "",
     "## Data and citation",
     "",
     `- [Full text version with method and rankings](${absoluteUrl("/llms-full.txt")}): everything above plus the method Q&A and longer rankings in one file.`,
     `- [Statistics as JSON](${RAW_STATS}): the numbers behind the site (CC BY 4.0 data, MIT code).`,
     `- [Source code](${REPO_URL}): pipeline, data files and the licence of each source.`,
     `- [Source data](${DATA_SOURCE_URL}): Deutsche Bahn data collected by piebro, CC BY 4.0.`,
-    `- Page addresses: /route/<from>-<to>/ for a route, /train/<type>-<number>/ for any regular long-distance train (for example /train/ice-1541/ or /train/ice-1103/), /month/<YYYY-MM>/ for a monthly report card, /line/<name>-<stations>/ for a ranked regional line. German: /de/strecke/, /de/zug/, /de/monat/, /de/linie/.`,
+    `- Page addresses: /route/<from>-<to>/ for a route, /train/<type>-<number>/ for any regular long-distance train (for example /train/ice-1541/ or /train/ice-1103/), /station/<slug>/ for a major station (for example /station/muenchen-hbf/), /month/<YYYY-MM>/ for a monthly report card, /line/<name>-<stations>/ for a ranked regional line. German: /de/strecke/, /de/zug/, /de/bahnhof/, /de/monat/, /de/linie/.`,
     "",
     `Cite as: "${SITE_NAME}, ${SITE_URL}, delay statistics ${span}, from Deutsche Bahn data (CC BY 4.0)". Link to the page the number came from.`,
     "",
@@ -146,6 +158,10 @@ export function llmsFullTxt(): string {
     "## The 15 most delayed regional lines",
     "",
     ...topLines(15),
+    "",
+    "## Busiest major stations",
+    "",
+    ...topStations(15),
     "",
     "## Compensation, in one paragraph",
     "",

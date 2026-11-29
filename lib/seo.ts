@@ -6,6 +6,7 @@ import { OG_LOCALE, otherLangPath, route, type Lang } from "./i18n";
 import { OG_SIZE, SITE_NAME, absoluteUrl, monthImagePath, ogImagePath, routeImagePath, unitHref } from "./site";
 import type { RouteEntry } from "./types";
 import type { MonthReport } from "./months";
+import type { StationPageData } from "./stations";
 import { makeT } from "./t";
 import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
@@ -213,6 +214,29 @@ export function monthMetadata(r: MonthReport, lang: Lang): Metadata {
     image: "month",
     imagePath: monthImagePath(r.month, "month", lang),
     imageAlt: t("seo.month.alt", { month: label, avg: fmt1(r.longDistance.avgDelayMin, lang) }),
+  });
+}
+
+export function stationMetadata(st: StationPageData, lang: Lang): Metadata {
+  const t = makeT(lang);
+  const span = windowSpan(lang);
+  const avgWhole = fmtInt(Math.max(0, Math.round(st.avg)), lang);
+  const title = t(st.hasLive ? "seo.station.titleLive" : "seo.station.title", { name: st.name, avg: avgWhole });
+  const routesCount = st.fromRoutes.length + st.toRoutes.length;
+  return pageMetadata({
+    lang,
+    title: { absolute: title.length > 62 ? title : `${title} · ${SITE_NAME}` },
+    socialTitle: title,
+    description: t(st.hasLive ? "seo.station.descLive" : "seo.station.desc", {
+      name: st.name,
+      avg: fmt1(st.avg, lang),
+      arrivals: fmtInt(st.arrivals, lang),
+      routes: fmtInt(routesCount, lang),
+      span,
+    }),
+    path: route(lang, "station", st.slug),
+    image: "home",
+    imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span }),
   });
 }
 

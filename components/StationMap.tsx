@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { Params, Station, WindowInfo } from "@/lib/types";
 import { STATION_SCALE, stationBucket } from "@/lib/colors";
 import { fmt1, fmtInt, spanLabel } from "@/lib/format";
-import type { Lang } from "@/lib/i18n";
+import { route, type Lang } from "@/lib/i18n";
+import { getAllStations, getStationSlugMap } from "@/lib/stations";
 import { makeT } from "@/lib/t";
 import germany from "@/lib/germany.json";
 import styles from "./StationMap.module.css";
@@ -68,6 +70,8 @@ export function StationMap({ stations, params: p, window: w, lang }: { stations:
   const t = makeT(lang);
   const big = stations.filter((s) => s.n >= p.bigStationMinArrivals);
   const latest = [...big].sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name)).slice(0, LIST_SIZE);
+  const slugMap = getStationSlugMap();
+  const hubs = getAllStations();
 
   return (
     <section id="map" className="blk net-map" aria-labelledby="map-title">
@@ -124,19 +128,51 @@ export function StationMap({ stations, params: p, window: w, lang }: { stations:
           <div className={styles.side}>
             <h3 className={styles.listTitle}>{t("network.map.latest")}</h3>
             <ol className={styles.list}>
-              {latest.map((s) => (
-                <li key={s.name} className={styles.item}>
-                  <span className={styles.name}>{s.name}</span>
-                  <span className={styles.value}>{fmt1(s.avg, lang)} {t("unit.min")}</span>
-                  <span className={styles.count}>{t("network.map.arrivals", { n: fmtInt(s.n, lang) })}</span>
-                </li>
-              ))}
+              {latest.map((s) => {
+                const slug = slugMap.get(s.name);
+                return (
+                  <li key={s.name} className={styles.item}>
+                    <span className={styles.name}>
+                      {slug ? (
+                        <Link href={route(lang, "station", slug)} prefetch={false}>
+                          {s.name}
+                        </Link>
+                      ) : (
+                        s.name
+                      )}
+                    </span>
+                    <span className={styles.value}>{fmt1(s.avg, lang)} {t("unit.min")}</span>
+                    <span className={styles.count}>{t("network.map.arrivals", { n: fmtInt(s.n, lang) })}</span>
+                  </li>
+                );
+              })}
             </ol>
             <p className={styles.note}>
               {t("network.map.bigNote", { min: fmtInt(p.bigStationMinArrivals, lang), n: fmtInt(big.length, lang) })}
             </p>
           </div>
         </div>
+
+        <details className="fold" style={{ marginTop: 18 }}>
+          <summary>
+            <span>
+              {t("station.allLink", { n: fmtInt(hubs.length, lang) })}
+              <small>{t("station.allSub", { n: fmtInt(hubs.length, lang) })}</small>
+            </span>
+          </summary>
+          <div className="body">
+            <ul className="hub-grid">
+              {hubs.map((h) => (
+                <li key={h.slug}>
+                  <Link href={route(lang, "station", h.slug)} prefetch={false}>
+                    <span>{h.name}</span>
+                    <span className="v">{t("list.avg", { x: fmt1(h.avg, lang) })}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
 
         <p className={styles.credit}>{t("network.map.credit")}</p>
       </div>

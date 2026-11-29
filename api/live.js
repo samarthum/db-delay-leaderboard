@@ -15,12 +15,15 @@
 // 200 {ok:false, error:"disabled"} and the page shows no live block (a 4xx would show up in every visitor's console).
 
 const STATIONS = require("../data/live-stations.json");
+const NO_LONG_STATIONS = new Set(["Düsseldorf Flughafen", "Köln Messe/Deutz", "Stendal Hbf", "Wolfsburg Hbf"]);
+const lookupStation = (name) => (typeof name === "string" && Object.hasOwn(STATIONS, name) ? STATIONS[name] : null);
 
 const BASE = process.env.LIVE_UPSTREAM || "https://apis.deutschebahn.com/db-api-marketplace/apis/timetables/v1";
 const LONG = new Set(["ICE", "IC", "EC", "ECE", "RJ", "RJX", "TGV", "FLX"]);
 const WINDOW_MIN = 120; // how far ahead the page looks
 const BACK_MIN = 2; // a train that left a moment ago still shows
 const MAX_ROWS = 6;
+const MAX_STATION_ROWS = 10;
 const CALLS_PER_MINUTE = 40;
 
 const norm = (s) => String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]/g, "");
@@ -179,6 +182,54 @@ async function board(from, to) {
         arrCanc: r.arrCanc && !r.canc,
       };
     }),
+  };
+}
+
+/** Next long-distance departures from one station in the next two hours (station pages). */
+async function stationBoard(st) {
+  const nowMs = Date.now();
+  const nowStamp = stampOf(nowMs);
+  const nowMin = minutesOf(nowStamp);
+  const hours = [-1, 0, 1, 2].map((h) => stampOf(nowMs + h * 3600000));
+  const [plans, fchg] = await Promise.all([Promise.all(hours.map((h) => plan(st.eva, h))), changes(st.eva)]);
+  const chg = new Map(fchg.map((s) => [tripKey(s.id), s]));
+  const seen = new Set();
+  const rows = [];
+  for (const s of plans.flat()) {
+    if (!s.tl || !LONG.has(s.tl.c) || !s.dp || !s.dp.pt || s.dp.hi === "1" || seen.has(s.id)) continue;
+    seen.add(s.id);
+    const cf = chg.get(tripKey(s.id));
+    const pd = s.dp.pt;
+    const cd = cf && cf.dp && cf.dp.ct ? cf.dp.ct : null;
+    const canc = Boolean(cf && cf.dp && cf.dp.cs === "c") || Boolean(s.dp.cs === "c");
+    const when = minutesOf(cd || pd);
+    if (when < nowMin - BACK_MIN || when > nowMin + WINDOW_MIN) continue;
+    const rawPath = (cf && cf.dp && cf.dp.cpth) || s.dp.ppth || "";
+    const stops = rawPath.split("|").filter(Boolean);
+    rows.push({
+      cat: s.tl.c,
+      n: s.tl.n,
+      pd,
+      cd,
+      canc,
+      plat: (cf && cf.dp && cf.dp.cp) || s.dp.pp || null,
+      platChanged: Boolean(cf && cf.dp && cf.dp.cp && s.dp.pp && cf.dp.cp !== s.dp.pp),
+      dest: stops.length ? stops[stops.length - 1] : null,
+    });
+  }
+  rows.sort((a, b) => minutesOf(a.pd) - minutesOf(b.pd));
+  return {
+    asOf: nowStamp,
+    trains: rows.slice(0, MAX_STATION_ROWS).map((r) => ({
+      cat: r.cat,
+      n: r.n,
+      pd: r.pd,
+      late: r.canc ? null : Math.max(0, diff(r.pd, r.cd) ?? 0),
+      canc: r.canc,
+      plat: r.plat,
+      platChanged: r.platChanged,
+      dest: r.dest,
+    })),
   };
 }
 
@@ -626,7 +677,7 @@ module.exports = async function handler(req, res) {
     }
   })();
   if (cq) {
-    const st = STATIONS[cq.get("at")];
+    const st = lookupStation(cq.get("at"));
     const an = cq.get("a") || "";
     const bn = cq.get("b") || "";
     const ta = Number(cq.get("ta"));
@@ -670,11 +721,29 @@ module.exports = async function handler(req, res) {
       return send(res, 200, { ok: false, error: e && e.message === "busy" ? "busy" : "upstream" }, "public, s-maxage=15");
     }
   }
+  const station = (() => {
+    try {
+      const q = new URL(req.url, "http://x").searchParams;
+      return q.has("station") ? q.get("station") || "" : null;
+    } catch {
+      return null;
+    }
+  })();
+  if (station !== null) {
+    const st = NO_LONG_STATIONS.has(station) ? null : lookupStation(station);
+    if (!st) return send(res, 400, { error: "station" });
+    try {
+      const out = await stationBoard(st);
+      return send(res, 200, { ok: true, station: st.name, ...out }, "public, s-maxage=45");
+    } catch (e) {
+      return send(res, 200, { ok: false, error: e && e.message === "busy" ? "busy" : "upstream" }, "public, s-maxage=15");
+    }
+  }
   let from, to;
   try {
     const q = new URL(req.url, "http://x").searchParams;
-    from = STATIONS[q.get("from")];
-    to = STATIONS[q.get("to")];
+    from = lookupStation(q.get("from"));
+    to = lookupStation(q.get("to"));
   } catch {
     from = to = null;
   }

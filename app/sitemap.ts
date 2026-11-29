@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllTrainSlugs, getRoutes, getStats, getUnitSlugs } from "@/lib/data";
 import { getMonthSlugs } from "@/lib/months";
+import { getAllStationSlugs } from "@/lib/stations";
 import { LANGS, route, type Lang, type RouteKey } from "@/lib/i18n";
 import { absoluteUrl, unitHref } from "@/lib/site";
 
@@ -19,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...PAGES.flatMap((key) => entry((l) => route(l, key))),
     ...getMonthSlugs().flatMap((slug) => entry((l) => route(l, "month", slug))),
+    ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug))),
     ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug))),
     ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l))),
     ...getUnitSlugs("regional").flatMap((slug) => entry((l) => unitHref({ category: "regional", slug }, l))),

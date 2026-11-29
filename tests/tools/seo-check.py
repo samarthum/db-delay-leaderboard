@@ -66,6 +66,7 @@ def check_page(url_path, strict=True):
 KEY = ["/", "/de/", "/ranking/", "/de/ranking/", "/routes/", "/de/strecken/", "/change/", "/de/umsteigen/", "/compensation/", "/de/entschaedigung/",
        "/recap/", "/de/rueckblick/", "/network/", "/de/netz/", "/method/", "/de/methode/",
        "/month/2026-10/", "/de/monat/2026-10/",
+       "/station/muenchen-hbf/", "/de/bahnhof/muenchen-hbf/",
        "/route/hamburg-hbf-berlin-hbf/", "/de/strecke/hamburg-hbf-berlin-hbf/", "/train/ice-1541/", "/de/zug/ice-1541/"]
 for p in KEY:
     check_page(p)
@@ -159,6 +160,21 @@ for p, og_path, port_path in (
     for img_p in (og_path, port_path):
         if not os.path.exists(os.path.join(out, img_p.lstrip("/"))):
             problems.append(f"{p}: missing image file {img_p}")
+
+# station pages: all non-live stations (missing from live-stations.json OR in NO_LONG) must not claim live/today/heute
+_no_long = {"Düsseldorf Flughafen", "Köln Messe/Deutz", "Stendal Hbf", "Wolfsburg Hbf"}
+_station_names = sorted({r["from"] for r in json.load(open(os.path.join(_data, "routes.json"), encoding="utf8"))["routes"]} |
+                        {r["to"] for r in json.load(open(os.path.join(_data, "routes.json"), encoding="utf8"))["routes"]})
+def _slugify(s):
+    s = s.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+for _sn in _station_names:
+    if _sn not in _ls or _sn in _no_long:
+        _sl = _slugify(_sn)
+        for _sp, _rx in ((f"/station/{_sl}/", r"\blive\b|\btoday\b"), (f"/de/bahnhof/{_sl}/", r"\blive\b|\bheute\b")):
+            _, _st, _sd, *_ = check_page(_sp, strict=False)
+            if re.search(_rx, (_st or "") + " " + (_sd or ""), re.I):
+                problems.append(f"no-live station claims live: {_sp} {_st!r} {_sd!r}")
 
 # more page: noindex
 s = read(page_path("/more/"))

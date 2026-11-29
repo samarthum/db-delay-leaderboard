@@ -7,12 +7,12 @@ export type Lang = "en" | "de";
 export const LANGS: readonly Lang[] = ["en", "de"] as const;
 export const DEFAULT_LANG: Lang = "en";
 
-export type RouteKey = "home" | "ranking" | "network" | "method" | "recap" | "month" | "train" | "line" | "routes" | "route" | "change" | "more" | "compensation";
+export type RouteKey = "home" | "ranking" | "network" | "method" | "recap" | "month" | "station" | "train" | "line" | "routes" | "route" | "change" | "more" | "compensation";
 
 /** URL segment of every page, per language. German pages get German addresses. */
 const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
-  en: { home: "", ranking: "ranking", network: "network", method: "method", recap: "recap", month: "month", train: "train", line: "line", routes: "routes", route: "route", change: "change", more: "more", compensation: "compensation" },
-  de: { home: "", ranking: "ranking", network: "netz", method: "methode", recap: "rueckblick", month: "monat", train: "zug", line: "linie", routes: "strecken", route: "strecke", change: "umsteigen", more: "mehr", compensation: "entschaedigung" },
+  en: { home: "", ranking: "ranking", network: "network", method: "method", recap: "recap", month: "month", station: "station", train: "train", line: "line", routes: "routes", route: "route", change: "change", more: "more", compensation: "compensation" },
+  de: { home: "", ranking: "ranking", network: "netz", method: "methode", recap: "rueckblick", month: "monat", station: "bahnhof", train: "zug", line: "linie", routes: "strecken", route: "strecke", change: "umsteigen", more: "mehr", compensation: "entschaedigung" },
 };
 
 export function segment(lang: Lang, key: RouteKey): string {
