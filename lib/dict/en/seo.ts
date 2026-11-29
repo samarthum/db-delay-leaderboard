@@ -17,6 +17,7 @@ export const seo = {
   "seo.line.title": "{name} delays – {route}: {avg} min avg",
   "seo.unit.desc": "{rank}{name} ({route}): {avg} min late on average, {rel} of the trip time. {span}, {n} trips.",
   "seo.unit.descNoPct": "{rank}{name} ({route}): {avg} min late on average. {span}, {n} trips.",
+  "seo.unit.descEarly": "{name} ({route}): {avg} min early on average. {span}, {n} trips.",
   "seo.unit.alt": "{name}, {route}: {avg} minutes late on average, {rel} of the trip time.",
   "seo.unit.altNoPct": "{name}, {route}: {avg} minutes late on average.",
   "seo.rank.first": "Germany's most delayed {what}.",

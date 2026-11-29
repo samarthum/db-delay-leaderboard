@@ -22,6 +22,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 13. Cross-border trains: stops abroad in search both ways, live and history at the stops a visitor picks, history
    abroad from the Netherlands (Rijden de Treinen) and Belgium (Infrabel) (Nov 2026, PR #8):
    `docs/notes/live-and-international.md`.
+14. Static pages for all ~1,765 regular long-distance trains (`/train/[slug]` and `/de/zug/[slug]`), linked from every
+   route timetable row and direct search navigation, with tightened live/average-delay SEO titles and Vercel Web
+   Analytics (Nov 2026).
 
 ## Next (owner picks the order)
 1. **Monthly report card.** A shareable monthly summary ("October: long-distance trains averaged 17 min late, worst

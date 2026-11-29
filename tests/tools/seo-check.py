@@ -117,6 +117,35 @@ line_dirs = [d for d in line_dirs if os.path.isdir(os.path.join(out, "line", d))
 _, lt, *_ = check_page(f"/line/{line_dirs[0]}/")
 if " – " not in (lt or ""): problems.append(f"line title lacks route: {lt}")
 
+# non-ranked long-distance train pages (all ~1,765 trains): valid page, home OG fallback, no negative "zu spät", no false live
+for p, og_rx in (("/train/ice-1103/", r"/og/\d{4}-\d\d/home\.png$"), ("/de/zug/ice-1103/", r"/og/\d{4}-\d\d/de/home\.png$")):
+    s_tr, t_tr, *_ = check_page(p)
+    og = one(r'<meta property="og:image" content="([^"]*)"', s_tr)
+    if not (og and re.search(og_rx, og)): problems.append(f"{p}: expected home OG image matching {og_rx}, got {og!r}")
+# check an unranked non-live train does not claim live/today/heute, and no early train prints negative "late"
+_sdir = os.path.join(_data, "search")
+_checked_early = False
+_checked_unranked_nolive = False
+for _fn in sorted(os.listdir(_sdir)):
+    if not _fn.startswith("s-") or not _fn.endswith(".json"): continue
+    for _r in json.load(open(os.path.join(_sdir, _fn), encoding="utf8")):
+        if _r[2] != 0: continue
+        _slug = _r[12] or f"{_r[0]}-{_r[1]}".lower()
+        if not _checked_early and _r[5] < 0:
+            for _ep in (f"/train/{_slug}/", f"/de/zug/{_slug}/"):
+                _, _, _ed, *_ = check_page(_ep, strict=False)
+                if re.search(r"-\d", _ed or ""): problems.append(f"{_ep}: negative number in description {_ed!r}")
+            _checked_early = True
+        if not _checked_unranked_nolive and not _r[12] and f"{_r[0]} {_r[1]}" not in _lt:
+            for _ep, _rx in ((f"/train/{_slug}/", r"\blive\b|\btoday\b"), (f"/de/zug/{_slug}/", r"\blive\b|\bheute\b")):
+                _, _et, *_ = check_page(_ep, strict=False)
+                if re.search(_rx, _et or "", re.I): problems.append(f"no-live unranked train claims live: {_ep} {_et!r}")
+            _checked_unranked_nolive = True
+        if _checked_early and _checked_unranked_nolive:
+            break
+    if _checked_early and _checked_unranked_nolive:
+        break
+
 # more page: noindex
 s = read(page_path("/more/"))
 if 'name="robots" content="noindex' not in s: problems.append("/more/ is not noindex")

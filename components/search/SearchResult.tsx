@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SEARCH_INDEX, loadLine, loadStops } from "@/lib/searchClient";
-import { latestMonth, lineKey, unitName, weekdayExtremes, type SearchUnit } from "@/lib/searchCore";
+import { latestMonth, lineKey, trainPageSlug, unitName, weekdayExtremes, type SearchUnit } from "@/lib/searchCore";
 import { fmt1, fmtDate, fmtDuration, fmtInt, fmtShare1, monthLong, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT, type Key } from "@/lib/t";
@@ -32,7 +32,8 @@ export function routeText(u: SearchUnit): string {
 }
 
 function shareUrl(u: SearchUnit, lang: Lang): string {
-  if (u.slug) return absoluteUrl(unitHref({ category: u.kind === 0 ? "longDistance" : "regional", slug: u.slug }, lang));
+  const slug = trainPageSlug(u);
+  if (slug) return absoluteUrl(unitHref({ category: u.kind === 0 ? "longDistance" : "regional", slug }, lang));
   const p = new URLSearchParams({ q: unitName(u) });
   if (u.kind !== 0) p.set("u", u.key);
   return absoluteUrl(`${route(lang, "home")}?${p.toString()}`);
@@ -114,8 +115,10 @@ export function SearchResult({
     };
   }, [unit]);
   useEffect(() => setToday(berlinWeekday()), []);
-  const ownHref = `${route(lang, "home")}?${new URLSearchParams(unit.kind === 0 ? { q: name } : { q: name, u: unit.key }).toString()}`;
-  // Long-distance trains without a page of their own go on "Looked up lately" on the home page (pages do this themselves).
+  const targetSlug = trainPageSlug(unit);
+  const fullHref = targetSlug ? unitHref({ category: unit.kind === 0 ? "longDistance" : "regional", slug: targetSlug }, lang) : null;
+  const ownHref = fullHref ?? `${route(lang, "home")}?${new URLSearchParams(unit.kind === 0 ? { q: name } : { q: name, u: unit.key }).toString()}`;
+  // Remember canonical page href when one exists (e.g. a typo-corrected long-distance card links straight to the train page).
   useEffect(() => {
     if (unit.slug) return;
     remember(lang, { href: ownHref, title: name, sub: routeText(unit), value: t("list.avg", { x: fmt1(Math.max(0, unit.avg), lang) }), live: unit.kind === 0 ? name : undefined });
@@ -143,8 +146,6 @@ export function SearchResult({
 
   // "How has it been lately": the same line as the train page (latest month of the window, enough runs).
   const latest = latestMonth(unit, win.lastMonth);
-
-  const fullHref = unit.slug ? unitHref({ category: unit.kind === 0 ? "longDistance" : "regional", slug: unit.slug }, lang) : null;
 
   return (
     <article className={styles.card} aria-labelledby="result-name">

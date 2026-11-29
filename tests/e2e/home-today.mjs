@@ -35,11 +35,11 @@ const USUAL_1541 = JSON.parse(fs.readFileSync(new URL('../../data/trains/ice-154
 const LAST = JSON.parse(fs.readFileSync(new URL('../../data/search/index.json', import.meta.url))).window.lastMonth;
 const prevMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; };
 /** Serve the search shards with field 17 (latest months) of `unit` set to `recent`, whatever the committed data holds. */
-const withRecent = (unit, recent) => async (ctx) => {
+const withRecent = (unit, recent, hash = null) => async (ctx) => {
   await ctx.route('**/search/s-*.json', async (r) => {
     const res = await r.fetch();
     const recs = await res.json();
-    for (const x of recs) if (x[2] === 0 && `${x[0]} ${x[1]}` === unit) { while (x.length < 17) x.push(null); x[17] = recent; }
+    for (const x of recs) if (`${x[0]} ${x[1]}` === unit && (hash ? x[13] === hash : x[2] === 0)) { while (x.length < 17) x.push(null); x[17] = recent; }
     await r.fulfill({ response: res, json: recs });
   });
 };
@@ -55,13 +55,25 @@ function berlinAt(hhmm) {
 const text = (p, sel) => p.locator(sel).first().innerText().catch(() => '');
 
 try {
-  // Card: each live state says what DB reports, never "on time".
-  const card = '/?q=ICE%20224';
+  // Train page (all ~1,765 long-distance trains have their own page; /?q=ICE%20224 redirects straight to it).
+  { const p = await open('/?q=ICE%20224', { live: 'late' });
+    await p.waitForURL(/\/train\/ice-224\//, { timeout: 6000 }).catch(() => {});
+    ok(/\/train\/ice-224\//.test(p.url()), 'query redirect: /?q=ICE 224 -> /train/ice-224/ (' + p.url() + ')'); await close(p); }
+  const card = '/train/ice-224/';
   { const p = await open(card, { live: 'late' }); const box = await text(p, '.livenow');
-    ok(/Departure/.test(box) && /12 min late/.test(box) && /Arrival/.test(box) && /9 min late/.test(box), 'card late: both ends ' + box.replace(/\s+/g, ' '));
-    ok(/How late it has run/.test(await text(p, 'main')), 'card: history labelled');
-    ok(await p.locator('main .savebtn').count() === 1 && /Save to home/.test(await text(p, 'main .savebtn')), 'card: save star, said in words');
-    ok(p.ov <= 0.5 && p.errs.length === 0, 'card late: no overflow, clean console ' + p.errs.join('|')); await close(p); }
+    ok(/Departure/.test(box) && /12 min late/.test(box) && /Arrival/.test(box) && /9 min late/.test(box), 'page late: both ends ' + box.replace(/\s+/g, ' '));
+    ok(/How late it has run/.test(await text(p, 'main')), 'page: history labelled');
+    ok(await p.locator('main .savebtn').count() === 1, 'page: save star present');
+    ok(p.ov <= 0.5 && p.errs.length === 0, 'page late: no overflow, clean console ' + p.errs.join('|')); await close(p); }
+  // Typo-corrected long-distance card (stays on search card, shows "Save to home" in words, links to canonical train page, clean at DE 320px).
+  { const p = await open('/?q=ICEE%20224', { live: 'late' });
+    ok(await p.locator('main .savebtn').count() === 1 && /Save to home/.test(await text(p, 'main .savebtn')), 'typo card: save star in words');
+    ok(await p.locator('main a[href="/train/ice-224/"]').count() >= 1, 'typo card: links to canonical /train/ice-224/');
+    ok(p.ov <= 0.5 && p.errs.length === 0, 'typo card: no overflow, clean console ' + p.errs.join('|')); await close(p); }
+  { const p = await open('/de/zug/ice-1103/', { w: 320, h: 640, live: 'late' });
+    const h1h = await p.locator('main h1').boundingBox();
+    ok(h1h && h1h.height < 60, 'unranked train DE 320: h1 stays on one line (' + Math.round(h1h?.height ?? 0) + 'px)');
+    ok(p.ov <= 0.5 && p.errs.length === 0, 'unranked train DE 320: no overflow, clean console ' + p.errs.join('|')); await close(p); }
   { const p = await open(card, { live: 'onTime' }); const box = await text(p, '.livenow');
     ok(/No delay reported/.test(box) && !/on time/i.test(box), 'card onTime: no delay reported, never on time');
     const c = await p.locator('.livenow .ln-status').first().evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
@@ -78,23 +90,26 @@ try {
   { const p = await open(card, { live: 'platform' }); ok(/Platform changed: now 12/.test(await text(p, '.livenow')), 'card platform change line'); await close(p); }
   { const p = await open(card, { live: 'late' }); ok(/last stop in Germany/.test(await text(p, 'main')) && /goes on to Amsterdam/.test(await text(p, '.livenow')), 'card: train ending abroad explained'); await close(p); }
 
-  // Latest month on the card: the same line as the train page, from search record field 17 (scripts/compute.py), only for
-  // the window's last month with 8+ measured runs; "early" for a negative average; German at 320 px without overflow.
-  { const p = await open(card, { prep: withRecent('ICE 224', [[prevMonth(prevMonth(LAST)), 30, 5.1], [prevMonth(LAST), 28, 6.2], [LAST, 26, 7.4]]) });
+  // Latest month on the card: tested on an unranked regional line (all long-distance trains now open their own static page),
+  // from search record field 17 (scripts/compute.py), only for the window's last month with 8+ measured runs; "early" for
+  // a negative average; German at 320 px without overflow.
+  const regCard = '/?q=RE%201&u=line-re-1.b5w5';
+  const regCardDe = '/de/?q=RE%201&u=line-re-1.b5w5';
+  { const p = await open(regCard, { prep: withRecent('RE 1', [[prevMonth(prevMonth(LAST)), 30, 5.1], [prevMonth(LAST), 28, 6.2], [LAST, 26, 7.4]], 'b5w5') });
     const t = await text(p, 'main .lately');
     ok(/, the latest month we have: 7\.4 min late on average\./.test(t), 'card: latest month line ' + t);
     const box = await p.locator('main .lately').boundingBox(); const fig = await p.locator('main .fig').first().boundingBox().catch(() => null);
     ok(box && fig && box.y > fig.y, 'card: latest month under the history figure');
     ok(p.ov <= 0.5 && p.errs.length === 0, 'card latest month: no overflow, clean console ' + p.errs.join('|')); await close(p); }
-  { const p = await open(card, { prep: withRecent('ICE 224', [[LAST, 26, -1.2]]) });
+  { const p = await open(regCard, { prep: withRecent('RE 1', [[LAST, 26, -1.2]], 'b5w5') });
     ok(/1\.2 min early on average/.test(await text(p, 'main .lately')), 'card: latest month early'); await close(p); }
-  { const p = await open(card, { prep: withRecent('ICE 224', [[LAST, 7, 7.4]]) });
+  { const p = await open(regCard, { prep: withRecent('RE 1', [[LAST, 7, 7.4]], 'b5w5') });
     ok(await p.locator('main .lately').count() === 0, 'card: no latest month line under 8 runs'); await close(p); }
-  { const p = await open(card, { prep: withRecent('ICE 224', [[prevMonth(LAST), 26, 7.4]]) });
+  { const p = await open(regCard, { prep: withRecent('RE 1', [[prevMonth(LAST), 26, 7.4]], 'b5w5') });
     ok(await p.locator('main .lately').count() === 0, 'card: no latest month line when the train did not run in the last month'); await close(p); }
-  { const p = await open(card, { prep: withRecent('ICE 224', []) });
+  { const p = await open(regCard, { prep: withRecent('RE 1', [], 'b5w5') });
     ok(await p.locator('main .lately').count() === 0 && p.errs.length === 0, 'card: no line and no error without the field'); await close(p); }
-  { const p = await open('/de/?q=ICE%20224', { w: 320, h: 640, prep: withRecent('ICE 224', [[LAST, 26, 7.4]]) });
+  { const p = await open(regCardDe, { w: 320, h: 640, prep: withRecent('RE 1', [[LAST, 26, 7.4]], 'b5w5') });
     const t = await text(p, 'main .lately');
     ok(/, der jüngste Monat in unseren Daten: im Schnitt 7,4 Min\. zu spät\./.test(t), 'card DE: latest month line ' + t);
     ok(p.ov <= 0.5 && p.errs.length === 0, 'card DE 320: no overflow, clean console ' + p.errs.join('|')); await close(p); }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { runsThisWay } from "@/lib/routePage";
 import type { RouteEntry, RouteTrain } from "@/lib/types";
-import { getReverseRoute, getRouteCompensation, getRoutes, getStats, getUnitSlugs } from "@/lib/data";
+import { getReverseRoute, getRouteCompensation, getRoutes, getStats, getTrainSlugMap } from "@/lib/data";
 import { lateShareColor } from "@/lib/colors";
 import { fmt1, fmtDuration, fmtInt, fmtShare, fmtShare1, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
@@ -22,9 +22,9 @@ import { PageLd } from "../PageLd";
 import { routeMetadata } from "@/lib/seo";
 
 
-function trainHref(t: RouteTrain, slugs: Set<string>, lang: Lang): string | null {
-  const slug = `${t[0]}-${t[1]}`.toLowerCase();
-  return slugs.has(slug) ? route(lang, "train", slug) : null;
+function trainHref(t: RouteTrain, slugMap: Map<string, string>, lang: Lang): string | null {
+  const slug = slugMap.get(`${t[0]} ${t[1]}`);
+  return slug ? route(lang, "train", slug) : null;
 }
 
 /**
@@ -37,7 +37,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
   const w = stats.window;
   const span = spanLabel(w.firstMonth, w.lastMonth, lang);
   const all = getRoutes();
-  const slugs = new Set(getUnitSlugs("longDistance"));
+  const slugs = getTrainSlugMap();
   const reverse = getReverseRoute(r);
   const comp = getRouteCompensation(r.slug);
   const others = all.routes.filter((x) => x.from === r.from && x.slug !== r.slug).sort((a, b) => b.trips - a.trips).slice(0, 5);

@@ -43,8 +43,8 @@ Switched OFF but built: voice search (ElevenLabs Scribe; `VOICE_ENABLED=1` turns
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped.
 
 ## Data at a glance (as committed)
-- History window: Nov 2025 - Sep 2026 (`data/stats.json`), source piebro/deutsche-bahn-data (CC BY 4.0), German
-  stations only. 687 route pages (76 ranked), 50 train pages, 44 line pages, 1,574 sitemap URLs.
+- History window: Nov 2025 - Oct 2026 (`data/stats.json`), source piebro/deutsche-bahn-data (CC BY 4.0), German
+  stations only. 761 route pages (108 ranked), ~1,765 long-distance train pages (49 ranked with full charts + dedicated share cards, ~1,716 built from search shards with live/7-day/weekday/route blocks), 44 regional line pages, ~5,150 sitemap URLs.
 - Live lookups: 1,158 train numbers incl. variants per number (`data/live-trains.json`, rebuilt 6 Nov from Sep+Oct data; rerun `scripts/live_trains.py` after each month-add, it is not in the monthly job), 96 stations (`data/live-stations.json`).
 - Trains from abroad: 134 real origins (`data/foreign-origins.json`), 109 matched in Transitous
   (`data/abroad-trips.json`); refreshed weekly (below).

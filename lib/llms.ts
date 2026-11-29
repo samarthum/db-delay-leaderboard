@@ -95,7 +95,7 @@ export function llmsTxt(): string {
     `- [Statistics as JSON](${RAW_STATS}): the numbers behind the site (CC BY 4.0 data, MIT code).`,
     `- [Source code](${REPO_URL}): pipeline, data files and the licence of each source.`,
     `- [Source data](${DATA_SOURCE_URL}): Deutsche Bahn data collected by piebro, CC BY 4.0.`,
-    `- Page addresses: /route/<from>-<to>/ for a route, /train/<type>-<number>/ for a long-distance train (for example /train/ice-1541/), /line/<name>-<stations>/ for a regional line. German: /de/strecke/, /de/zug/, /de/linie/.`,
+    `- Page addresses: /route/<from>-<to>/ for a route, /train/<type>-<number>/ for any regular long-distance train (for example /train/ice-1541/ or /train/ice-1103/), /line/<name>-<stations>/ for a ranked regional line. German: /de/strecke/, /de/zug/, /de/linie/.`,
     "",
     `Cite as: "${SITE_NAME}, ${SITE_URL}, delay statistics ${span}, from Deutsche Bahn data (CC BY 4.0)". Link to the page the number came from.`,
     "",

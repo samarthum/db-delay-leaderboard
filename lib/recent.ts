@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import { migrateTrainHref } from "./saved";
 
 /** A page the visitor looked at, kept on this device only (localStorage), newest first. */
 export interface Recent {
@@ -13,10 +14,25 @@ export interface Recent {
 const KEY = "gp-recent-v1";
 const MAX = 5;
 
+function normalize(items: Recent[], lang: Lang): Recent[] {
+  const seen = new Set<string>();
+  const out: Recent[] = [];
+  for (const r of items) {
+    const href = migrateTrainHref(r.href, lang);
+    if (seen.has(href)) continue;
+    seen.add(href);
+    out.push(href === r.href ? r : { ...r, href });
+  }
+  return out;
+}
+
 function all(): Record<Lang, Recent[]> {
   try {
     const v = JSON.parse(window.localStorage.getItem(KEY) ?? "{}");
-    return { en: Array.isArray(v.en) ? v.en : [], de: Array.isArray(v.de) ? v.de : [] };
+    return {
+      en: Array.isArray(v.en) ? normalize(v.en, "en") : [],
+      de: Array.isArray(v.de) ? normalize(v.de, "de") : [],
+    };
   } catch {
     return { en: [], de: [] };
   }

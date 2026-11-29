@@ -8,8 +8,10 @@ These came from the owner over many sessions. Follow them unless he says otherwi
 - Visitors are "normies": no trip counts under names, no jargon. The headline number is the AVERAGE delay in
   minutes; the share 15+ min late is second; DB's own 6-minute rule sits next to the 15-minute figure.
 - Search must land on the destination: one obvious page (route pair, train) -> navigate straight to it; never show a
-  weaker inline copy of a page that exists. Every per-train feature must also appear on the search result card
-  (only 50 trains have a page).
+  weaker inline copy of a page that exists. Every regular long-distance train (~1,765) has its own static `/train/[slug]`
+  and `/de/zug/[slug]` page (the 49 ranked trains keep full stop/monthly charts and dedicated share cards; the rest render
+  from the search index with live status, 7-day strip, weekday averages and route links). Unranked regional lines and
+  trains stay on the search result card.
 - Navigation: at most four bottom tabs, each a real page with icon + one-line label; no catch-all "More" tab.
 - A first-time visitor must never be confused: judge flows by entry point (shared card, search engine, home) and
   tap budget, not by looks.

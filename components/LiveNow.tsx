@@ -177,6 +177,8 @@ export function LiveNow({
   // "Other trains": the route between the same two stops, opened at this train's time (its live board lists the next ones).
   const othersHref = `${route(lang, "home")}?${new URLSearchParams({ q: `${clockOf(run.pd)} ${from} ${lang === "de" ? "nach" : "to"} ${to}`, r: "1" }).toString()}`;
   const othersText = t("live.others", { from, to });
+  // Flixtrain and WESTbahn are separate operators; DB's compensation claim page does not apply to them.
+  const showDbClaim = !/^(FLX|WB)\s/i.test(train);
   const beyond = run.arrCanc ? t("live.arrCancNote", { to }) : dest && dest !== to ? t("live.beyond", { dest, to }) : null;
   return (
     <section className="livenow" aria-label={t("live.now.title")} data-state={run.state}>
@@ -205,9 +207,11 @@ export function LiveNow({
             <Link href={othersHref} prefetch={false}>
               {othersText}
             </Link>
-            <Link href={route(lang, "compensation")} prefetch={false}>
-              {t("live.claim")}
-            </Link>
+            {showDbClaim ? (
+              <Link href={route(lang, "compensation")} prefetch={false}>
+                {t("live.claim")}
+              </Link>
+            ) : null}
           </p>
         ) : null}
       </div>

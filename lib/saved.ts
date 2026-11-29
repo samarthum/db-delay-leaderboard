@@ -1,4 +1,21 @@
-import type { Lang } from "./i18n";
+import { route, type Lang } from "./i18n";
+
+const LD_TRAIN_Q = /^(ICE|IC|EC|ECE|RJ|RJX|TGV|FLX|WB|EN|NJ)\s+(\d+[a-z]?)$/i;
+
+/** Migrate legacy saved/recent query URLs ("/?q=ICE+1103") to canonical static train page URLs ("/train/ice-1103/"). */
+export function migrateTrainHref(href: string, lang: Lang): string {
+  try {
+    const u = new URL(href, "https://zugmonitor.de");
+    const home = route(lang, "home");
+    if (u.pathname !== home || u.searchParams.has("u") || u.searchParams.has("s") || u.searchParams.get("r") === "1") return href;
+    const q = (u.searchParams.get("q") ?? "").trim();
+    const m = LD_TRAIN_Q.exec(q);
+    if (!m) return href;
+    return route(lang, "train", `${m[1]}-${m[2]}`.toLowerCase());
+  } catch {
+    return href;
+  }
+}
 
 /** A train or route the visitor starred. Kept on this device only (localStorage); no account. */
 export interface Saved {
@@ -16,10 +33,25 @@ const KEY = "gp-saved-v1";
 const MAX = 8;
 const EVENT = "gp:saved";
 
+function normalize(items: Saved[], lang: Lang): Saved[] {
+  const seen = new Set<string>();
+  const out: Saved[] = [];
+  for (const s of items) {
+    const href = s.kind === "train" ? migrateTrainHref(s.href, lang) : s.href;
+    if (seen.has(href)) continue;
+    seen.add(href);
+    out.push(href === s.href ? s : { ...s, href });
+  }
+  return out;
+}
+
 function all(): Record<Lang, Saved[]> {
   try {
     const v = JSON.parse(window.localStorage.getItem(KEY) ?? "{}");
-    return { en: Array.isArray(v.en) ? v.en : [], de: Array.isArray(v.de) ? v.de : [] };
+    return {
+      en: Array.isArray(v.en) ? normalize(v.en, "en") : [],
+      de: Array.isArray(v.de) ? normalize(v.de, "de") : [],
+    };
   } catch {
     return { en: [], de: [] };
   }

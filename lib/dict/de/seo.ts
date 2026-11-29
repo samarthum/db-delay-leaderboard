@@ -19,6 +19,7 @@ export const seoDe: Record<keyof typeof seo, string> = {
   "seo.line.title": "{name} Verspätung – {route}: Ø\u00a0{avg}\u00a0Min.",
   "seo.unit.desc": "{rank}{name} ({route}): im Schnitt {avg}\u00a0Min. zu spät, {rel} der Fahrzeit. {span}, {n} Fahrten.",
   "seo.unit.descNoPct": "{rank}{name} ({route}): im Schnitt {avg}\u00a0Min. zu spät. {span}, {n} Fahrten.",
+  "seo.unit.descEarly": "{name} ({route}): im Schnitt {avg}\u00a0Min. zu früh. {span}, {n} Fahrten.",
   "seo.unit.alt": "{name}, {route}: im Schnitt {avg} Minuten zu spät, {rel} der Fahrzeit.",
   "seo.unit.altNoPct": "{name}, {route}: im Schnitt {avg} Minuten zu spät.",
   "seo.rank.first": "Deutschlands {what} mit der größten Verspätung.",

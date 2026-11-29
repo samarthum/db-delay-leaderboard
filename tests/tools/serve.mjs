@@ -15,6 +15,7 @@ http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/live')) return live(req, res);
   if (u.pathname.startsWith('/api/')) { res.setHeader('content-type', 'application/json'); return res.end('{"ok":false}'); }
+  if (u.pathname.startsWith('/_vercel/')) { res.setHeader('content-type', 'text/javascript'); return res.end(''); }
   let p = path.join(ROOT, 'out', decodeURIComponent(u.pathname));
   if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
   if (!fs.existsSync(p)) { res.statusCode = 404; return res.end('not found'); }

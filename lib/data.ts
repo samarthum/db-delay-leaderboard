@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Category, CompensationFile, Monthly, RouteEntry, RoutesFile, Stats, StationsFile, UnitDetail } from "./types";
+import { decode, trainPageSlug, unitName, type RawUnit, type SearchUnit } from "./searchCore";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const CATEGORY_DIR: Record<Category, string> = { longDistance: "trains", regional: "lines" };
@@ -39,10 +40,101 @@ export function getUnit(category: Category, slug: string): UnitDetail {
   return u;
 }
 
-/** Slugs of every train or line with a detail page: the union of both stored rankings. */
+/** Slugs of every train or line with a full detail file (data/trains or data/lines): the union of both stored rankings. */
 export function getUnitSlugs(category: Category): string[] {
   const r = getStats().rankings[category];
   return [...new Set([...r.minutes, ...r.percent].map((t) => t.slug))].sort();
+}
+
+let fullSlugsCache: Record<Category, Set<string>> | undefined;
+
+/** True when `slug` has a full detail JSON file in data/trains/ or data/lines/. */
+export function hasFullUnit(category: Category, slug: string): boolean {
+  if (!fullSlugsCache) {
+    fullSlugsCache = {
+      longDistance: new Set(getUnitSlugs("longDistance")),
+      regional: new Set(getUnitSlugs("regional")),
+    };
+  }
+  return fullSlugsCache[category].has(slug);
+}
+
+interface SearchTrainCache {
+  bySlug: Map<string, SearchUnit>;
+  slugByName: Map<string, string>;
+  allSlugs: string[];
+}
+
+let searchTrainCache: SearchTrainCache | undefined;
+
+function loadSearchTrains(): SearchTrainCache {
+  if (searchTrainCache) return searchTrainCache;
+  const full = new Set(getUnitSlugs("longDistance"));
+  const bySlug = new Map<string, SearchUnit>();
+  const slugByName = new Map<string, string>();
+  const dir = path.join(DATA_DIR, "search");
+  for (const name of fs.readdirSync(dir).sort()) {
+    if (!/^s-.+\.json$/.test(name)) continue;
+    const rows = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as RawUnit[];
+    for (const r of rows) {
+      if (r[2] !== 0) continue;
+      const u = decode(r);
+      const slug = trainPageSlug(u)!;
+      slugByName.set(unitName(u), slug);
+      // Do not shadow a full ranked train page with an alias (e.g. IC 417 -> ic-407).
+      if (!full.has(slug) && !bySlug.has(slug)) bySlug.set(slug, u);
+    }
+  }
+  const allSlugs = [...new Set([...full, ...bySlug.keys()])].sort();
+  searchTrainCache = { bySlug, slugByName, allSlugs };
+  return searchTrainCache;
+}
+
+/** Every long-distance train slug that gets a static /train/[slug] page (ranked 49 + all search-indexed trains). */
+export function getAllTrainSlugs(): string[] {
+  return loadSearchTrains().allSlugs;
+}
+
+/** Search-index record for a non-ranked long-distance train page, or null when not found. */
+export function getSearchTrain(slug: string): SearchUnit | null {
+  return loadSearchTrains().bySlug.get(slug) ?? null;
+}
+
+/** Map from display train name ("ICE 1103", "IC 417") to its canonical train page slug ("ice-1103", "ic-407"). */
+export function getTrainSlugMap(): Map<string, string> {
+  return loadSearchTrains().slugByName;
+}
+
+let routesByTrainCache: Map<string, RouteEntry[]> | undefined;
+
+/** Route pages that list this train, biggest first (indexed once so thousands of train pages export fast). */
+export function getRoutesForTrain(name: string, limit = 5): RouteEntry[] {
+  if (!routesByTrainCache) {
+    routesByTrainCache = new Map();
+    for (const r of getRoutes().routes) {
+      for (const x of r.list) {
+        const key = `${x[0]} ${x[1]}`;
+        let arr = routesByTrainCache.get(key);
+        if (!arr) {
+          arr = [];
+          routesByTrainCache.set(key, arr);
+        }
+        arr.push(r);
+      }
+    }
+    for (const arr of routesByTrainCache.values()) arr.sort((a, b) => b.trips - a.trips);
+  }
+  return (routesByTrainCache.get(name) ?? []).slice(0, limit);
+}
+
+let searchParamsCache: { searchMinRuns: number; searchFewRuns: number; searchMinWeekdayRuns: number; lateMinutes: number } | undefined;
+
+export function getSearchParams() {
+  if (!searchParamsCache) {
+    const idx = readJson<{ params: { searchMinRuns: number; searchFewRuns: number; searchMinWeekdayRuns: number; lateMinutes: number } }>("search", "index.json");
+    searchParamsCache = idx.params;
+  }
+  return searchParamsCache;
 }
 
 let lateBySlug: Map<string, number> | undefined;

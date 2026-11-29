@@ -7,6 +7,8 @@ import { OG_SIZE, SITE_NAME, absoluteUrl, ogImagePath, routeImagePath, unitHref 
 import type { RouteEntry } from "./types";
 import { makeT } from "./t";
 import { shortStation } from "./routeSlug";
+import { shownOrigin } from "./origins";
+import { unitName, type SearchUnit } from "./searchCore";
 
 function windowSpan(lang: Lang): string {
   const w = getStats().window;
@@ -164,6 +166,30 @@ export function unitMetadata(u: UnitSummary & { histogram?: { lo: number | null;
     path: unitHref(u, lang),
     image: u.slug,
     imageAlt: t(u.percent.avg === null ? "seo.unit.altNoPct" : "seo.unit.alt", { name: u.name, route: routeOf(u), avg: fmtMin(u.minutes.avg), rel: u.percent.avg === null ? "" : fmtPct(u.percent.avg, lang) }),
+  });
+}
+
+export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Metadata {
+  const t = makeT(lang);
+  const name = unitName(u);
+  const avgWhole = fmtInt(Math.max(0, Math.round(u.avg)), lang);
+  const titleKey = hasLiveTrain(name) ? "seo.unit.titleLive" : "seo.unit.title";
+  const title = t(titleKey, { name, avg: avgWhole });
+  const routeStr = `${shortStation(shownOrigin(name, u.origin))} → ${shortStation(u.dest)}`;
+  const span = windowSpan(lang);
+  const description =
+    u.avg < 0
+      ? t("seo.unit.descEarly", { name, route: routeStr, avg: fmt1(-u.avg, lang), span, n: fmtInt(u.measured, lang) })
+      : t("seo.unit.descNoPct", { rank: "", name, route: routeStr, avg: fmt1(u.avg, lang), span, n: fmtInt(u.measured, lang) });
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description,
+    path: route(lang, "train", slug),
+    // Non-ranked trains do not draw their own OG card at build time: reuse the site card with matching alt text.
+    image: "home",
+    imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span }),
   });
 }
 

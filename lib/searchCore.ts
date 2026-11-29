@@ -316,3 +316,13 @@ export function latestMonth(u: Pick<SearchUnit, "recent">, lastMonth: string): {
   const m = u.recent[u.recent.length - 1];
   return m && m[0] === lastMonth && m[1] >= LATEST_MONTH_MIN_RUNS && m[2] !== null ? { month: m[0], runs: m[1], avg: m[2] } : null;
 }
+
+/**
+ * Canonical page slug for a search record, or null when it has no static page of its own.
+ * Every long-distance train (kind === 0) has a /train/[slug] page (ranked aliases like IC 417 keep their ranked `slug`);
+ * regional lines (kind === 1) only have a page when ranked (`slug` set).
+ */
+export function trainPageSlug(u: { kind: Kind; type: string; num: string; slug: string | null }): string | null {
+  if (u.slug) return u.slug;
+  return u.kind === 0 ? `${u.type}-${u.num}`.toLowerCase() : null;
+}

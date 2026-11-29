@@ -8,7 +8,7 @@ import { SEARCH_INDEX, loadRouteTable, loadStops, loadTypeahead, pickByKey, runS
 import { routeSlug, shortStation } from "@/lib/routeSlug";
 import { pageFor, timeParam } from "@/lib/routePage";
 import { clock, clockGap, destinations, diagnoseRoute, findTrains, parseRoute, splitRoute, type RouteHit, type RouteQuery, type StopsIndex } from "@/lib/routeSearch";
-import { splitLive, unitName, type SearchUnit } from "@/lib/searchCore";
+import { splitLive, trainPageSlug, unitName, type SearchUnit } from "@/lib/searchCore";
 import { didYouMean, findStation, flatten, suggest, type Suggestion, type TaIndex, type TaStationEntry, type TaTrainEntry } from "@/lib/typeahead";
 import { fmt1, fmtShare, fmtShare1, spanLabel } from "@/lib/format";
 import { delayColor, lateShareColor } from "@/lib/colors";
@@ -530,8 +530,10 @@ export function Search({
 
   // A train or line that resolves to one page opens that page, like a route does: the visitor lands on the destination, not on a copy of it.
   const shown = ready && ready.matches.length > 0 ? (ready.matches.length === 1 ? ready.matches[0] : pickByKey(ready.matches, applied.u)) : null;
+  // Every long-distance train (kind === 0) has a static /train/[slug] page; regional lines only when ranked (`shown.slug`).
+  const targetSlug = shown ? trainPageSlug(shown) : null;
   // A corrected type ("ICEE 1541" -> ICE) stays here with its note: a silent jump would hide that the visitor typed something else.
-  const pageHref = shown?.slug && !ready?.typeNote ? unitHref({ category: shown.kind === 0 ? "longDistance" : "regional", slug: shown.slug }, lang) + tripQuery(applied.trip) : null;
+  const pageHref = shown && targetSlug && !ready?.typeNote ? unitHref({ category: shown.kind === 0 ? "longDistance" : "regional", slug: targetSlug }, lang) + tripQuery(applied.trip) : null;
   useEffect(() => {
     if (pageHref) softGo(router, pageHref, "replace");
   }, [pageHref, router]);
