@@ -1,0 +1,55 @@
+name: Last 7 days abroad
+
+# Daily (~23:35 CET): record today's completed cross-border arrival delays at foreign termini (and departures at
+# foreign origins) from Transitous into data/last7-abroad.json (rolling 14-day window). scripts/copy-search.mjs
+# merges this into public/last7/*.json at build time so cross-border trains show their real destination (e.g.
+# Amsterdam Centraal, Zürich HB, Bruxelles Midi) instead of the German border stop.
+on:
+  schedule:
+    - cron: "35 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: abroad-last7
+  cancel-in-progress: false
+
+jobs:
+  abroad-last7:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Record today's cross-border arrivals/departures from Transitous
+        run: node scripts/abroad_last7.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit if only data/last7-abroad.json changed
+        run: |
+          changed="$(git status --porcelain)"
+          if [ -z "$changed" ]; then
+            echo "Data unchanged."
+            exit 0
+          fi
+          if [ "$changed" != " M data/last7-abroad.json" ] && [ "$changed" != "?? data/last7-abroad.json" ]; then
+            echo "Unexpected changes, not committing:"
+            echo "$changed"
+            exit 1
+          fi
+          count=$(node -e "console.log(Object.keys(require('./data/last7-abroad.json').trains).length)")
+          day=$(node -e "const d=require('./data/last7-abroad.json').days; console.log(d[d.length-1]||'none')")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/last7-abroad.json
+          git commit -m "data: last 7 days abroad to $day ($count trains)"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

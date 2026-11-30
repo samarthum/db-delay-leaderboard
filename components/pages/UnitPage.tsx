@@ -197,12 +197,25 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             <TripOrLive
               train={t.name}
               lang={lang}
-              fallback={hasLiveTrain(t.name) ? <LiveNow train={t.name} lang={lang} dest={endsAbroad ? shortStation(t.dest) : undefined} origin={fOrigin ? undefined : shortStation(t.origin)} usualAvg={t.minutes.avg} /> : null}
+              fallback={
+                hasLiveTrain(t.name) ? (
+                  <LiveNow
+                    train={t.name}
+                    lang={lang}
+                    dest={endsAbroad ? shortStation(t.dest) : undefined}
+                    origin={fOrigin ? undefined : shortStation(t.origin)}
+                    usualAvg={t.minutes.avg}
+                    abroadUsualAvg={abroadDest?.avg}
+                  />
+                ) : null
+              }
             />
           ) : null}
           {!isLine ? <OwnStops train={t.name} lang={lang} /> : null}
           {!isLine ? <WholeTrainDivider train={t.name} from={shortStation(originShown)} to={shortStation(t.dest)} lang={lang} /> : null}
-          {!isLine ? <LastWeek train={t.name} lang={lang} /> : null}
+          {!isLine ? (
+            <LastWeek train={t.name} lang={lang} origin={shortStation(originShown)} dest={shortStation(t.dest)} endsAbroad={endsAbroad} startsAbroad={Boolean(fOrigin)} />
+          ) : null}
 
           <h2 className="past-h">{tr("res.past", { span })}</h2>
           <Figure

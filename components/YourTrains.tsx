@@ -171,7 +171,7 @@ function WholeTrainRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean })
             <St text={depText(t, on.pd, on.late, on.canc)} minutes={on.late} canc={Boolean(on.canc)} />
             {on.canc ? <span className="yt-hint">{t("yt.cancHint")}</span> : null}
             {on.platChanged && on.plat && !on.canc ? <span className="yt-st yt-plat">{t("live.platChanged", { p: on.plat })}</span> : null}
-            {!on.canc && on.pa ? <St text={arrText(t, a.to, on.pa, on.lateArr, Boolean(on.arrCanc))} minutes={on.lateArr} canc={Boolean(on.arrCanc)} small /> : null}
+            {!on.canc && on.pa && (on.arrLive !== false || on.arrCanc) ? <St text={arrText(t, a.to, on.pa, on.lateArr, Boolean(on.arrCanc))} minutes={on.lateArr} canc={Boolean(on.arrCanc)} small /> : null}
             {on.arrCanc && !on.canc ? <span className="yt-hint">{t("yt.cancHint")}</span> : null}
           </span>
         ) : down ? (

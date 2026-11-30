@@ -46,6 +46,12 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 19. Security & edge protection (30 Nov 2026): upgraded Next.js `16.4.3` → `16.4.6` (clearing 7 advisories); added two
     Vercel Firewall edge rules on `/api/*` blocking the China Unicom `AS4837` / `Chrome/99` / JA4 scraper and crawlers
     ignoring `robots.txt` (`403`), plus a 30 req/min/IP rate limit (`429`) on `/api/live/`.
+20. Cross-border destination consistency & `nextStart` fix (30 Nov 2026): fixed `api/live.js` `nextStart()` to prefer
+    the primary timetable variant over stale earlier diversion variants (fixing 255 trains incl. `ICE 220` `07:34` vs
+    `06:39`); extended `trainNow()`/`runFound()` to fetch live foreign final-stop arrivals from Transitous and keep the
+    train live through foreign arrival; prevented `LastWeek` from showing a German border stop as the arrival on trains
+    ending abroad; added nightly `scripts/abroad_last7.mjs` + `.github/workflows/abroad-last7.yml` + `copy-search.mjs`
+    merge to populate real foreign destination 7-day data in `data/last7-abroad.json`.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

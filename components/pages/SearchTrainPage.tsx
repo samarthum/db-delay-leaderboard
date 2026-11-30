@@ -108,11 +108,21 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           <TripOrLive
             train={name}
             lang={lang}
-            fallback={<LiveNow train={name} lang={lang} quiet dest={endsAbroad ? shortStation(unit.dest) : undefined} origin={fOrigin ? undefined : shortStation(unit.origin)} usualAvg={swapHeadline ? undefined : unit.avg} />}
+            fallback={
+              <LiveNow
+                train={name}
+                lang={lang}
+                quiet
+                dest={endsAbroad ? shortStation(unit.dest) : undefined}
+                origin={fOrigin ? undefined : shortStation(unit.origin)}
+                usualAvg={unit.avg}
+                abroadUsualAvg={abroadDest?.avg}
+              />
+            }
           />
           <OwnStops train={name} lang={lang} />
           <WholeTrainDivider train={name} from={shortStation(originShown)} to={shortStation(unit.dest)} lang={lang} />
-          <LastWeek train={name} lang={lang} />
+          <LastWeek train={name} lang={lang} origin={shortStation(originShown)} dest={shortStation(unit.dest)} endsAbroad={endsAbroad} startsAbroad={Boolean(fOrigin)} />
 
           <h2 className="past-h">{tr("res.past", { span })}</h2>
           {swapHeadline ? (

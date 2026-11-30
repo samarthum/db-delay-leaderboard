@@ -183,7 +183,16 @@ export function SearchResult({
       ) : null}
       {unit.kind === 0 ? <OwnStops train={name} lang={lang} /> : null}
       {unit.kind === 0 ? <WholeTrainDivider train={name} from={shortStation(shownOrigin(name, unit.origin))} to={shortStation(unit.dest)} lang={lang} /> : null}
-      {unit.kind === 0 ? <LastWeek train={name} lang={lang} /> : null}
+      {unit.kind === 0 ? (
+        <LastWeek
+          train={name}
+          lang={lang}
+          origin={shortStation(shownOrigin(name, unit.origin))}
+          dest={shortStation(unit.dest)}
+          endsAbroad={abroadEnd}
+          startsAbroad={Boolean(foreignOrigin(name))}
+        />
+      ) : null}
 
       <h4 className={styles.past}>{t("res.past", { span })}</h4>
       <div className={styles.leadWrap}>

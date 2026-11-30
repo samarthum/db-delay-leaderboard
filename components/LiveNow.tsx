@@ -18,7 +18,9 @@ export interface LiveRun {
   platChanged?: boolean;
   pa?: string | null;
   lateArr?: number | null;
+  arrLive?: boolean;
   arrCanc?: boolean;
+  abroadDest?: boolean;
   asOf?: string;
   /** Trains from abroad: today's departure at the real origin, from Transitous. */
   abroad?: { from: string | null; pd: string; late: number | null; live: boolean; canc: boolean } | null;
@@ -117,11 +119,12 @@ export function statusOf(run: LiveRun, t: ReturnType<typeof makeT>): { text: str
   return { text: n > 0 ? t("live.lateAt", { n, time: clockAfter(run.pd, n) }) : t("live.onTime"), color: liveColor(n), quiet: n <= 0 };
 }
 
-/** Arrival status at the last station: delay, cancelled stop, "no delay reported", or no planned time from DB yet. */
+/** Arrival status at the last station: delay, cancelled stop, "no delay reported", or no planned/live time yet. */
 export function arrivalOf(run: LiveRun, to: string, t: ReturnType<typeof makeT>): { text: string; color: string; known: boolean; quiet: boolean } | null {
   if (run.canc) return null;
   if (run.arrCanc) return { text: t("live.arrCanc", { to }), color: LATE, known: true, quiet: false };
   if (!run.pa) return { text: t("live.arrUnknown"), color: "var(--rule)", known: false, quiet: true };
+  if (run.arrLive === false) return { text: t("trip.liveNone"), color: "var(--rule)", known: false, quiet: true };
   const n = run.lateArr ?? 0;
   return { text: n > 0 ? t("live.lateAt", { n, time: clockAfter(run.pa, n) }) : t("live.onTime"), color: liveColor(n), known: true, quiet: n <= 0 };
 }
@@ -139,6 +142,7 @@ export function LiveNow({
   dest,
   origin,
   usualAvg,
+  abroadUsualAvg,
 }: {
   train: string;
   lang: Lang;
@@ -147,8 +151,10 @@ export function LiveNow({
   dest?: string;
   /** The first station the page names; when live times start elsewhere, the box says so. */
   origin?: string;
-  /** Historical average delay in minutes for factual comparison when a positive live delay is reported. */
+  /** Historical average delay in minutes at the German last stop, for factual comparison when live arrival is German. */
   usualAvg?: number;
+  /** Historical average delay in minutes at the real foreign destination, for factual comparison when live arrival is abroad. */
+  abroadUsualAvg?: number;
 }) {
   const t = makeT(lang);
   const { live: a, next, error } = useLiveAnswer(train);
@@ -184,13 +190,17 @@ export function LiveNow({
   // Flixtrain and WESTbahn are separate operators; DB's compensation claim page does not apply to them.
   const showDbClaim = !/^(FLX|WB)\s/i.test(train);
   const beyond = run.arrCanc ? t("live.arrCancNote", { to }) : dest && dest !== to ? t("live.beyond", { dest, to }) : null;
-  // Only compare when live arrival delay at the last German stop is actually known (never compare departure against an arrival average).
-  const liveDelay = !run.canc && !run.borderUnknown && run.pa && !run.arrCanc && run.lateArr !== null && run.lateArr !== undefined ? run.lateArr : null;
+  // Only compare when live arrival delay at the matching destination stop is actually known (never mix border vs abroad).
+  const liveDelay =
+    !run.canc && !run.borderUnknown && run.pa && run.arrLive !== false && !run.arrCanc && run.lateArr !== null && run.lateArr !== undefined
+      ? run.lateArr
+      : null;
+  const cmpAvg = run.abroadDest ? abroadUsualAvg : usualAvg;
   const vsText =
-    usualAvg !== undefined && usualAvg > 0 && liveDelay !== null && liveDelay > 0
+    cmpAvg !== undefined && cmpAvg > 0 && liveDelay !== null && liveDelay > 0
       ? (() => {
-          const d = liveDelay - Math.round(usualAvg);
-          const avg = fmt1(usualAvg, lang);
+          const d = liveDelay - Math.round(cmpAvg);
+          const avg = fmt1(cmpAvg, lang);
           return d >= 4 ? t("live.vsWorse", { avg }) : d <= -4 ? t("live.vsBetter", { avg }) : t("live.vsUsual", { avg });
         })()
       : null;
@@ -253,7 +263,7 @@ export function LiveNow({
       {vsText ? <p className="ln-vs">{vsText}</p> : null}
       <p className="ln-src">
         {t("live.now.src", { time: run.asOf ? clockOf(run.asOf) : "" })}
-        {ab ? ` ${t("live.abroad.src")}` : ""}
+        {ab || run.abroadDest ? ` ${t("live.abroad.src")}` : ""}
       </p>
     </section>
   );

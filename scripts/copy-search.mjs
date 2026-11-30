@@ -192,15 +192,53 @@ console.log(`typeahead: ${trains.length} trains and lines, ${stations.length} st
   await fs.rm(OUT, { recursive: true, force: true });
   try {
     const week = JSON.parse(await fs.readFile(path.join(ROOT, "data", "last7.json"), "utf8"));
+    let abroadWeek = { trains: {} };
+    try {
+      abroadWeek = JSON.parse(await fs.readFile(path.join(ROOT, "data", "last7-abroad.json"), "utf8"));
+    } catch {}
     const st = week.stations;
     // -1 = that day's run had no such stop (scripts/last7.py NO_STOP): nothing measured there, shown like the usual row.
     const name = (i) => (i === null || i === undefined || i < 0 ? null : st[i]);
     const shards = {};
+    let mergedAbroad = 0;
     for (const [unit, [o, d, cells]] of Object.entries(week.trains)) {
       const num = unit.split(" ")[1] ?? "";
       const key = (/^\d*/.exec(num)?.[0] ?? "").slice(0, 2) || "_"; // lib/searchCore.ts shardKey
+      let origName = name(o);
+      let destName = name(d);
       const c = cells.map((x) => (Array.isArray(x) && x.length > 2 ? [x[0], x[1], name(x[2]), name(x[3])] : x));
-      (shards[key] ??= {})[unit] = { o: name(o), d: name(d), c };
+      const ab = abroadWeek.trains && abroadWeek.trains[unit];
+      const hasAbDest = Boolean(ab && ab.d && ab.arr && week.days.some((day) => Object.hasOwn(ab.arr, day)));
+      const hasAbOrig = Boolean(ab && ab.o && ab.dep && week.days.some((day) => Object.hasOwn(ab.dep, day)));
+      if (hasAbDest || hasAbOrig) {
+        mergedAbroad++;
+        if (hasAbDest) destName = ab.d;
+        if (hasAbOrig) origName = ab.o;
+        for (let i = 0; i < week.days.length; i++) {
+          const day = week.days[i];
+          const cur = c[i];
+          const abA = hasAbDest && Object.hasOwn(ab.arr, day) ? ab.arr[day] : undefined;
+          const abO = hasAbOrig && Object.hasOwn(ab.dep, day) ? ab.dep[day] : undefined;
+          // Preserve whole-day cancellation/gap if no abroad record overrides it.
+          if (cur === "x" || cur === "?") {
+            if (abA === undefined && abO === undefined) continue;
+          }
+          const dep0 = Array.isArray(cur) ? cur[0] : cur === "x" ? "x" : null;
+          const arr0 = Array.isArray(cur) ? cur[1] : cur === "x" ? "x" : null;
+          const altO = !hasAbOrig && Array.isArray(cur) && cur.length > 2 ? cur[2] : null;
+          const altD = !hasAbDest && Array.isArray(cur) && cur.length > 3 ? cur[3] : null;
+          const newO = hasAbOrig ? (abO !== undefined ? abO : null) : dep0;
+          const newD = hasAbDest ? (abA !== undefined ? abA : null) : arr0;
+          if (newO === null && newD === null && cur === null) {
+            c[i] = null;
+          } else if (altO || altD) {
+            c[i] = [newO, newD, altO, altD];
+          } else {
+            c[i] = [newO, newD];
+          }
+        }
+      }
+      (shards[key] ??= {})[unit] = { o: origName, d: destName, c };
     }
     await fs.mkdir(OUT, { recursive: true });
     let bytes = 0;
@@ -211,7 +249,9 @@ console.log(`typeahead: ${trains.length} trains and lines, ${stations.length} st
     }
     const index = { asOf: week.asOf, days: week.days, gaps: week.gaps, shards: Object.keys(shards).sort() };
     await fs.writeFile(path.join(OUT, "index.json"), JSON.stringify(index));
-    console.log(`last7: ${Object.keys(week.trains).length} trains to ${week.asOf} in ${Object.keys(shards).length} shards (${(bytes / 1e3).toFixed(0)} kB) in public/last7`);
+    console.log(
+      `last7: ${Object.keys(week.trains).length} trains to ${week.asOf} (${mergedAbroad} with abroad stops) in ${Object.keys(shards).length} shards (${(bytes / 1e3).toFixed(0)} kB) in public/last7`,
+    );
   } catch (e) {
     // An empty index (not a missing file): the browser would log a 404 as a console error on every train page.
     await fs.mkdir(OUT, { recursive: true });

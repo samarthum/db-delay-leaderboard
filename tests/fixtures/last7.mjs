@@ -10,9 +10,10 @@ function berlinDay(offset) {
 }
 export const days = (end = -1) => Array.from({ length: 7 }, (_, i) => berlinDay(end - 6 + i));
 
-// Usual first and last German stops (data/stops.json).
+// Usual first and last stops (matching real destination for cross-border trains).
 const ENDS = {
-  'ICE 224': ['München Hbf', 'Oberhausen Hbf'],
+  'ICE 224': ['München Hbf', 'Amsterdam Centraal'],
+  'ICE 220': ['Frankfurt Hbf', 'Oberhausen Hbf'], // intentionally border-only for mismatch test
   'ICE 1541': ['Köln Hbf', 'Berlin Südkreuz'],
   'ICE 855': ['Köln Hbf', 'Berlin Ostbahnhof'],
 };

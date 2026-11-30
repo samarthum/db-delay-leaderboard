@@ -259,12 +259,23 @@ function stampAt(min) {
 const variantsOf = (e) => [e.slice(0, 8), ...(e[8] || [])];
 const weekdayOf = (day) => (new Date(day * 60000).getUTCDay() + 6) % 7; // Monday = 0
 
+/** The train's real final stop abroad (after the German anchor), from data/foreign-stops.json, or null. */
+function foreignDestOf(name) {
+  const f = FOREIGN.trains[name];
+  if (!f || !f.aid || !Array.isArray(f.s)) return null;
+  const after = f.s.filter((x) => x[1] !== null && x[1] > 0);
+  if (!after.length) return null;
+  const last = after[after.length - 1];
+  return { name: canonical(last[0], STOPS.foreign), tailMin: last[1], anchor: f.at, anchorTime: f.t };
+}
+
 /**
  * The runs of this train number (today's or yesterday's start) that are on now, one per distinct origin + departure
  * time, nearest to leaving first. A number often runs to different last stations on different days, so the stations
- * of a run come from DB's own trip (trainNow), not from the variant. `lead`: minutes it runs abroad first.
+ * of a run come from DB's own trip (trainNow), not from the variant. `lead`: minutes it runs abroad before Germany;
+ * `tail`: minutes it continues abroad after the last German stop.
  */
-function runsNow(e, nowMin, lead = 0) {
+function runsNow(e, nowMin, lead = 0, tail = 0) {
   const found = new Map();
   const today = Math.floor(nowMin / 1440) * 1440;
   // A train from abroad: `lead` was measured against the main variant's departure, so only that origin and time count.
@@ -275,7 +286,7 @@ function runsNow(e, nowMin, lead = 0) {
     for (const day of [today, today - 1440]) {
       const start = day + h * 60 + m;
       if (!((days >> weekdayOf(day)) & 1)) continue;
-      if (nowMin >= start - lead - BEFORE_MIN && nowMin <= start + mins + AFTER_MIN) {
+      if (nowMin >= start - lead - BEFORE_MIN && nowMin <= start + mins + tail + AFTER_MIN) {
         const k = `${v[0]}|${start}`;
         const cur = found.get(k);
         if (!cur) found.set(k, { start, end: start + mins, ends: mins, origin: v });
@@ -286,23 +297,40 @@ function runsNow(e, nowMin, lead = 0) {
   return [...found.values()].sort((x, y) => Math.abs(x.start - nowMin) - Math.abs(y.start - nowMin)).map((r) => ({ ...r, end: r.start + r.ends }));
 }
 
-/** The next planned start of this train after now (from the usual timetable; no call to DB), within a week. */
+/**
+ * The next planned start of this train after now (from the usual timetable; no call to DB), within a week.
+ * Always prefers the primary variant on any weekday it runs, so an earlier historical construction/diversion variant
+ * on the same weekday never overrides the regular departure time (e.g. ICE 220 07:34 vs an old 06:39 diversion).
+ */
 function nextStart(e, nowMin, lead = 0) {
   const today = Math.floor(nowMin / 1440) * 1440;
-  let best = null;
-  for (const v of variantsOf(e).filter((v) => !lead || (v[0] === e[0] && v[2] === e[2]))) {
-    const [, , dep, , , , days] = v;
-    const [h, m] = dep.split(":").map(Number);
-    for (let k = 0; k < 8; k++) {
-      const day = today + k * 1440;
-      const start = day + h * 60 + m;
-      if ((days >> weekdayOf(day)) & 1 && start - lead > nowMin) {
-        if (!best || start < best.start) best = { start, from: v[1], pd: stampAt(start - lead), liveFrom: stampAt(start - lead - BEFORE_MIN) };
-        break;
+  const main = e.slice(0, 8);
+  const others = lead ? [] : e[8] || [];
+  const startOf = (v, day) => {
+    const [h, m] = v[2].split(":").map(Number);
+    return day + h * 60 + m;
+  };
+  for (let k = 0; k < 8; k++) {
+    const day = today + k * 1440;
+    const wd = weekdayOf(day);
+    if ((main[6] >> wd) & 1) {
+      const start = startOf(main, day);
+      if (start - lead > nowMin) {
+        return { start, from: main[1], pd: stampAt(start - lead), liveFrom: stampAt(start - lead - BEFORE_MIN) };
+      }
+      continue;
+    }
+    let best = null;
+    for (const v of others) {
+      if (!((v[6] >> wd) & 1)) continue;
+      const start = startOf(v, day);
+      if (start > nowMin && (!best || start < best.start)) {
+        best = { start, from: v[1], pd: stampAt(start), liveFrom: stampAt(start - BEFORE_MIN) };
       }
     }
+    if (best) return best;
   }
-  return best;
+  return null;
 }
 
 /** Berlin wall-clock stamp (yyMMddHHmm) of an ISO time. */
@@ -361,7 +389,8 @@ async function trainNow(name) {
   const e = TRAINS[name];
   const nowMin = minutesOf(stampOf(Date.now()));
   const lead = ABROAD[name] ? ABROAD[name][1] : 0;
-  const runs = runsNow(e, nowMin, lead);
+  const fd = foreignDestOf(name);
+  const runs = runsNow(e, nowMin, lead, fd ? fd.tailMin : 0);
   if (!runs.length) {
     const nx = nextStart(e, nowMin, lead);
     return { run: null, next: nx && { pd: nx.pd, liveFrom: nx.liveFrom }, from: lead && ORIGINS[name] ? ORIGINS[name][0] : nx ? nx.from : e[1] };
@@ -375,7 +404,7 @@ async function trainNow(name) {
     const depStamp = stampAt(run.start);
     const [oPlan, oChg] = await Promise.all([plan(o[0], depStamp), changes(o[0])]);
     const s = oPlan.find((x) => x.tl && x.tl.c === tt && x.tl.n === num && x.dp && x.dp.pt && Math.abs(minutesOf(x.dp.pt) - run.start) <= 60);
-    if (s) return await runFound(name, e, run, s, oChg, lead);
+    if (s) return await runFound(name, e, run, s, oChg, lead, fd);
     first = first || { run, depStamp };
   }
   const { run, depStamp } = first;
@@ -401,10 +430,28 @@ function destOf(e, o, ppth) {
   return best ? best.v : null;
 }
 
-async function runFound(name, e, run, s, oChg, lead) {
+async function runFound(name, e, run, s, oChg, lead, fd) {
   const o = run.origin;
   const nowMin = minutesOf(stampOf(Date.now()));
   const abroadP = lead ? abroadNow(name, run.start) : Promise.resolve(null);
+  // For a train ending abroad, also look up today's arrival at the real final stop via Transitous.
+  const destTripP = (() => {
+    if (!fd) return Promise.resolve(null);
+    const stops = tripStops(STOPS, FOREIGN, name);
+    const dwell = (x) => (x.dep !== null && x.arr !== null && (x.dep - x.arr + 1440) % 1440 < 60 ? (x.dep - x.arr + 1440) % 1440 : 0);
+    const depOff = (x) => x.off + dwell(x);
+    const origS = stops && stops.find((x) => stationKey(x.name) === stationKey(o[1]) && x.dep !== null);
+    const anchS = stops && stops.find((x) => stationKey(x.name) === stationKey(fd.anchor));
+    let anchorMin = null;
+    if (origS && anchS) {
+      anchorMin = run.start + depOff(anchS) - depOff(origS);
+    } else if (typeof fd.anchorTime === "number") {
+      const startDay = Math.floor(run.start / 1440) * 1440;
+      const startTod = run.start - startDay;
+      anchorMin = startDay + fd.anchorTime + (fd.anchorTime < startTod - 600 ? 1440 : 0);
+    }
+    return anchorMin !== null ? transitousTrip(name, anchorMin) : Promise.resolve(null);
+  })();
   const key = tripKey(s.id);
   const cf = oChg.find((x) => tripKey(x.id) === key);
   const pd = s.dp.pt;
@@ -417,22 +464,34 @@ async function runFound(name, e, run, s, oChg, lead) {
   const hours = new Set([stampAt(arrMin)]);
   if (arrMin % 60 >= 45) hours.add(stampAt(arrMin + 20));
   if (arrMin % 60 <= 15) hours.add(stampAt(arrMin - 20));
-  const [dPlans, dChg] = await Promise.all([Promise.all([...hours].map((hh) => plan(dv[3], hh))), changes(dv[3])]);
+  const [[dPlans, dChg], destPlaces] = await Promise.all([
+    Promise.all([Promise.all([...hours].map((hh) => plan(dv[3], hh))), changes(dv[3])]),
+    destTripP,
+  ]);
   const d = dPlans.flat().find((x) => tripKey(x.id) === key && x.ar && x.ar.pt);
   const ct = dChg.find((x) => tripKey(x.id) === key);
-  const pa = d ? d.ar.pt : null;
-  const ca = ct && ct.ar && ct.ar.ct ? ct.ar.ct : null;
-  const arrCanc = Boolean(ct && ct.ar && ct.ar.cs === "c");
+  const destEnd = fd ? tripEnd(destPlaces, fd.name, "ar") : null;
+  const to = destEnd ? fd.name : dv[4];
+  const pa = destEnd ? destEnd.pt : d ? d.ar.pt : null;
+  const ca = !destEnd && ct && ct.ar && ct.ar.ct ? ct.ar.ct : null;
+  const arrCanc = destEnd ? Boolean(destEnd.canc) : Boolean(ct && ct.ar && ct.ar.cs === "c");
+  const arrLive = destEnd ? Boolean(destEnd.live) : true;
   const late = canc ? null : Math.max(0, diff(pd, cd) ?? 0);
-  const lateArr = canc || arrCanc || !pa || !ca ? null : Math.max(0, diff(pa, ca));
+  const lateArr = destEnd
+    ? canc || arrCanc || !destEnd.live
+      ? null
+      : destEnd.late
+    : canc || arrCanc || !pa || !ca
+      ? null
+      : Math.max(0, diff(pa, ca));
   const nowStamp = stampOf(Date.now());
   const leaves = minutesOf(cd || pd);
-  const arrives = pa ? minutesOf(ca || pa) : null;
+  const arrives = pa ? (destEnd ? minutesOf(pa) + (lateArr ?? 0) : minutesOf(ca || pa)) : null;
   const state = canc ? "cancelled" : nowMin < leaves ? "soon" : arrives !== null && nowMin > arrives ? "arrived" : "running";
   return {
     from: o[1],
     border: o[1],
-    to: dv[4],
+    to,
     run: {
       found: true,
       state,
@@ -443,7 +502,9 @@ async function runFound(name, e, run, s, oChg, lead) {
       platChanged: Boolean(cf && cf.dp && cf.dp.cp && s.dp.pp && cf.dp.cp !== s.dp.pp),
       pa,
       lateArr,
+      arrLive,
       arrCanc: arrCanc && !canc,
+      abroadDest: Boolean(destEnd),
       asOf: nowStamp,
       abroad: await abroadP,
     },
@@ -504,7 +565,7 @@ async function transitousTrip(train, anchorMin) {
     const board = await transitousGet(`/v6/stoptimes?stopId=${encodeURIComponent(f.aid)}&time=${iso}&window=3600&n=60&mode=HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL`);
     const re = new RegExp(`(^|\\D)${num}$`);
     const hits = (board.stopTimes || []).filter((s) => (re.test(String(s.tripShortName || "")) || re.test(String(s.displayName || ""))) && s.place && s.place.scheduledDeparture);
-    hits.sort((x, y) => Math.abs(minutesOf(stampIso(x.place.scheduledDeparture)) - anchorMin) - Math.abs(minutesOf(stampIso(y.place.scheduledDeparture)) - anchorMin));
+    hits.sort((x, y) => Number(y.realTime) - Number(x.realTime) || Math.abs(minutesOf(stampIso(x.place.scheduledDeparture)) - anchorMin) - Math.abs(minutesOf(stampIso(y.place.scheduledDeparture)) - anchorMin));
     const s = hits[0];
     if (!s || Math.abs(minutesOf(stampIso(s.place.scheduledDeparture)) - anchorMin) > 45) return null;
     const trip = await transitousGet(`/v6/trip?tripId=${encodeURIComponent(s.tripId)}`);

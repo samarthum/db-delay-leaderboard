@@ -70,13 +70,31 @@ function Row({ cells, which, label, days, t, lang }: { cells: Day[]; which: 0 | 
   );
 }
 
+const sameStop = (a: string | null | undefined, b: string | undefined) =>
+  Boolean(a && b && shortStation(a).toLowerCase().trim() === shortStation(b).toLowerCase().trim());
+
 /**
- * "The last 7 days" on a train page and on the search result card: one mark per day at departure (first German stop)
- * and at arrival (last German stop), from the daily job (scripts/last7.py). Colour only for data, on the live scale
+ * "The last 7 days" on a train page and on the search result card: one mark per day at departure and at arrival,
+ * from the daily jobs (scripts/last7.py + scripts/abroad_last7.mjs merged in copy-search.mjs). Never displays a
+ * German border stop as the final arrival when the train actually ends abroad. Colour only for data, on the live scale
  * (grey nothing reported, olive under 6, amber 6-14, red 15+ and cancelled); no run and incomplete days are hollow and
- * never read as fine. Renders nothing until the site has the data.
+ * never read as fine. Renders nothing until the site has matching data.
  */
-export function LastWeek({ train, lang }: { train: string; lang: Lang }) {
+export function LastWeek({
+  train,
+  lang,
+  origin: pageOrigin,
+  dest: pageDest,
+  endsAbroad = false,
+  startsAbroad = false,
+}: {
+  train: string;
+  lang: Lang;
+  origin?: string;
+  dest?: string;
+  endsAbroad?: boolean;
+  startsAbroad?: boolean;
+}) {
   const t = makeT(lang);
   const [data, setData] = useState<{ index: WeekIndex; week: TrainWeek | undefined } | null>(null);
   const [age, setAge] = useState(0);
@@ -110,6 +128,7 @@ export function LastWeek({ train, lang }: { train: string; lang: Lang }) {
     </h3>
   );
   if (!week) {
+    if (endsAbroad) return null;
     return (
       <section className="wk" aria-label={t("wk.title")}>
         {head}
@@ -117,9 +136,12 @@ export function LastWeek({ train, lang }: { train: string; lang: Lang }) {
       </section>
     );
   }
+  // Never show a German border stop as the arrival when the train actually ends abroad (wait for real destination data).
+  if (endsAbroad && pageDest && !sameStop(week.d, pageDest)) return null;
+  const showDep = !(startsAbroad && pageOrigin && !sameStop(week.o, pageOrigin));
   const s = summarise(week.c);
   // The key lists only what this week shows.
-  const kinds = new Set(week.c.flatMap((c) => [endOf(c, 0, t).kind, endOf(c, 1, t).kind]));
+  const kinds = new Set(week.c.flatMap((c) => (showDep ? [endOf(c, 0, t).kind, endOf(c, 1, t).kind] : [endOf(c, 1, t).kind])));
   const has = { canc: kinds.has("canc"), none: kinds.has("none"), unmeasured: kinds.has("unmeasured"), gap: kinds.has("gap"), elsewhere: kinds.has("elsewhere") };
   const dest = week.d ? shortStation(week.d) : "";
   const origin = week.o ? shortStation(week.o) : "";
@@ -148,7 +170,7 @@ export function LastWeek({ train, lang }: { train: string; lang: Lang }) {
     const x = c as [End, End, string | null, string | null];
     const h = dayHead(index.days[i], t, lang);
     const day = `${h.wd} ${h.d}`;
-    if (x[2] && origin) other.push(t("wk.otherStart", { day, st: shortStation(x[2]), usual: origin }));
+    if (showDep && x[2] && origin) other.push(t("wk.otherStart", { day, st: shortStation(x[2]), usual: origin }));
     if (x[3] && dest) other.push(t("wk.otherEnd", { day, st: shortStation(x[3]), usual: dest }));
   });
   return (
@@ -175,7 +197,7 @@ export function LastWeek({ train, lang }: { train: string; lang: Lang }) {
           </tr>
         </thead>
         <tbody>
-          <Row cells={week.c} which={0} label={origin ? t("wk.dep", { st: origin }) : t("live.dep")} days={index.days} t={t} lang={lang} />
+          {showDep ? <Row cells={week.c} which={0} label={origin ? t("wk.dep", { st: origin }) : t("live.dep")} days={index.days} t={t} lang={lang} /> : null}
           <Row cells={week.c} which={1} label={dest ? t("wk.arr", { st: dest }) : t("live.arr")} days={index.days} t={t} lang={lang} />
         </tbody>
       </table>

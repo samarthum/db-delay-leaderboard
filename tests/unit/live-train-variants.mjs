@@ -15,6 +15,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } }
 const STATIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/live-stations.json'), 'utf8'));
 const TRAINS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/live-trains.json'), 'utf8'));
 const MUC = STATIONS['München Hbf'].eva, DUS = STATIONS['Düsseldorf Hbf'].eva, KOE = STATIONS['Köln Hbf'].eva;
+const FRA = STATIONS['Frankfurt Hbf'].eva, OBER = STATIONS['Oberhausen Hbf'].eva;
 
 // The data file must keep ICE 624 with its variants (it is the case the owner found).
 const e624 = TRAINS['ICE 624'];
@@ -29,10 +30,50 @@ const stampAt = (min) => `261106${String(Math.floor(min / 60) % 24).padStart(2, 
 let pathOfToday = 'Augsburg Hbf|Stuttgart Hbf|Mannheim Hbf|Köln Hbf|Düsseldorf Hbf'; // which stations the trip passes
 let chgLate = 8;
 let emptyPlan = false;
+let transitousLive = true;
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+  if (u.pathname.startsWith('/tr/')) {
+    res.setHeader('content-type', 'application/json');
+    if (u.pathname === '/tr/v6/stoptimes') {
+      return res.end(JSON.stringify({
+        stopTimes: [
+          {
+            tripShortName: 'ICE 220',
+            realTime: transitousLive,
+            tripId: '20261130_07:34_ice220',
+            place: { scheduledDeparture: '2026-11-30T08:33:00Z', departure: transitousLive ? '2026-11-30T09:16:00Z' : '2026-11-30T08:33:00Z' },
+          },
+        ],
+      }));
+    }
+    if (u.pathname === '/tr/v6/trip') {
+      return res.end(JSON.stringify({
+        legs: [
+          {
+            realTime: transitousLive,
+            cancelled: false,
+            from: { name: 'Frankfurt (Main) Hbf', scheduledDeparture: '2026-11-30T06:34:00Z', departure: '2026-11-30T06:34:00Z' },
+            intermediateStops: [],
+            to: {
+              name: 'Amsterdam Centraal',
+              scheduledArrival: '2026-11-30T10:29:00Z',
+              arrival: transitousLive ? '2026-11-30T11:18:00Z' : '2026-11-30T10:29:00Z',
+            },
+          },
+        ],
+      }));
+    }
+    return res.end('{}');
+  }
   res.setHeader('content-type', 'application/xml');
   if (emptyPlan) return res.end('<timetable/>');
+  if (u.pathname === `/db/plan/${FRA}/261130/07`)
+    return res.end('<timetable><s id="220-2611300734-1"><tl c="ICE" n="220"/><dp pt="2611300734" pp="19" ppth="Köln Hbf|Düsseldorf Hbf|Oberhausen Hbf"/></s></timetable>');
+  if (u.pathname === `/db/fchg/${FRA}`) return res.end('<timetable><s id="220-2611300734-1"><dp ct="2611300735"/></s></timetable>');
+  if (u.pathname === `/db/plan/${OBER}/261130/09`)
+    return res.end('<timetable><s id="220-2611300734-8"><tl c="ICE" n="220"/><ar pt="2611300932"/></s></timetable>');
+  if (u.pathname === `/db/fchg/${OBER}`) return res.end('<timetable><s id="220-2611300734-8"><ar ct="2611300948"/></s></timetable>');
   const depMin = hm(toDus[2]);
   const arrDus = depMin + toDus[7];
   const arrKoe = depMin + toKoe[7];
@@ -48,7 +89,8 @@ const server = http.createServer((req, res) => {
   res.end('<timetable/>');
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-Object.assign(process.env, { LIVE_ENABLED: '1', DB_CLIENT_ID: 'x', DB_API_KEY: 'x', LIVE_UPSTREAM: `http://127.0.0.1:${server.address().port}/db` });
+const port = server.address().port;
+Object.assign(process.env, { LIVE_ENABLED: '1', DB_CLIENT_ID: 'x', DB_API_KEY: 'x', LIVE_UPSTREAM: `http://127.0.0.1:${port}/db`, TRANSITOUS_UPSTREAM: `http://127.0.0.1:${port}/tr` });
 let NOW = Date.parse('2026-11-06T11:30:00Z');
 Date.now = () => NOW;
 const handler = createRequire(import.meta.url)(path.join(ROOT, 'api/live.js'));
@@ -88,6 +130,28 @@ emptyPlan = true;
 r = await call('train=ICE%20624&x=5');
 ok(r.ok && (r.run === null || r.run.found === false), `no trip in DB: found false or none (got ${JSON.stringify(r.run)})`);
 ok(r.ok && r.run && r.run.found === false && r.run.pd === '2611061345', 'found:false carries the planned departure');
+
+// 6. nextStart() prefers the primary timetable variant over earlier historical diversion variants (ICE 220 07:34 vs 06:39).
+emptyPlan = false;
+NOW = Date.parse('2026-11-30T13:21:00Z'); // Mon 14:21 Berlin (past 11:29 + 90m)
+r = await call('train=ICE%20220');
+ok(r.ok && r.run === null && r.next && r.next.pd === '2612010734' && r.next.liveFrom === '2612010434', `ICE 220 next is 07:34 not 06:39 (got ${JSON.stringify(r.next)})`);
+r = await call('train=ICE%20222');
+ok(r.ok && r.run === null && r.next && r.next.pd === '2612010534' && r.next.liveFrom === '2612010234', `ICE 222 next is 05:34 not 04:38 (got ${JSON.stringify(r.next)})`);
+
+// 7. Cross-border train running abroad: stays live through Amsterdam arrival and reports Amsterdam Centraal, not Oberhausen.
+NOW = Date.parse('2026-11-30T10:45:00Z'); // Mon 11:45 Berlin (after Oberhausen 09:32+90m, still running to Amsterdam 11:29+49m!)
+transitousLive = true;
+r = await call('train=ICE%20220&x=live-ams');
+ok(r.ok && r.run && r.run.found, `ICE 220 stays live past border (got ${JSON.stringify(r)})`);
+ok(r.to === 'Amsterdam Centraal', `ICE 220 live destination is Amsterdam Centraal (got ${r.to})`);
+ok(r.run.pa === '2611301129' && r.run.lateArr === 49 && r.run.abroadDest === true && r.run.arrLive === true, `ICE 220 live arrival 11:29 +49 at Amsterdam (got ${JSON.stringify(r.run)})`);
+
+// 8. When Transitous has only scheduled times (realTime: false), arrLive is false and lateArr is null (never falsely 0).
+NOW += 60 * 1000; // past 45 s Transitous cache
+transitousLive = false;
+r = await call('train=ICE%20220&x=sched-ams');
+ok(r.ok && r.run && r.to === 'Amsterdam Centraal' && r.run.arrLive === false && r.run.lateArr === null, `scheduled-only abroad sets arrLive:false (got ${JSON.stringify(r.run)})`);
 
 server.close();
 console.log(`${pass} passed, ${fail} failed`);
