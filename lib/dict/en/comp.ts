@@ -3,7 +3,7 @@ export const comp = {
   "more.compensation": "Compensation for delays",
   "more.compensationSub": "What you can claim at 60 and 120 minutes late, when DB can refuse, and how to claim.",
   "seo.comp.title": "Compensation for a late train: what you can claim",
-  "seo.comp.desc": "25% of the fare if you reach your destination 60+ minutes late, 50% from 120. {pct} of long-distance trains reached their last stop 60+ minutes late, {pct2} 120+, {span}. When DB can refuse, how to claim.",
+  "seo.comp.desc": "25% back from 60 min late, 50% from 120. Calculator, claim steps, and exceptions. {pct} of long-distance trains arrive 60+ min late ({span}).",
   "route.hourTile": "60+ min late",
   "route.hourLink": "What you can claim",
   "comp.title": "Compensation for a late train",

@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { getStats } from "@/lib/data";
+import { getCrossBorderRoutesForStation } from "@/lib/crossBorderRoutes";
+import { getAllTrainSlugs, getStats, getTrainsForStation } from "@/lib/data";
 import { fmt1, fmtInt, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { stationMetadata } from "@/lib/seo";
 import type { StationPageData } from "@/lib/stations";
 import type { RouteEntry } from "@/lib/types";
 import { makeT } from "@/lib/t";
-import { Arrow } from "../Arrow";
+import { Arrow, RouteName } from "../Arrow";
 import { PageLd } from "../PageLd";
 import { RememberPage, StickyTitle } from "../PageTools";
 import { Rich } from "../Rich";
@@ -41,6 +42,9 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
   const w = getStats().window;
   const span = spanLabel(w.firstMonth, w.lastMonth, lang);
   const path = route(lang, "station", st.slug);
+  const stationTrains = getTrainsForStation(st.name, 12);
+  const cbRoutes = getCrossBorderRoutesForStation(st.name);
+  const allTrainCount = getAllTrainSlugs().length;
 
   return (
     <main id="main" className="container page">
@@ -87,6 +91,62 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
             <section className="blk" aria-labelledby="station-to">
               <h2 id="station-to">{t("station.to.title", { name: st.name })}</h2>
               <StationRoutes rows={st.toRoutes} lang={lang} t={t} />
+            </section>
+          ) : null}
+
+          {cbRoutes.length > 0 ? (
+            <section className="blk" aria-labelledby="station-cb">
+              <h2 id="station-cb">{t("station.cb.title", { name: st.name })}</h2>
+              <table className="bt">
+                <colgroup>
+                  <col />
+                  <col style={{ width: 92 }} />
+                </colgroup>
+                <tbody>
+                  {cbRoutes.map((r) => (
+                    <tr key={r.slug} className="tap">
+                      <td className="two">
+                        <Link href={route(lang, "route", r.slug)} prefetch={false}>
+                          <b>
+                            <RouteName from={r.from} to={r.to} word={t("route.to")} />
+                          </b>
+                        </Link>
+                      </td>
+                      <td className="v">{r.avg !== null ? t("list.avg", { x: fmt1(r.avg, lang) }) : `${r.trains.length}`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          ) : null}
+
+          {stationTrains.length > 0 ? (
+            <section className="blk" aria-labelledby="station-trains">
+              <h2 id="station-trains">{t("station.trains.title", { name: st.name })}</h2>
+              <table className="bt">
+                <colgroup>
+                  <col />
+                  <col style={{ width: 92 }} />
+                </colgroup>
+                <tbody>
+                  {stationTrains.map((tr) => (
+                    <tr key={tr.slug} className="tap">
+                      <td className="two">
+                        <Link href={route(lang, "train", tr.slug)} prefetch={false}>
+                          <b>{tr.name}</b>
+                          <span>
+                            {tr.origin} <Arrow /> {tr.dest}
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="v">{tr.avg !== null ? t("list.avg", { x: fmt1(tr.avg, lang) }) : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Link href={route(lang, "trains")} className="more" prefetch={false}>
+                {t("trains.link", { n: fmtInt(allTrainCount, lang) })} <Arrow />
+              </Link>
             </section>
           ) : null}
 

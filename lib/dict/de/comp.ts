@@ -3,7 +3,7 @@ export const compDe = {
   "more.compensation": "Entschädigung bei Verspätung",
   "more.compensationSub": "Was du ab 60 und ab 120 Minuten Verspätung verlangen kannst, wann die Bahn ablehnen darf und wie du die Entschädigung beantragst.",
   "seo.comp.title": "Entschädigung bei Verspätung: Was du verlangen kannst",
-  "seo.comp.desc": "25 % des Fahrpreises, wenn du dein Ziel mindestens 60 Minuten zu spät erreichst, 50 % ab 120. {pct} der Fahrten mit Fernzügen erreichten ihren letzten Halt mindestens 60 Minuten zu spät, {pct2} mindestens 120 Minuten, {span}. Wann die Bahn ablehnen darf, wie du den Antrag stellst.",
+  "seo.comp.desc": "25\u00a0% ab 60\u00a0Min. Verspätung, 50\u00a0% ab 120\u00a0Min. Rechner, Antrag in 3 Schritten und Ausnahmen. {pct} der Fernzüge kommen mind. 60\u00a0Min. zu spät ({span}).",
   "route.hourTile": "Mind. 60 Min. zu spät",
   "route.hourLink": "Was du verlangen kannst",
   "comp.title": "Entschädigung bei Verspätung",

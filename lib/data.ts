@@ -322,3 +322,98 @@ export function hasTrainStopsPair(train: string, on: string, off: string): boole
   }
   return trainStopIndexCache.get(train)?.has(`${on}\0${off}`) ?? false;
 }
+
+export interface TrainDirectoryRow {
+  type: string;
+  num: string;
+  name: string;
+  slug: string;
+  origin: string;
+  dest: string;
+  avg: number;
+  measured: number;
+}
+
+let allTrainsCache: TrainDirectoryRow[] | undefined;
+
+/** Every regular long-distance train with a static /train/[slug] page, for /trains/ and station hub links. */
+export function getAllLongDistanceTrains(): TrainDirectoryRow[] {
+  if (allTrainsCache) return allTrainsCache;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fo = require("../data/foreign-origins.json") as Record<string, [string, string]>;
+  const bySlug = new Map<string, TrainDirectoryRow>();
+  for (const slug of getUnitSlugs("longDistance")) {
+    const u = getUnit("longDistance", slug);
+    const realOrig = fo[u.name]?.[0] ?? u.origin;
+    bySlug.set(slug, {
+      type: u.type,
+      num: u.name.split(" ").slice(1).join(" "),
+      name: u.name,
+      slug,
+      origin: shortStation(realOrig),
+      dest: shortStation(u.dest),
+      avg: u.minutes.avg,
+      measured: u.measured,
+    });
+  }
+  const cache = loadSearchTrains();
+  for (const [slug, u] of cache.bySlug.entries()) {
+    if (bySlug.has(slug)) continue;
+    const name = unitName(u);
+    const realOrig = fo[name]?.[0] ?? u.origin;
+    bySlug.set(slug, {
+      type: u.type,
+      num: u.num,
+      name,
+      slug,
+      origin: shortStation(realOrig),
+      dest: shortStation(u.dest),
+      avg: u.avg,
+      measured: u.measured,
+    });
+  }
+  allTrainsCache = [...bySlug.values()].sort(
+    (a, b) => a.type.localeCompare(b.type) || Number(a.num) - Number(b.num) || a.num.localeCompare(b.num),
+  );
+  return allTrainsCache;
+}
+
+let trainsByStationCache: Map<string, TrainDirectoryRow[]> | undefined;
+
+/** Top long-distance trains calling at `stationShortName` (from stops.json), sorted by measured runs desc. */
+export function getTrainsForStation(stationShortName: string, limit = 16): TrainDirectoryRow[] {
+  if (!trainsByStationCache) {
+    trainsByStationCache = new Map();
+    const byName = new Map(getAllLongDistanceTrains().map((t) => [t.name, t]));
+    const raw = getStopsRaw() as { stations: string[]; trains: [string, string, [number, ...unknown[]][]][] };
+    for (const tr of raw.trains) {
+      const row = byName.get(`${tr[0]} ${tr[1]}`);
+      if (!row) continue;
+      const seen = new Set<string>();
+      for (const s of tr[2]) {
+        const sh = shortStation(raw.stations[s[0]]);
+        if (seen.has(sh)) continue;
+        seen.add(sh);
+        let arr = trainsByStationCache.get(sh);
+        if (!arr) {
+          arr = [];
+          trainsByStationCache.set(sh, arr);
+        }
+        arr.push(row);
+      }
+    }
+    for (const arr of trainsByStationCache.values()) {
+      arr.sort((a, b) => b.measured - a.measured || a.name.localeCompare(b.name, "de"));
+    }
+  }
+  return (trainsByStationCache.get(stationShortName) ?? []).slice(0, limit);
+}
+
+/** ISO timestamp of the latest daily last7 refresh, or stats.generatedAt fallback (for sitemap freshness). */
+export function getLast7AsOf(): string {
+  try {
+    const l7 = readJson<{ asOf?: string }>("last7.json");
+    if (l7.asOf && /^\d{4}-\d{2}-\d{2}$/.test(l7.asOf)) return `${l7.asOf}T12:00:00Z`;
+  } catch {}
+  return getStats().generatedAt;
+}

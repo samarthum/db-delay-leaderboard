@@ -8,6 +8,7 @@ import { OG_SIZE, SITE_NAME, absoluteUrl, monthImagePath, ogImagePath, routeImag
 import type { RouteEntry } from "./types";
 import type { MonthReport } from "./months";
 import type { StationPageData } from "./stations";
+import type { CrossBorderRoute } from "./crossBorderRoutes";
 import { makeT } from "./t";
 import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
@@ -327,10 +328,63 @@ export function compensationMetadata(lang: Lang): Metadata {
     lang,
     title,
     socialTitle: title,
-    description: t("seo.comp.desc", { pct: fmtShare1(c.network.p60, lang), pct2: fmtShare1(c.network.p120, lang), span: windowSpan(lang) }),
+    description: t("seo.comp.desc", { pct: fmtShare1(c.network.p60, lang), span: windowSpan(lang) }),
     path: route(lang, "compensation"),
     image: "home",
     imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span: windowSpan(lang) }),
+  });
+}
+
+export function crossBorderRouteMetadata(r: CrossBorderRoute, lang: Lang): Metadata {
+  const t = makeT(lang);
+  const span = r.sourceSpan ? spanLabel(r.sourceSpan.firstMonth, r.sourceSpan.lastMonth, lang) : windowSpan(lang);
+  const hasHist = r.avg !== null && r.late !== null;
+  const avgWhole = hasHist ? fmtInt(Math.max(0, Math.round(r.avg!)), lang) : "";
+  const title = hasHist
+    ? t("cb.title", { from: r.from, to: r.to, avg: avgWhole })
+    : t("cb.titleNoHist", { from: r.from, to: r.to, n: r.trains.length });
+  const description = hasHist
+    ? t("cb.desc", { from: r.from, to: r.to, n: r.trains.length, avg: fmt1(r.avg!, lang), pct: fmtShare1(r.late!, lang), span })
+    : t("cb.descNoHist", { from: r.from, to: r.to, n: r.trains.length });
+  return pageMetadata({
+    lang,
+    title: { absolute: title.length > 62 ? title : `${title} · ${SITE_NAME}` },
+    socialTitle: title,
+    description,
+    path: route(lang, "route", r.slug),
+    image: "home",
+    imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span }),
+  });
+}
+
+export function trainsIndexMetadata(count: number, lang: Lang): Metadata {
+  const t = makeT(lang);
+  const span = windowSpan(lang);
+  const n = fmtInt(count, lang);
+  const title = t("seo.trains.title", { n });
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description: t("seo.trains.desc", { n, span }),
+    path: route(lang, "trains"),
+    image: "home",
+    imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span }),
+  });
+}
+
+export function monthsIndexMetadata(lang: Lang): Metadata {
+  const t = makeT(lang);
+  const span = windowSpan(lang);
+  const title = t("seo.months.title", { span });
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description: t("seo.months.desc", { span }),
+    path: route(lang, "months"),
+    image: "home",
+    imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span }),
   });
 }
 

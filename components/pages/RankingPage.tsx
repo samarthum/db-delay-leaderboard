@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Category, UnitSummary } from "@/lib/types";
-import { getRoutes, getStats } from "@/lib/data";
+import { getAllTrainSlugs, getRoutes, getStats } from "@/lib/data";
 import { delayColor, lateShareColor } from "@/lib/colors";
 import { fmt1, fmtInt, fmtShare, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
@@ -92,6 +92,9 @@ export function RankingPage({ lang }: { lang: Lang }) {
         <section className="blk" aria-labelledby="trains-h" style={{ marginTop: 20 }}>
           <h2 id="trains-h">{t("rank.trains.title")}</h2>
           <UnitTable list={trains} lang={lang} category="longDistance" />
+          <Link href={route(lang, "trains")} className="more" prefetch={false}>
+            {t("trains.link", { n: fmtInt(getAllTrainSlugs().length, lang) })} <Arrow />
+          </Link>
         </section>
         <section className="blk" aria-labelledby="lines-h" style={{ marginTop: 20 }}>
           <h2 id="lines-h">{t("rank.lines.title")}</h2>

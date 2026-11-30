@@ -86,9 +86,14 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
         <p className="sec-sub">
           <Rich text={t("recap.links", { home: absoluteUrl(route(lang, "home")), ranking: absoluteUrl(route(lang, "ranking")) })} />
         </p>
-        <Link href={route(lang, "home")} className="more" prefetch={false}>
-          {t("more.next")} <Arrow />
-        </Link>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 20px", marginTop: 12 }}>
+          <Link href={route(lang, "months")} className="more" prefetch={false}>
+            {t("months.link")} <Arrow />
+          </Link>
+          <Link href={route(lang, "home")} className="more" prefetch={false}>
+            {t("more.next")} <Arrow />
+          </Link>
+        </div>
       </section>
     </main>
   );

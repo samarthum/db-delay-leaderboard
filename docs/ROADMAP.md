@@ -52,6 +52,13 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     train live through foreign arrival; prevented `LastWeek` from showing a German border stop as the arrival on trains
     ending abroad; added nightly `scripts/abroad_last7.mjs` + `.github/workflows/abroad-last7.yml` + `copy-search.mjs`
     merge to populate real foreign destination 7-day data in `data/last7-abroad.json`.
+21. SEO & GEO growth expansion (30 Nov 2026): de-orphaned all 685 unlinked long-distance train pages via `/trains/` &
+    `/de/zuege/` plus station-to-train links across all 82 station hubs; added 143 curated cross-border static route
+    pages (286 EN+DE URLs, e.g. `frankfurt-hbf-amsterdam-centraal`, `koeln-hbf-bruxelles-midi`, `frankfurt-hbf-zuerich-hb`);
+    added `/months/` & `/de/monate/` monthly punctuality archive; upgraded `sitemap.xml` (`x-default`, `last7.asOf`
+    freshness, 5,612 URLs); upgraded `llms.txt` / `llms-full.txt` and added German `/de/llms.txt`; added visible-matched
+    `FAQPage` JSON-LD and tightened meta description on Compensation; added IndexNow key + `scripts/indexnow.mjs`;
+    aligned GitHub repo homepage (`https://zugmonitor.de`), description, and topics.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

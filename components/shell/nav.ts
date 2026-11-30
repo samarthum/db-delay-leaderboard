@@ -17,17 +17,17 @@ const at = (key: Parameters<typeof route>[1]) => (l: Lang) => route(l, key);
 
 /** The four places on a phone: each one a real page with its own icon. Everything else sits in the footer links below. */
 export const TABS: NavItem[] = [
-  { key: "home", label: "nav.search", href: at("home"), match: ["", "route", "train", "line"], icon: "search" },
+  { key: "home", label: "nav.search", href: at("home"), match: ["", "route", "train", "trains", "line"], icon: "search" },
   { key: "change", label: "nav.change", href: at("change"), match: ["change"], icon: "change" },
   { key: "ranking", label: "nav.ranking", href: at("ranking"), match: ["routes", "ranking"], icon: "ranking" },
-  { key: "network", label: "nav.network", href: at("network"), match: ["network"], icon: "network" },
+  { key: "network", label: "nav.network", href: at("network"), match: ["network", "station"], icon: "network" },
 ];
 
 /** The remaining pages, Compensation first (the owner wants it found): the "Pages" menu in the phone header, a quiet
  * row of links at the bottom of every page on phones, and the end of the desktop header. */
 export const FOOTER_LINKS: NavItem[] = [
   { key: "compensation", label: "nav.compensation", sub: "nav.compensation.sub", href: at("compensation"), match: ["compensation"] },
-  { key: "recap", label: "nav.recap", sub: "nav.recap.sub", href: at("recap"), match: ["recap"] },
+  { key: "recap", label: "nav.recap", sub: "nav.recap.sub", href: at("recap"), match: ["recap", "month", "months"] },
   { key: "method", label: "nav.method", sub: "nav.method.sub", href: at("method"), match: ["method"] },
 ];
 
@@ -44,10 +44,14 @@ const GERMAN: Record<string, string> = {
   strecke: "route",
   strecken: "routes",
   zug: "train",
+  zuege: "trains",
   linie: "line",
+  bahnhof: "station",
   netz: "network",
   methode: "method",
   rueckblick: "recap",
+  monat: "month",
+  monate: "months",
   umsteigen: "change",
   mehr: "more",
   entschaedigung: "compensation",

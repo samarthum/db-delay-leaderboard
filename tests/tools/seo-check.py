@@ -86,10 +86,13 @@ for need in ("Organization", "WebSite", "Dataset", "WebPage"):
 home_ld = [n for n in nodes(b) if n.get("@type") == "BreadcrumbList"]
 if home_ld and len(home_ld[0]["itemListElement"]) != 1: problems.append("/: home breadcrumb should be one item")
 
-for p, kind in (("/method/", "FAQPage"), ("/de/methode/", "FAQPage"), ("/ranking/", "CollectionPage"), ("/routes/", "CollectionPage")):
+for p, kind in (("/method/", "FAQPage"), ("/de/methode/", "FAQPage"), ("/compensation/", "FAQPage"), ("/de/entschaedigung/", "FAQPage"), ("/ranking/", "CollectionPage"), ("/routes/", "CollectionPage"), ("/trains/", "CollectionPage"), ("/de/zuege/", "CollectionPage"), ("/months/", "CollectionPage"), ("/de/monate/", "CollectionPage")):
     s, *_ = check_page(p)
     ks = [n.get("@type") for n in nodes(ld_blocks(s))]
     if kind not in ks: problems.append(f"{p}: expected {kind}, got {ks}")
+
+for p in ("/route/frankfurt-hbf-amsterdam-centraal/", "/de/strecke/frankfurt-hbf-amsterdam-centraal/"):
+    check_page(p)
 s, *_ = check_page("/method/")
 faq = [n for n in nodes(ld_blocks(s)) if n.get("@type") == "FAQPage"][0]
 qs = [q["name"] for q in faq["mainEntity"]]
@@ -188,8 +191,9 @@ if 'name="robots" content="noindex' not in s: problems.append("/more/ is not noi
 
 # ---- text files
 for f, must in (("robots.txt", ["Sitemap: " + SITE + "/sitemap.xml", "User-Agent: GPTBot", "User-Agent: *", "Disallow: /api/"]),
-                ("llms.txt", ["# Zugmonitor", "## Pages", SITE + "/route/", "llms-full.txt"]),
-                ("llms-full.txt", ["### Where does the data come from?", "## The 25 most delayed routes", "Licence"])):
+                ("llms.txt", ["# Zugmonitor", "## Pages", SITE + "/route/", "llms-full.txt", "/de/llms.txt"]),
+                ("llms-full.txt", ["### Where does the data come from?", "## The 25 most delayed routes", "Licence"]),
+                ("de/llms.txt", ["# Zugmonitor", "## Seiten", SITE + "/de/strecke/", "## Methodik"])):
     p = os.path.join(out, f)
     if not os.path.exists(p): problems.append(f"missing {f}"); continue
     t = open(p, encoding="utf8").read()
@@ -199,7 +203,7 @@ for f, must in (("robots.txt", ["Sitemap: " + SITE + "/sitemap.xml", "User-Agent
     if "german-punctuality" in t.lower(): problems.append(f"{f}: old brand")
     print(f"{f}: {len(t)} bytes")
 # every URL in llms.txt resolves to a built page
-for u in re.findall(r"\]\((https://zugmonitor\.de[^)\s]*)\)", read("llms.txt") + read("llms-full.txt")):
+for u in re.findall(r"\]\((https://zugmonitor\.de[^)\s]*)\)", read("llms.txt") + read("llms-full.txt") + read("de/llms.txt")):
     path = u[len(SITE):]
     if path.endswith(".txt"):
         ok = os.path.exists(os.path.join(out, path.strip("/")))

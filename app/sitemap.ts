@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getAllTrainSlugs, getRoutes, getStats, getUnitSlugs } from "@/lib/data";
+import { getCrossBorderRoutes } from "@/lib/crossBorderRoutes";
+import { getAllTrainSlugs, getLast7AsOf, getRoutes, getStats, getUnitSlugs } from "@/lib/data";
 import { getMonthSlugs } from "@/lib/months";
 import { getAllStationSlugs } from "@/lib/stations";
 import { LANGS, route, type Lang, type RouteKey } from "@/lib/i18n";
@@ -7,22 +8,32 @@ import { absoluteUrl, unitHref } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-const PAGES: RouteKey[] = ["home", "change", "ranking", "routes", "network", "method", "recap", "compensation"];
+const FRESH_PAGES: RouteKey[] = ["home", "ranking", "routes", "trains"];
+const ARCHIVE_PAGES: RouteKey[] = ["change", "network", "method", "recap", "months", "compensation"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = getStats().generatedAt;
-  const entry = (path: (l: Lang) => string) =>
+  const archiveDate = getStats().generatedAt;
+  const freshDate = getLast7AsOf() ?? archiveDate;
+  const entry = (path: (l: Lang) => string, lastModified = archiveDate) =>
     LANGS.map((l) => ({
       url: absoluteUrl(path(l)),
       lastModified,
-      alternates: { languages: { en: absoluteUrl(path("en")), de: absoluteUrl(path("de")) } },
+      alternates: {
+        languages: {
+          en: absoluteUrl(path("en")),
+          de: absoluteUrl(path("de")),
+          "x-default": absoluteUrl(path("en")),
+        },
+      },
     }));
   return [
-    ...PAGES.flatMap((key) => entry((l) => route(l, key))),
-    ...getMonthSlugs().flatMap((slug) => entry((l) => route(l, "month", slug))),
-    ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug))),
-    ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug))),
-    ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l))),
-    ...getUnitSlugs("regional").flatMap((slug) => entry((l) => unitHref({ category: "regional", slug }, l))),
+    ...FRESH_PAGES.flatMap((key) => entry((l) => route(l, key), freshDate)),
+    ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), archiveDate)),
+    ...getMonthSlugs().flatMap((slug) => entry((l) => route(l, "month", slug), archiveDate)),
+    ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug), freshDate)),
+    ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug), archiveDate)),
+    ...getCrossBorderRoutes().flatMap((r) => entry((l) => route(l, "route", r.slug), freshDate)),
+    ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l), freshDate)),
+    ...getUnitSlugs("regional").flatMap((slug) => entry((l) => unitHref({ category: "regional", slug }, l), archiveDate)),
   ];
 }

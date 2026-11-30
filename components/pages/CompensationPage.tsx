@@ -60,10 +60,29 @@ export function CompensationPage({ lang }: { lang: Lang }) {
   const d120 = Math.round(c.network.p120);
   const d60 = Math.max(0, Math.round(c.network.p60) - d120);
   const oneIn = Math.round(100 / c.network.p60);
+  const compFaq = [
+    { q: t("comp2.calc.title"), a: `${t("comp2.rule.aria")} ${t("comp2.rule.note")}` },
+    {
+      q: t("comp.how.title"),
+      a: `${t("comp2.how.1")}: ${t("comp2.how.1Sub")} ${t("comp2.how.2")}: ${t("comp2.how.2Sub")} ${t("comp2.how.3")}: ${t("comp2.how.3Sub")}`,
+    },
+    {
+      q: t("comp2.counts.title"),
+      a: `${t("comp2.counts.lead")} ${t("comp2.c.missed")}: ${t("comp2.c.missedSub")} ${t("comp2.c.canc")}: ${t("comp2.c.cancSub")} ${t("comp2.c.cheap")}: ${t("comp2.c.cheapSub")}`,
+    },
+    {
+      q: t("comp2.now.title"),
+      a: `${t("comp2.now.20")}: ${t("comp2.now.20Sub")} ${t("comp2.now.60")}: ${t("comp2.now.opt1")} ${t("comp2.now.opt1Sub")} ${t("comp2.now.care")}`,
+    },
+    {
+      q: t("comp2.no.title"),
+      a: `${t("comp2.no.lead")} ${t("comp.refuse.cannot")} ${t("comp.refuse.can")} ${t("comp2.no.fine")}`,
+    },
+  ];
 
   return (
     <main id="main" className="container page">
-      <PageLd lang={lang} path={route(lang, "compensation")} meta={compensationMetadata(lang)} name={t("comp2.title")} />
+      <PageLd lang={lang} path={route(lang, "compensation")} meta={compensationMetadata(lang)} name={t("comp2.title")} faq={compFaq} />
       <div className={s.page}>
         <h1 className={s.h1}>{t("comp2.title")}</h1>
         <p className={s.sub}>{t("comp2.sub")}</p>

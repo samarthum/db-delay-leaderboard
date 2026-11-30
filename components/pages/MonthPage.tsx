@@ -209,6 +209,9 @@ export function MonthPage({ report, lang }: { report: MonthReport; lang: Lang })
               {monthLong(m, lang)} <Arrow />
             </Link>
           ))}
+          <Link href={route(lang, "months")} className="tl" prefetch={false}>
+            {t("months.link")} <Arrow />
+          </Link>
           <Link href={route(lang, "recap")} className="tl" prefetch={false}>
             {t("month.recapLink", { n: monthCount })} <Arrow />
           </Link>
