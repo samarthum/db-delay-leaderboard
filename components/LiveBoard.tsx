@@ -51,7 +51,17 @@ const clockOf = (stamp: string) => `${stamp.slice(6, 8)}:${stamp.slice(8, 10)}`;
  * (/api/live/), which holds the API key and caches. It renders nothing until the function answers, and nothing at all where
  * live data is switched off, so a preview or an unconfigured deploy shows the same page as before.
  */
-export function LiveBoard({ from, to, lang }: { from: string; to: string; lang: Lang }) {
+export function LiveBoard({
+  from,
+  to,
+  lang,
+  trainHrefs,
+}: {
+  from: string;
+  to: string;
+  lang: Lang;
+  trainHrefs?: Record<string, string>;
+}) {
   const t = makeT(lang);
   const [answer, setAnswer] = useState<Answer | null>(null);
 
@@ -136,7 +146,10 @@ export function LiveBoard({ from, to, lang }: { from: string; to: string; lang: 
                     {r.plat ? <span>{r.platChanged ? t("live.platNew", { p: r.plat }) : t("live.plat", { p: r.plat })}</span> : null}
                   </td>
                   <td className="tn">
-                    <Link href={`${route(lang, "home")}?q=${encodeURIComponent(`${r.cat} ${r.n}`)}`} prefetch={false}>
+                    <Link
+                      href={trainHrefs?.[`${r.cat} ${r.n}`] ?? `${route(lang, "home")}?q=${encodeURIComponent(`${r.cat} ${r.n}`)}`}
+                      prefetch={false}
+                    >
                       {r.cat} {r.n}
                     </Link>
                   </td>

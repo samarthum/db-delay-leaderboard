@@ -581,7 +581,22 @@ async function tripNow(train, onName, offName) {
     if (nowMin >= t - BEFORE_MIN && nowMin <= t + span + AFTER_MIN && (onAbs === null || Math.abs(t - nowMin) < Math.abs(onAbs - nowMin))) onAbs = t;
   }
   const plan0 = { on: A.name, off: B.name, pd: A.dep, pa: B.arr };
-  if (onAbs === null) return { run: null, plan: plan0 };
+  if (onAbs === null) {
+    const e = TRAINS[train];
+    const days = e ? variantsOf(e).reduce((m, v) => m | v[6], 0) : 127;
+    const firstDe = stops.find((s) => s.cc === null) || stops[0];
+    const dayShift = Math.floor(depOff(A) / 1440) - Math.floor(depOff(firstDe) / 1440);
+    let next = null;
+    for (let k = 0; k < 8; k++) {
+      const day = today + k * 1440;
+      const t = day + A.dep;
+      if (((days >> weekdayOf(day - dayShift * 1440)) & 1) && t > nowMin) {
+        next = { pd: stampAt(t), liveFrom: stampAt(t - BEFORE_MIN), daysKnown: Boolean(e) };
+        break;
+      }
+    }
+    return { run: null, plan: plan0, next };
+  }
   const offAbs = onAbs + span;
   const f = FOREIGN.trains[train];
   const anchor = f ? stops.find((s) => s.name === f.at) : null;

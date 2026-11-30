@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { runsThisWay } from "@/lib/routePage";
 import type { RouteEntry, RouteTrain } from "@/lib/types";
-import { getReverseRoute, getRouteCompensation, getRoutes, getStats, getTrainSlugMap } from "@/lib/data";
+import { getFullStationName, getReverseRoute, getRouteCompensation, getRoutes, getStats, getTrainSlugMap, hasTrainStopsPair } from "@/lib/data";
 import { getStationBySlug, getStationSlugMap } from "@/lib/stations";
 import { lateShareColor } from "@/lib/colors";
 import { fmt1, fmtDuration, fmtInt, fmtShare, fmtShare1, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { absoluteUrl, routeImagePath } from "@/lib/site";
 import { makeT } from "@/lib/t";
+import { tripQuery } from "@/lib/trip";
 import { Arrow, RouteName } from "../Arrow";
 import { RouteList } from "../RouteList";
 import { Figure } from "../Figure";
@@ -47,7 +48,20 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
   const url = absoluteUrl(route(lang, "route", r.slug));
   const shareText = t("route.shareText", { from: r.from, to: r.to, avg: Math.round(r.avg), pct: fmtShare1(r.late, lang), pct6: fmtShare1(r.late6, lang), span });
   const list = r.list.filter((tr) => runsThisWay(tr[2], tr[3]));
-  const nearRows: NearRow[] = list.map((tr) => ({ name: `${tr[0]} ${tr[1]}`, href: trainHref(tr, slugs, lang), dep: tr[2], arr: tr[3], late: tr[4], avg: tr[6] ?? null }));
+  const fullFrom = getFullStationName(r.from);
+  const fullTo = getFullStationName(r.to);
+  const rawTripSuffix = tripQuery({ on: fullFrom, off: fullTo });
+  const suffixFor = (name: string) => (hasTrainStopsPair(name, fullFrom, fullTo) ? rawTripSuffix : "");
+  const liveSlugs: Record<string, string> = {};
+  for (const tr of list) {
+    const nm = `${tr[0]} ${tr[1]}`;
+    const sl = slugs.get(nm);
+    if (sl) liveSlugs[nm] = route(lang, "train", sl) + suffixFor(nm);
+  }
+  const nearRows: NearRow[] = list.map((tr) => {
+    const nm = `${tr[0]} ${tr[1]}`;
+    return { name: nm, href: trainHref(tr, slugs, lang), tripSuffix: suffixFor(nm), dep: tr[2], arr: tr[3], late: tr[4], avg: tr[6] ?? null };
+  });
 
   const pts = r.curve ? r.curve.points : [];
   let jump: { i: number; from: string; to: string } | null = null;
@@ -62,7 +76,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
   const xmax = pts.length ? Math.max(40, Math.ceil(Math.max(...pts.map((p) => p[1])) / 20) * 20) : 60;
 
 
-  const trainRows: TrainRow[] = list.map((tr) => ({ t: tr, href: trainHref(tr, slugs, lang) }));
+  const trainRows: TrainRow[] = list.map((tr) => ({ t: tr, href: trainHref(tr, slugs, lang), tripSuffix: suffixFor(`${tr[0]} ${tr[1]}`) }));
   const facts = (
     <dl className="kv">
       <div>
@@ -93,7 +107,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
   return (
     <main id="main" className="container page">
       <PageLd lang={lang} path={route(lang, "route", r.slug)} meta={routeMetadata(r, lang)} name={`${r.from} → ${r.to}`} trail={[{ name: t("nav.ranking"), path: route(lang, "ranking") }, { name: t("routes.title"), path: route(lang, "routes") }]} />
-      <RememberPage lang={lang} item={{ href: route(lang, "route", r.slug), title: `${r.from} → ${r.to}`, sub: t("route.sub", { n: fmtInt(r.trains, lang), dur: fmtDuration(r.minutes, lang) }), value: t("list.avg", { x: fmt1(r.avg, lang) }) }} />
+      <RememberPage lang={lang} trackUrl="time" item={{ href: route(lang, "route", r.slug), title: `${r.from} → ${r.to}`, sub: t("route.sub", { n: fmtInt(r.trains, lang), dur: fmtDuration(r.minutes, lang) }), value: t("list.avg", { x: fmt1(r.avg, lang) }) }} />
       <StickyTitle title={`${r.from} → ${r.to}`} value={t("list.avg", { x: fmt1(r.avg, lang) })} />
       <Link href={route(lang, "routes")} className="back" prefetch={false}>
         <Arrow back /> {t("route.back")}
@@ -113,7 +127,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
                   </svg>
                 </Link>
               ) : null}
-              <SaveButton lang={lang} item={{ kind: "route", href: route(lang, "route", r.slug), title: `${r.from} → ${r.to}`, sub: t("route.sub", { n: fmtInt(r.trains, lang), dur: fmtDuration(r.minutes, lang) }), avg: r.avg }} />
+              <SaveButton lang={lang} trackUrl="time" item={{ kind: "route", href: route(lang, "route", r.slug), title: `${r.from} → ${r.to}`, sub: t("route.sub", { n: fmtInt(r.trains, lang), dur: fmtDuration(r.minutes, lang) }), avg: r.avg }} />
               <ShareButton look="icon" lang={lang} title={`${r.from} → ${r.to} · Zugmonitor`} text={shareText} url={url} label={t("route.share")} image={routeImagePath(w.lastMonth, `${r.slug}-portrait`, lang)} filename={r.slug} />
             </div>
           </div>
@@ -133,7 +147,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
             basis={t("home.networkBasis", { trips: fmtInt(r.trips, lang), span })}
           />
 
-          <LiveBoard from={r.from} to={r.to} lang={lang} />
+          <LiveBoard from={r.from} to={r.to} lang={lang} trainHrefs={liveSlugs} />
 
           <section className="blk" aria-labelledby="trains">
             <h2 id="trains">{t("route.trains.heading")}</h2>

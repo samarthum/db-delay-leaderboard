@@ -14,13 +14,16 @@ export interface Recent {
 const KEY = "gp-recent-v1";
 const MAX = 5;
 
+const pathOf = (href: string) => href.split("?")[0];
+
 function normalize(items: Recent[], lang: Lang): Recent[] {
   const seen = new Set<string>();
   const out: Recent[] = [];
   for (const r of items) {
     const href = migrateTrainHref(r.href, lang);
-    if (seen.has(href)) continue;
-    seen.add(href);
+    const key = pathOf(href);
+    if (seen.has(key)) continue;
+    seen.add(key);
     out.push(href === r.href ? r : { ...r, href });
   }
   return out;
@@ -46,7 +49,8 @@ export function readRecent(lang: Lang): Recent[] {
 export function remember(lang: Lang, item: Recent) {
   try {
     const a = all();
-    a[lang] = [item, ...a[lang].filter((r) => r.href !== item.href)].slice(0, MAX);
+    const key = pathOf(item.href);
+    a[lang] = [item, ...a[lang].filter((r) => pathOf(r.href) !== key)].slice(0, MAX);
     window.localStorage.setItem(KEY, JSON.stringify(a));
   } catch {
     // private mode or storage full: nothing to remember

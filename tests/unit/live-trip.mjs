@@ -99,11 +99,12 @@ ok(r.body.ok === false && (r.body.error === 'unknown' || r.status === 400), 'unk
 r = await call({ train: 'DROP TABLE', on: 'a', off: 'b' });
 ok(r.status === 400, 'bad train name 400');
 
-// Outside the live window: run null with the plan (no upstream call).
+// Outside the live window: run null with the plan and next liveFrom (no upstream call).
 Date.now = () => Date.parse('2026-11-02T04:00:00Z');
 const c0 = calls.t + calls.db;
 r = await call({ train: 'ICE 221', on: 'Amsterdam Centraal', off: 'Düsseldorf Hbf' });
 ok(r.body.ok && r.body.run === null && r.body.plan && r.body.plan.on === 'Amsterdam Centraal', 'not now: run null ' + JSON.stringify(r.body));
+ok(r.body.next && r.body.next.pd === '2611021759' && r.body.next.liveFrom === '2611021459', 'not now: next run + liveFrom ' + JSON.stringify(r.body.next));
 ok(calls.t + calls.db === c0, 'not now: no upstream call');
 
 // A feed without real time abroad: live false, no delay claimed.

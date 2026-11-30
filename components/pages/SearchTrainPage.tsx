@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { getRoutesForTrain, getSearchParams, getStats, hasConnectionsFrom, hasLiveTrain, isForeignStation } from "@/lib/data";
+import { getRoutesForTrain, getSearchParams, getStats, getTrainSchedule, hasConnectionsFrom, hasLiveTrain, isForeignStation } from "@/lib/data";
 import { canUseDestHeadline, getAbroadDestHistory } from "@/lib/abroad";
 import { fmt1, fmtDate, fmtDuration, fmtInt, fmtShare1, monthLong, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { foreignOrigin, shownOrigin } from "@/lib/origins";
+import { clock } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
 import { latestMonth, unitName, type SearchUnit } from "@/lib/searchCore";
 import { searchTrainMetadata } from "@/lib/seo";
@@ -21,7 +22,7 @@ import { Rich } from "../Rich";
 import { RouteList } from "../RouteList";
 import { SaveButton } from "../SaveButton";
 import { ShareButton } from "../ShareButton";
-import { TripOrLive } from "../TripEnds";
+import { TripOrLive, WholeTrainDivider } from "../TripEnds";
 import { WeekdayBars } from "../WeekdayBars";
 import { unitKind } from "../pageFormat";
 import cardStyles from "../search/SearchResult.module.css";
@@ -48,6 +49,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
   const canChange = hasConnectionsFrom(name);
   const runs = getRoutesForTrain(name, 5);
   const latest = latestMonth(unit, w.lastMonth);
+  const sched = getTrainSchedule(name, originShown, unit.dest);
   const few = unit.measured < params.searchFewRuns;
   const liveName = hasLiveTrain(name) ? name : undefined;
   const sub = `${shortStation(originShown)} → ${shortStation(unit.dest)}`;
@@ -67,7 +69,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
   return (
     <main id="main" className="container page">
       <PageLd lang={lang} path={path} meta={searchTrainMetadata(unit, slug, lang)} name={name} trail={[]} />
-      <RememberPage lang={lang} item={{ href: path, title: name, sub, value: tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) }), live: liveName }} />
+      <RememberPage lang={lang} trackUrl="trip" item={{ href: path, title: name, sub, value: tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) }), live: liveName }} />
       <StickyTitle title={name} value={tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) })} />
       <BackLink lang={lang} />
 
@@ -79,13 +81,18 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           <div className="titlerow" style={{ marginTop: 2 }}>
             <h1 className="h1">{name}</h1>
             <div className="acts">
-              <SaveButton lang={lang} item={{ kind: "train", href: path, title: name, sub, avg: shownAvg, live: liveName }} />
+              <SaveButton lang={lang} trackUrl="trip" item={{ kind: "train", href: path, title: name, sub, avg: shownAvg, live: liveName }} />
               <ShareButton look="icon" lang={lang} title={`${name} · Zugmonitor`} text={shareText} url={url} label={tr("unit.shareTrain")} filename={slug} />
             </div>
           </div>
           <p className="lead" style={{ marginTop: 8, fontSize: 16 }}>
             <RouteName from={shortStation(originShown)} to={shortStation(unit.dest)} word={tr("route.to")} />
           </p>
+          {sched ? (
+            <p className="basis tr-sched num">
+              {tr("train.sched", { dep: clock(sched.dep), arr: clock(sched.arr), dur: fmtDuration(sched.durMin, lang) })}
+            </p>
+          ) : null}
 
           {fOrigin ? (
             <p className="note" style={{ marginTop: 8 }}>
@@ -101,9 +108,10 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           <TripOrLive
             train={name}
             lang={lang}
-            fallback={<LiveNow train={name} lang={lang} quiet dest={endsAbroad ? shortStation(unit.dest) : undefined} origin={fOrigin ? undefined : shortStation(unit.origin)} />}
+            fallback={<LiveNow train={name} lang={lang} quiet dest={endsAbroad ? shortStation(unit.dest) : undefined} origin={fOrigin ? undefined : shortStation(unit.origin)} usualAvg={swapHeadline ? undefined : unit.avg} />}
           />
           <OwnStops train={name} lang={lang} />
+          <WholeTrainDivider train={name} from={shortStation(originShown)} to={shortStation(unit.dest)} lang={lang} />
           <LastWeek train={name} lang={lang} />
 
           <h2 className="past-h">{tr("res.past", { span })}</h2>

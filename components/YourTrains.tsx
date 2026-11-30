@@ -9,9 +9,12 @@ import { onSavedChange, readSaved, type Saved } from "@/lib/saved";
 import { readRecent } from "@/lib/recent";
 import { SEARCH_INDEX, loadRouteTable, runSearch } from "@/lib/searchClient";
 import { unitName } from "@/lib/searchCore";
+import { shortStation } from "@/lib/routeSlug";
 import { makeT } from "@/lib/t";
+import { tripFromUrl, type TripParams } from "@/lib/trip";
 import type { LiveTrain } from "./LiveBoard";
 import { clockAfter, clockOf, dayWord, liveName, useLiveAnswer } from "./LiveNow";
+import type { TripEnd } from "./TripEnds";
 
 /** "Nov 2025 to Sep 2026": the period the usual delay on each row covers. */
 const SPAN = (lang: Lang) => spanLabel(SEARCH_INDEX.window.firstMonth, SEARCH_INDEX.window.lastMonth, lang);
@@ -88,8 +91,65 @@ function depText(t: T, pd: string, late: number | null | undefined, canc: boolea
   return (late ?? 0) > 0 ? t("yt.depLateAt", { time: clockAfter(pd, late ?? 0), n: late ?? 0 }) : t("yt.depOn");
 }
 
+type TripRowAnswer =
+  | { ok: true; run: { on: TripEnd | null; off: TripEnd | null; pd: string; pa: string } | null; next?: { pd: string; liveFrom: string; daysKnown?: boolean } | null }
+  | { ok: false; error: string };
+
+/** A saved train leg (?on=&off=): live status at the visitor's own stops via /api/live/?train=&on=&off=. */
+function TripTrainRow({ r, trip, lang, live }: { r: Row; trip: TripParams; lang: Lang; live: boolean }) {
+  const t = makeT(lang);
+  const usual = useUsual(r);
+  const [ans, setAns] = useState<TripRowAnswer | null>(null);
+  useEffect(() => {
+    if (!live || !r.live) return;
+    let on = true;
+    fetch(`/api/live/?${new URLSearchParams({ train: r.live, on: trip.on, off: trip.off }).toString()}`)
+      .then((x) => x.json())
+      .then((j: TripRowAnswer) => on && setAns(j))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [live, r.live, trip.on, trip.off]);
+  const run = ans && ans.ok ? ans.run : null;
+  const down = Boolean(ans && !ans.ok && (ans.error === "busy" || ans.error === "upstream"));
+  const dep = run?.on && (run.on.live || run.on.canc) ? run.on : null;
+  const arr = run?.off && (run.off.live || run.off.canc) ? run.off : null;
+  return (
+    <li>
+      <Link href={r.href} prefetch={false}>
+        <span className="yt-main">
+          <b>{nb(r.title)}</b>
+          <small>{nb(r.sub)}</small>
+        </span>
+        <Usual avg={usual} lang={lang} />
+        {dep || arr ? (
+          <span className="yt-live">
+            {dep ? <St text={depText(t, dep.pt, dep.late, dep.canc)} minutes={dep.late} canc={dep.canc} /> : null}
+            {dep?.canc ? <span className="yt-hint">{t("yt.cancHint")}</span> : null}
+            {dep && dep.platChanged && dep.plat && !dep.canc ? <span className="yt-st yt-plat">{t("live.platChanged", { p: dep.plat })}</span> : null}
+            {arr && !dep?.canc ? <St text={arrText(t, shortStation(trip.off), arr.pt, arr.late, arr.canc)} minutes={arr.late} canc={arr.canc} small /> : null}
+            {arr?.canc && !dep?.canc ? <span className="yt-hint">{t("yt.cancHint")}</span> : null}
+          </span>
+        ) : down ? (
+          <span className="yt-live">
+            <span className="yt-down">{t("yt.liveDown")}</span>
+          </span>
+        ) : null}
+      </Link>
+    </li>
+  );
+}
+
 /** A train: today's run at both ends when it is on, its next departure when it runs later; its usual delay on the right. */
 function TrainRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
+  const qIdx = r.href.indexOf("?");
+  const trip = qIdx >= 0 ? tripFromUrl(r.href.slice(qIdx)) : null;
+  if (trip) return <TripTrainRow r={r} trip={trip} lang={lang} live={live} />;
+  return <WholeTrainRow r={r} lang={lang} live={live} />;
+}
+
+function WholeTrainRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
   const t = makeT(lang);
   const usual = useUsual(r);
   const { live: a, next, error } = useLiveAnswer(live && r.live ? r.live : null);
@@ -151,12 +211,13 @@ function RouteRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
       on = false;
     };
   }, [from, to, live]);
+  const hasTime = /[?&]t=/.test(r.href);
   return (
     <li>
       <Link href={r.href} prefetch={false}>
         <span className="yt-main">
           <b>{nb(r.title)}</b>
-          <small>{first ? t("yt.routeNext", { time: clockOf(first.pd), train: `${first.cat}\u00a0${first.n}` }) : r.sub}</small>
+          <small>{!hasTime && first ? t("yt.routeNext", { time: clockOf(first.pd), train: `${first.cat}\u00a0${first.n}` }) : r.sub}</small>
         </span>
         <Usual avg={usual} lang={lang} />
         {first ? (

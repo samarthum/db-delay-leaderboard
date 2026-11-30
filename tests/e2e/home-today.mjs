@@ -146,16 +146,40 @@ try {
   { const p = await open('/?q=ICE%201541%20today', { live: 'late' }); await p.waitForURL(/train\/ice-1541/, { timeout: 8000 }).catch(() => {}); ok(!/not where they are today/.test(await text(p, 'main')), 'today query: no "not live" note'); await close(p); }
   { const p = await open('/de/', { w: 320, h: 640 }); ok(p.ov <= 0.5 && p.errs.length === 0, 'home DE 320 clean'); await close(p); }
 
+  // Saved trip leg (?on=&off=) on Home uses /api/live/?train=&on=&off= for that leg, never whole-train Frankfurt departure!
+  { const legStore = { en: [{ kind: 'train', href: '/train/ice-222/?on=D%C3%BCsseldorf+Hbf&off=Amsterdam+Centraal', title: 'ICE 222', sub: 'Düsseldorf Hbf → Amsterdam Centraal', avg: 17.4, live: 'ICE 222' }], de: [] };
+    const p = await open('/', { live: 'late', store: legStore });
+    const row = await text(p, '.yt li');
+    ok(/Düsseldorf\sHbf/.test(row) && /Amsterdam\sCentraal/.test(row), 'home saved leg: shows saved leg stops ' + row.replace(/\s+/g, ' '));
+    ok(/4 min late/.test(row) && /Arrival at Amsterdam Centraal: 12 min late/.test(row), 'home saved leg: live times come from trip endpoint, not whole train ' + row.replace(/\s+/g, ' '));
+    await close(p); }
   // Card visit is remembered and shows on home under "Looked up lately".
   { const p = await open(card, { live: 'late' }); await p.goto(BASE + '/', { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
     ok(/Looked up lately/.test(await text(p, 'main')) && /ICE\s224/.test(await text(p, '.yt')), 'home: looked-up train listed'); await close(p); }
 
-  // Route + time: the nearest train is marked, above the route figure.
+  // Route + time: the nearest train is marked, above the route figure; inline picker updates ?t=, clicking a train carries ?on=&off=, and starring keeps ?t=.
   { const p = await open('/route/koeln-hbf-berlin-hbf/?t=08:14');
     const hit = await text(p, '.near .near-hit'); ok(/08:14/.test(hit), 'route ?t: nearest train marked ' + hit.replace(/\s+/g, ' '));
     const nearY = (await p.locator('.near').boundingBox()).y; const figY = (await p.locator('.fig').first().boundingBox()).y;
     ok(nearY < figY, 'route ?t: closest trains above the figure');
-    ok(/min/.test(hit) && !/^\d+%$/.test(hit), 'route ?t: average minutes shown'); await close(p); }
+    ok(/min/.test(hit) && !/^\d+%$/.test(hit), 'route ?t: average minutes shown');
+    // Starring a route with ?t= keeps the time slot in the bookmark.
+    await p.locator('main .savebtn').click();
+    const savedRt = await p.evaluate(() => JSON.parse(localStorage.getItem('gp-saved-v1') || '{}'));
+    ok(savedRt.en?.[0]?.href === '/route/koeln-hbf-berlin-hbf/?t=08:14', 'route ?t: SaveButton preserves ?t= ' + JSON.stringify(savedRt.en?.[0]));
+    // Clicking the marked train carries ?on=&off= directly to its train page.
+    const hitHref = await p.locator('.near .near-hit a').first().getAttribute('href');
+    ok(/\?on=/.test(hitHref || '') && /off=/.test(hitHref || ''), 'route ?t: train link carries ?on=&off=: ' + hitHref);
+    // Clearing ?t= hides .near, then using the inline time picker brings it right back.
+    await p.locator('.near .tr-act').click();
+    await p.waitForTimeout(300);
+    ok(await p.locator('.near').count() === 0 && !/\?t=/.test(p.url()), 'route: Show all clears ?t=');
+    await p.locator('#rt-time-in').fill('14:30');
+    await p.locator('#rt-time-in').press('Enter');
+    await p.waitForTimeout(450);
+    ok(/\?t=14:30/.test(p.url()) && await p.locator('.near .near-hit').count() === 1, 'route: inline time picker sets ?t= and shows NearTime');
+    ok(p.ov <= 0.5 && p.errs.length === 0, 'route ?t: no overflow, clean console');
+    await close(p); }
 } finally {
   await b.close();
 }

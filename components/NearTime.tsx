@@ -6,7 +6,7 @@ import { delayColor, LATE, liveColor } from "@/lib/colors";
 import { fmt1, fmtShare } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { clock, clockGap } from "@/lib/routeSearch";
-import { parseTimeParam } from "@/lib/routePage";
+import { parseTimeParam, timeParam } from "@/lib/routePage";
 import { makeT } from "@/lib/t";
 import { useSharedBoard } from "./LiveBoard";
 import { clockAfter, clockOf, useLiveAnswer } from "./LiveNow";
@@ -15,6 +15,8 @@ export interface NearRow {
   name: string;
   /** The train's page, or null: then the row opens its search result card. */
   href: string | null;
+  /** Validated ?on=&off= suffix for this train on this route, or empty when stops.json lacks the pair. */
+  tripSuffix?: string;
   dep: number;
   arr: number;
   /** Share 15+ min late at this route's destination; null = too few trips. */
@@ -40,9 +42,33 @@ function leavesIn(dep: number): number {
 export function NearTime({ rows, from, to, lang }: { rows: NearRow[]; from: string; to: string; lang: Lang }) {
   const t = makeT(lang);
   const [time, setTime] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
   useEffect(() => {
-    setTime(parseTimeParam(new URLSearchParams(window.location.search).get("t")));
+    const read = () => {
+      const m = parseTimeParam(new URLSearchParams(window.location.search).get("t"));
+      setTime(m);
+      setDraft(m !== null ? clock(m) : "");
+    };
+    read();
+    window.addEventListener("popstate", read);
+    window.addEventListener("gp:url", read);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener("gp:url", read);
+    };
   }, []);
+  function setRouteTime(val: string) {
+    setDraft(val);
+    // Ignore empty/incomplete intermediate edits (e.g. Backspace in the hour field): Show all clears ?t=.
+    const m = parseTimeParam(val);
+    if (m === null) return;
+    window.history.replaceState(null, "", `${window.location.pathname}?t=${timeParam(m)}`);
+    window.dispatchEvent(new Event("gp:url"));
+  }
+  function clearRouteTime() {
+    window.history.replaceState(null, "", window.location.pathname);
+    window.dispatchEvent(new Event("gp:url"));
+  }
   const board = useSharedBoard();
   // The marked train, worked out before the early return so the live hook below always runs.
   const first = time === null ? null : [...rows].sort((a, b) => clockGap(a.dep, time) - clockGap(b.dep, time) || a.dep - b.dep)[0] ?? null;
@@ -65,7 +91,24 @@ export function NearTime({ rows, from, to, lang }: { rows: NearRow[]; from: stri
       : null;
   return (
     <section className="sec near" aria-labelledby="near">
-      <h2 id="near">{t("route.near.title", { time: clock(time) })}</h2>
+      <div className="near-head">
+        <h2 id="near">{t("route.near.title", { time: clock(time) })}</h2>
+        <div className="near-ctrls">
+          <input
+            type="time"
+            className="rt-input num"
+            aria-label={t("route.timePick")}
+            value={draft}
+            onChange={(e) => setRouteTime(e.target.value)}
+            onBlur={() => {
+              if (!parseTimeParam(draft) && time !== null) setDraft(clock(time));
+            }}
+          />
+          <button type="button" className="tr-act" onClick={clearRouteTime}>
+            {t("route.timeClear")}
+          </button>
+        </div>
+      </div>
       <p className="sec-sub">{t("route.near.sub2", { from })}</p>
       <table className="bt tt">
         <colgroup>
@@ -76,7 +119,7 @@ export function NearTime({ rows, from, to, lang }: { rows: NearRow[]; from: stri
         </colgroup>
         <tbody>
           {near.map((r) => {
-            const href = r.href ?? `${route(lang, "home")}?q=${encodeURIComponent(r.name)}`;
+            const href = r.href ? r.href + (r.tripSuffix ?? "") : `${route(lang, "home")}?q=${encodeURIComponent(r.name)}`;
             const mine = r === hit;
             return (
               <Fragment key={r.name + r.dep}>

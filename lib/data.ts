@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Category, CompensationFile, Monthly, RouteEntry, RoutesFile, Stats, StationsFile, UnitDetail } from "./types";
+import { shortStation } from "./routeSlug";
 import { decode, trainPageSlug, unitName, type RawUnit, type SearchUnit } from "./searchCore";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -222,4 +223,102 @@ export function hasLiveRoute(from: string, to: string): boolean {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const s = require("../data/live-stations.json") as Record<string, unknown>;
   return Object.prototype.hasOwnProperty.call(s, from) && Object.prototype.hasOwnProperty.call(s, to);
+}
+
+interface StopsRaw {
+  stations: string[];
+  foreign: string[];
+  trains: unknown[];
+}
+
+let stopsRawCache: StopsRaw | undefined;
+let foreignStopsCache: unknown | undefined;
+let fullStationMapCache: Map<string, string> | undefined;
+
+function getStopsRaw(): StopsRaw {
+  return (stopsRawCache ??= readJson<StopsRaw>("stops.json"));
+}
+
+function getForeignStopsRaw(): unknown {
+  if (foreignStopsCache !== undefined) return foreignStopsCache;
+  try {
+    foreignStopsCache = readJson<unknown>("foreign-stops.json");
+  } catch {
+    foreignStopsCache = { stations: {}, trains: {} };
+  }
+  return foreignStopsCache;
+}
+
+/** Resolve a route short station name (e.g. "Frankfurt Hbf") to its canonical stops.json name ("Frankfurt (Main) Hbf"). */
+export function getFullStationName(name: string): string {
+  if (!fullStationMapCache) {
+    fullStationMapCache = new Map();
+    const stations = getStopsRaw().stations;
+    for (const s of stations) fullStationMapCache.set(s, s);
+    for (const s of stations) {
+      const sh = shortStation(s);
+      if (!fullStationMapCache.has(sh)) fullStationMapCache.set(sh, s);
+    }
+  }
+  return fullStationMapCache.get(name) ?? name;
+}
+
+export interface TrainSchedule {
+  /** Planned departure minutes after midnight (0..1439). */
+  dep: number;
+  /** Planned arrival minutes after midnight (0..1439). */
+  arr: number;
+  /** Planned journey duration in minutes. */
+  durMin: number;
+}
+
+/** Usual departure/arrival times and duration for a train matching its displayed origin and destination, or null. */
+export function getTrainSchedule(name: string, origin: string, dest: string): TrainSchedule | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { tripStops, stationKey } = require("./tripStops.cjs") as {
+    tripStops: (s: StopsRaw, f: unknown, train: string) => { name: string; dep: number | null; arr: number | null; off: number }[] | null;
+    stationKey: (s: string) => string;
+  };
+  const stops = tripStops(getStopsRaw(), getForeignStopsRaw(), name);
+  if (!stops || stops.length < 2) return null;
+  const okKey = stationKey(origin);
+  const dkKey = stationKey(dest);
+  const a = stops.find((s) => stationKey(s.name) === okKey && s.dep !== null);
+  if (!a || a.dep === null) return null;
+  const b = stops.find((s) => stationKey(s.name) === dkKey && s.arr !== null && s.off > a.off);
+  if (!b || b.arr === null) return null;
+  const dwell = a.arr !== null && (a.dep - a.arr + 1440) % 1440 < 60 ? (a.dep - a.arr + 1440) % 1440 : 0;
+  const offDur = b.off - (a.off + dwell);
+  const clockDur = (((b.arr - a.dep) % 1440) + 1440) % 1440;
+  // Per-stop mode times and median offsets can come from different variants: hide the schedule line when they disagree.
+  if (clockDur <= 0 || clockDur >= 1440 || Math.abs(offDur - clockDur) > 2) return null;
+  return { dep: a.dep, arr: b.arr, durMin: clockDur };
+}
+
+let trainStopIndexCache: Map<string, Set<string>> | undefined;
+
+/** True when `data/stops.json` has a record for `train` calling at `on` (with dep) before `off` (with arr). */
+export function hasTrainStopsPair(train: string, on: string, off: string): boolean {
+  if (!trainStopIndexCache) {
+    trainStopIndexCache = new Map();
+    const raw = getStopsRaw() as { stations: string[]; trains: [string, string, [number, number | null, number | null, number, number, number | null, number | null, number | null, number][]][] };
+    for (const tr of raw.trains) {
+      const key = `${tr[0]} ${tr[1]}`;
+      let set = trainStopIndexCache.get(key);
+      if (!set) {
+        set = new Set();
+        trainStopIndexCache.set(key, set);
+      }
+      const st = tr[2];
+      for (let i = 0; i < st.length; i++) {
+        if (st[i][1] === null) continue;
+        const aName = raw.stations[st[i][0]];
+        for (let j = i + 1; j < st.length; j++) {
+          if (st[j][2] === null || st[j][8] <= st[i][8]) continue;
+          set.add(`${aName}\0${raw.stations[st[j][0]]}`);
+        }
+      }
+    }
+  }
+  return trainStopIndexCache.get(train)?.has(`${on}\0${off}`) ?? false;
 }

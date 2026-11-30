@@ -36,6 +36,12 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    independently verified in `verify_abroad_history.py`), real final-stop delay headlines for NL/BE/CH trains on
    train pages (removing the contradictory border-only disclaimer), and in-page foreign stop picking in `OwnStops`
    (Nov 2026).
+18. Train & time UI redesign (Nov 2026): printed-timetable leg view for `Your trip` (`TripEnds.tsx`) with scannable
+   per-stop averages, duration, expected arrival clock time, exact `live from` time (`api/live.js` `tripNow()` `next`),
+   inline `Change stops` / `Full train` actions, and `Whole train` scope divider; usual departure–arrival schedule on
+   train pages (`getTrainSchedule`); live-vs-usual comparison in `LiveNow`; inline departure-time picker (`?t=`) on
+   route pages; carrying `?on=&off=` from route pages to train pages and preserving `?on=&off=` / `?t=` in bookmarks
+   (`SaveButton`) and recents (`RememberPage`).
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
@@ -61,7 +67,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
   every train calling there needs per-station times in the typeahead data (they exist in `stops.json`).
 
 ## Ideas left from the home redesign critique (owner to pick)
-- A starred route remembers the time it was starred with (`?t=`), so home shows "your 08:14" instead of the next train.
+- ~~A starred route remembers the time it was starred with (`?t=`), so home shows "your 08:14" instead of the next train.~~ (done, item 18)
 - Same-slot rows on route pages ("06:53 ICE 2479 / 1925 / 2285, few trips") merged into one row.
 - "Save to home" in words on train and route pages too (the card has it).
 - One rounding for a train's average (big figure whole minutes, lists one decimal today).
@@ -78,7 +84,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 ## Smaller ideas and open decisions
 - Delete or redirect `/more/` (unlinked).
 - Voice search: decide whether to fix or remove (switched off, owner found it buggy).
-- Live: compare today's delay with the usual ("+12 now; usually +7 at this point").
+- ~~Live: compare today's delay with the usual ("+12 now; usually +7 at this point").~~ (done in `LiveNow`, item 18)
 - Fill the remaining trains from abroad faster (run `scripts/foreign_origins.mjs` on a weekday and a weekend day).
 - ~~Refresh history data monthly~~: done (`.github/workflows/monthly.yml`, Nov 2026). Open: also refresh
   `live_trains.py` (live lookups read the last two months; matters at the December timetable change).

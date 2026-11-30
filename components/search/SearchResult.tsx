@@ -12,7 +12,7 @@ import { Arrow } from "../Arrow";
 import { foreignOrigin, shownOrigin } from "@/lib/origins";
 import { Figure } from "../Figure";
 import { LiveNow } from "../LiveNow";
-import { TripOrLive } from "../TripEnds";
+import { TripOrLive, WholeTrainDivider } from "../TripEnds";
 import { SaveButton } from "../SaveButton";
 import { OwnStops } from "../OwnStops";
 import { LastWeek } from "../LastWeek";
@@ -186,10 +186,11 @@ export function SearchResult({
         <TripOrLive
           train={name}
           lang={lang}
-          fallback={<LiveNow train={name} lang={lang} quiet dest={abroadEnd ? shortStation(unit.dest) : undefined} origin={foreignOrigin(name) ? undefined : shortStation(unit.origin)} />}
+          fallback={<LiveNow train={name} lang={lang} quiet dest={abroadEnd ? shortStation(unit.dest) : undefined} origin={foreignOrigin(name) ? undefined : shortStation(unit.origin)} usualAvg={unit.avg} />}
         />
       ) : null}
       {unit.kind === 0 ? <OwnStops train={name} lang={lang} /> : null}
+      {unit.kind === 0 ? <WholeTrainDivider train={name} from={shortStation(shownOrigin(name, unit.origin))} to={shortStation(unit.dest)} lang={lang} /> : null}
       {unit.kind === 0 ? <LastWeek train={name} lang={lang} /> : null}
 
       <h4 className={styles.past}>{t("res.past", { span })}</h4>

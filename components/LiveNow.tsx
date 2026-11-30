@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LATE, liveColor } from "@/lib/colors";
+import { fmt1 } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
 
@@ -137,6 +138,7 @@ export function LiveNow({
   quiet = false,
   dest,
   origin,
+  usualAvg,
 }: {
   train: string;
   lang: Lang;
@@ -145,6 +147,8 @@ export function LiveNow({
   dest?: string;
   /** The first station the page names; when live times start elsewhere, the box says so. */
   origin?: string;
+  /** Historical average delay in minutes for factual comparison when a positive live delay is reported. */
+  usualAvg?: number;
 }) {
   const t = makeT(lang);
   const { live: a, next, error } = useLiveAnswer(train);
@@ -180,6 +184,16 @@ export function LiveNow({
   // Flixtrain and WESTbahn are separate operators; DB's compensation claim page does not apply to them.
   const showDbClaim = !/^(FLX|WB)\s/i.test(train);
   const beyond = run.arrCanc ? t("live.arrCancNote", { to }) : dest && dest !== to ? t("live.beyond", { dest, to }) : null;
+  // Only compare when live arrival delay at the last German stop is actually known (never compare departure against an arrival average).
+  const liveDelay = !run.canc && !run.borderUnknown && run.pa && !run.arrCanc && run.lateArr !== null && run.lateArr !== undefined ? run.lateArr : null;
+  const vsText =
+    usualAvg !== undefined && usualAvg > 0 && liveDelay !== null && liveDelay > 0
+      ? (() => {
+          const d = liveDelay - Math.round(usualAvg);
+          const avg = fmt1(usualAvg, lang);
+          return d >= 4 ? t("live.vsWorse", { avg }) : d <= -4 ? t("live.vsBetter", { avg }) : t("live.vsUsual", { avg });
+        })()
+      : null;
   return (
     <section className="livenow" aria-label={t("live.now.title")} data-state={run.state}>
       <p className="ln-head">
@@ -236,6 +250,7 @@ export function LiveNow({
           </Link>
         </p>
       ) : null}
+      {vsText ? <p className="ln-vs">{vsText}</p> : null}
       <p className="ln-src">
         {t("live.now.src", { time: run.asOf ? clockOf(run.asOf) : "" })}
         {ab ? ` ${t("live.abroad.src")}` : ""}
