@@ -3,9 +3,9 @@
 
 ## Trains from abroad (live on main c13aafb, Nov 2026)
 - Repo is PUBLIC, MIT (owner chose this so Transitous can be used). Before any history change run `tests/tools/secretscan.py`: it checks known key values and patterns over every blob.
-- Real origins: `scripts/border_stations.py` writes the EVA of each first recorded stop. `scripts/foreign_origins.mjs` asks the DB Timetables plan at the border and takes the first `ppth` entry (48 calls/min). It only finds trains running today/tomorrow, so the file merges and never shrinks. Output: data/foreign-origins.json (134). copy-search.mjs puts the real origin into ta.json and a 5th field into stops.json, so 'Amsterdam Frankfurt' route search works (a test URL needs `&r=1`).
+- Real origins: `scripts/border_stations.py` writes the EVA of each first recorded stop. `scripts/foreign_origins.mjs` asks the DB Timetables plan at the border and takes the first `ppth` entry (48 calls/min). It only finds trains running today/tomorrow, so the file merges and never shrinks. Output: data/foreign-origins.json (154). copy-search.mjs puts the real origin into ta.json and a 5th field into stops.json, so 'Amsterdam Frankfurt' route search works (a test URL needs `&r=1`).
 - The bahn.de web API answers OPS_BLOCKED from the VPS and v6.db.transport.rest was 503: do not use them. Transitous works (api.transitous.org, MOTIS v6: `/v1/geocode?type=STOP`, `/v6/stoptimes`, `/v6/trip`). Its policy: open source, non-commercial, a User-Agent with contact, and an attribution link to transitous.org/sources (in Credits and README).
-- `scripts/abroad_trips.mjs` writes data/abroad-trips.json: {train: [transitousStopId, minutes from the origin departure to the live-trains.json departure at the first German stop]} (109). Feeds abroad may leave out the border stop, so the gap is measured against our own German time. In api/live.js, `abroadNow()` (20 calls/min cap, 45 s cache) adds `run.abroad` {from, pd, late, live, canc}. LiveNow shows it ABOVE the German line, in trip order. Tests: `abroad.mjs` (search and cards), `abroad-live.mjs` (set TRAINS= to trains running now).
+- `scripts/abroad_trips.mjs` writes data/abroad-trips.json: {train: [transitousStopId, minutes from the origin departure to the live-trains.json departure at the first German stop]} (130). Feeds abroad may leave out the border stop, so the gap is measured against our own German time. In api/live.js, `abroadNow()` (20 calls/min cap, 45 s cache) adds `run.abroad` {from, pd, late, live, canc}. LiveNow shows it ABOVE the German line, in trip order. Tests: `abroad.mjs` (search and cards), `abroad-live.mjs` (set TRAINS= to trains running now).
 - 20 border stations were added to live-stations.json after checking that each id lists long-distance trains. 15 ids did not (e.g. Passau, Flensburg).
 
 ## Stops abroad, live and history at both ends (Nov 2026, PR #8)
@@ -35,21 +35,20 @@ Owner's test: "amsterdam to dusseldorf", "düsseldorf amsterdam", "Köln Bruxell
   before the departure at `on` to 90 min after the planned arrival at `off`, today's, yesterday's or tomorrow's run.
   Unknown train/stop: quiet 200 `{ok:false}`. UI: `components/TripEnds.tsx` ("Your trip": both ends, live + history;
   replaces the live box when the address names the stops; `TripOrLive`).
-- **History abroad** (`scripts/abroad_history.py` -> `data/abroad-history.json`, same months and rules as `stops.py`:
+- **History abroad** (`scripts/abroad_history.py` -> `data/abroad-history.json`, 213 trains, same months and rules as `stops.py`:
   measured = not cancelled, planned arrival, delay in the clamp; 15+ share; average; departure figures only where the
   train starts; 20 measured runs or "few trips"): NL Rijden de Treinen services files (CC BY 4.0; only runs that also
   call in Germany, because NS numbers domestic Intercitys like DB's IC 2xxx), BE Infrabel monthly raw files (CC0; a stop
   is a planned wait or an end, passing points like Leuven/Hergenrath are not stops; seconds -> whole minutes toward zero;
-  no cancellations in that data, so no cancelled share). Independent recount `tests/data/verify_abroad_history.py` (csv
-  + dicts, every cell, 0 differences or no commit), synthetic test `tests/data/test_abroad_history.py`. Runs in the
-  monthly job (`monthly.yml`) with the window; the gate allows a source to lag by up to 2 months (the months used are
-  in the file).
-- **No source (UI says "No history abroad yet for <country>")**: CH: opentransportdata.swiss Ist-Daten archive exists
-  (`archive.opentransportdata.swiss/istdaten/YYYY/ist-daten-YYYY-MM.zip`, ~1.3 GB a month of daily CSVs, terms: cite
-  opentransportdata.swiss; Sep 2026 not yet published on 2 Nov) but was not built: ~14 GB per window, next step on the
-  ROADMAP. AT: data.oebb.at mentions train-run CSVs with delays updated weekly, but the page gives no download links to
-  scripts and mobilitaetsdaten.gv.at timed out from Actions; CZ, PL, DK, FR: no per-train, per-stop delay data found
-  (SNCF publishes monthly aggregates only).
+  no cancellations in that data, so no cancelled share), and CH opentransportdata.swiss Ist-Daten v2 (monthly zips streamed
+  and extracted to ~3.5 MB/month long-distance slices cached in `monthly.yml`; REAL timestamps only; `canUseDestHeadline`
+  in `lib/abroad.ts` guards against survivorship bias on trains frequently cut short at Basel). Independent recount
+  `tests/data/verify_abroad_history.py` (csv + dicts, every cell, 0 differences or no commit), synthetic test
+  `tests/data/test_abroad_history.py`. Runs in the monthly job (`monthly.yml`) with the window; the gate allows a source
+  to lag by up to 2 months (the months used are in the file).
+- **No source yet (UI says "No data yet for <country>")**: AT: data.oebb.at mentions train-run CSVs with delays updated
+  weekly, but the page gives no download links to scripts and mobilitaetsdaten.gv.at timed out from Actions; CZ, PL, DK,
+  FR: no per-train, per-stop delay data found (SNCF publishes monthly aggregates only).
 - Probes of every source: `tests/data/probe_abroad.py` (`probe` job of `abroad.yml`, manual runs only; parts gtfs, transitous, rdt, be, ch, at, other, round2-4).
 
 ## gtfs.de realtime (free GTFS-RT)

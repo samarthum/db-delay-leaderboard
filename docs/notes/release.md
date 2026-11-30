@@ -3,16 +3,15 @@
 
 Publishing = fast-forwarding `main` (Vercel deploys on push). Ask the user first; a rollback is a force-push of the previous commit and also needs his word.
 
-1. Branch is committed (`git status --short` empty), typecheck, `check-dict`, full build, and the Playwright e2e (38 tests) pass; `scripts/search_flow.mjs` passes (14 flows); checked at 390 px for overflow and console errors. A build plus both test suites can exceed the 600 s foreground cap: run it as one background command with notify.
-2. `git fetch origin && git merge-base --is-ancestor origin/main <branch>` must print OK; then `git push origin <branch>:main` (never force). Also push the branch.
-3. Poll a marker that only the new build has until it matches (about 2-10 minutes), not the home page: a new URL returning 200, or for a changed file its exact byte size. The GitHub commit status is shared with the branch preview of the same SHA, so it can say `success` before `main` serves the new build, and Vercel can say "Deployment has completed" while the edge still serves the old file for a few minutes.
-4. Scale the production check to the change. Copy/page-only release: the marker poll plus one request each for the new page, its DE twin and one page that links to it (status 200 and a string only the new build has); local suites already proved the code. Release that touches data files, share cards, routing or search: run `scripts/prod_check.py` (every route page, share image, ranking, search data and sitemap; verifies og:image, canonical, hreflang) and one browser pass on production URLs (search -> page agreement, picture button). When explaining why anything is checked on production at all, say so plainly: only the deploy itself can differ from the local build.
-5. Report what was verified on production and what was not (real phone share sheet, Google result look, social card rendering, desktop layout).
+1. Branch is committed (`git status --short` empty), `npm run check` (`tsc --noEmit`, `check-dict.mjs`, `check-brand.mjs`), full build (`npm run build`), `python3 -I tests/tools/seo-check.py out --all` (5,322 pages), `python3 tests/tools/secretscan.py`, and the Playwright E2E suites (`tests/e2e/pages.mjs`, plus `home-today.mjs`, `cross-border.mjs`, `last7.mjs` when relevant) pass at 390 px, 320 px, and 1280 px with zero horizontal overflow and zero console errors. A full cold build plus suites can exceed foreground caps: run in the background.
+2. `git fetch origin && git merge-base --is-ancestor origin/main <branch>` must succeed; then `git push origin <branch>:main` (never force). Also push the branch if working off `main`.
+3. Verify the Vercel production deployment reaches `READY` for the pushed SHA (typically 2–4 min warm, up to ~10 min if all share cards redraw) and spot-check live URLs (including `/version.txt` or a changed route).
+4. Scale the production check to the change. Local suites already proved code and data; production only verifies the deploy itself. Keep production checks light — repeated full sweeps can get the VPS IP challenged by Vercel (403).
+5. Report what was verified on production and what was not (real phone share sheet, Google result look, social card rendering).
 
-## When the gp/ test suites are gone (scratch pruned or cleaned)
-- Minimum green bar that was accepted for a small release: `npx tsc --noEmit`, `node scripts/check-dict.mjs`, `npm run build` (background, ~4 min warm cache; read `BUILD_EXIT=` from its log), then a 390 px overflow crawl of every URL in `out/sitemap.xml` (EN + DE, 1,574 pages): small Node script with a static server over `out/` (trailing-slash dirs -> index.html), fresh browser context every 25 pages, overflow = `scrollWidth - visualViewport.width`. About 10 min; run it in the background and poll its output file. State in the report that the full suites were not run and why.
-- Foreground tool calls cannot use `nohup`/`setsid`; use the terminal's own background mode. 
-- Dirty tree before publishing: read `git diff`; if it finishes the work of the last commit, commit it; if half-done, stash and say so.
+## Minimum green bar for a small release
+- `npm run check`, `npm run build`, `python3 -I tests/tools/seo-check.py out --all`, and `tests/e2e/pages.mjs` (plus `tests/tools/crawl-overflow.mjs` when changing shared layout/typography).
+- Dirty tree before publishing: read `git diff`; clean temporary build outputs (`out`, `.next`, `public/search`, `public/last7`, `public/og/months`, `test-results`) so only intended changes are committed.
 
 ## Old tabs after a deploy (version skew)
 - The site redeploys at least daily (the last-7-days job pushes `data/last7.json` every morning), so a tab left open

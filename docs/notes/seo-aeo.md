@@ -15,7 +15,7 @@ dictionary as the pages, so the structured data and the text files cannot disagr
 | `/more/` | `lib/seo.ts` (`noindex`) | Unlinked, out of the sitemap, now `noindex, follow`. |
 
 Already good before this change (kept): canonical + hreflang pairs with x-default on every page, sitemap with language
-alternates (1,578 URLs), Open Graph and Twitter large-image cards, full server-rendered text (no JS needed to read a
+alternates (5,322 URLs after adding all long-distance trains, station hubs, and monthly report cards), Open Graph and Twitter large-image cards, full server-rendered text (no JS needed to read a
 number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
 
 ## Checks
@@ -24,11 +24,11 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
 - After deploy: fetch `https://zugmonitor.de/llms.txt`, a route page's JSON-LD, and run the Rich Results Test and
   validator.schema.org on one route page and the Method page.
 
-## Not done / owner's steps
-- Google Search Console and Bing Webmaster Tools: add the domain (DNS TXT at Porkbun), submit `/sitemap.xml`. These are
-  account steps, so they stay the owner's.
+## Status & intentional omissions
+- Google Search Console (`sc-domain:zugmonitor.de`) and Bing Webmaster Tools (`https://zugmonitor.de/`): verified and
+  `/sitemap.xml` submitted (re-submitted 30 Nov 2026 after expanding to 5,322 URLs).
 - `german-punctuality.vercel.app` (the project's own address, which Vercel never lets you delete) redirects to
   zugmonitor.de with a host-based 308 in `vercel.json`, so only one address is indexed. Search Console's "Change of
   address" tool is for moving a verified site and is not needed: the old host was never a Search Console property.
 - No `SearchAction` (sitelinks search box): the search box is client-side with no `?q=` result page worth indexing.
-- No per-route `Dataset` or `Place` markup: 1,500 near-identical datasets add noise, not signal.
+- No per-route `Dataset` or `Place` markup: thousands of near-identical datasets add noise, not signal.

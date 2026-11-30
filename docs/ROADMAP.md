@@ -11,10 +11,10 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 5. Mobile redesign v2 (phone-first, search sheet, sticky titles), average delay as the headline number everywhere.
 6. Trains from abroad: real origin, route search from abroad, border stations live, departure abroad via Transitous.
 7. Weekly refresh job for the abroad data. Repo made public under MIT.
-8. Home redesign around "my train today" (1 Nov 2026; branch, owner's yes pending): log in `docs/notes/home-redesign-log.md`.
-9. New brand mark: flustered little train in the header, favicon and home-screen icon (live on main since 1 Nov 2026). Share cards and Android home-screen icons (web manifest) carry it too.
+8. Home redesign around "my train today" (1 Nov 2026, live on `main`): log in `docs/notes/home-redesign-log.md`.
+9. Brand mark: front-view train mark (rebranded 4 Nov 2026 to calm windscreen + headlights) in the header, favicon, share cards, and web manifest icons.
 10. Last 7 days per train on every train page and card, from piebro's raw files, refreshed daily by GitHub Actions
-   (Nov 2026, PR; owner's yes pending): `docs/notes/data-pipeline.md` ("Last 7 days"), log `docs/notes/last7-log.md`.
+    (Nov 2026, live on `main`): `docs/notes/data-pipeline.md` ("Last 7 days"), log `docs/notes/last7-log.md`.
 11. Monthly history refresh in GitHub Actions with independent verification and a sanity gate; route-direction fix;
    latest month on the search card; deterministic next-run test (Nov 2026, PR #5): `docs/notes/monthly-log.md`.
 12. A run's last stop by planned time, not stop number, in the history, the 7-day block and every check; recompute
@@ -43,6 +43,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    route pages; carrying `?on=&off=` from route pages to train pages and preserving `?on=&off=` / `?t=` in bookmarks
    (`SaveButton`) and recents (`RememberPage`); stripped redundant explanatory subtext, methodology footers, and chart
    restatements across train, route, home, station, ranking, and monthly pages.
+19. Security & edge protection (30 Nov 2026): upgraded Next.js `16.4.3` → `16.4.6` (clearing 7 advisories); added two
+    Vercel Firewall edge rules on `/api/*` blocking the China Unicom `AS4837` / `Chrome/99` / JA4 scraper and crawlers
+    ignoring `robots.txt` (`403`), plus a 30 req/min/IP rate limit (`429`) on `/api/live/`.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
@@ -54,12 +57,8 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - ~~Last 7 days per train~~: done (item 9), from piebro's raw files (updated every 6 h), not the stopped collector.
   Left open: per-stop 7-day data for riders getting on/off mid-route (~10x the file; the block says "whole run");
   check the first real runs' logs for the fchg reach-back and file sizes (data-pipeline notes).
-- ~~Latest month on the search result card~~: code done (Nov 2026, PR #5): search record field 17 (`s-*.json`),
-  verified by `verify_monthly.py`, card line = the train page's. Shows once the monthly refresh writes the field.
-- ~~Route lists include trains running the other way~~: fixed in `scripts/routes.py` (direction by planned time; the
-  hidden rows also fed route runs/trips/shares/cancelled/train count, see `monthly-log.md`). **Left:** remove
-  `runsThisWay` (`lib/routePage.ts`, `components/pages/RoutePage.tsx`, `scripts/copy-search.mjs`) once refreshed
-  data with 0 backward rows is live.
+- ~~Latest month on the search result card~~: done & live (Nov 2026, PR #5): search record field 17 (`s-*.json`) is populated (`2026-08`..`2026-10`) and verified by `verify_monthly.py`.
+- ~~Route lists include trains running the other way~~: fixed in `scripts/routes.py` and committed `data/routes.json` now has 0 backward rows (23,245/23,245 forward). **Left:** remove the now-redundant `runsThisWay` filter (`lib/routePage.ts`, `components/pages/RoutePage.tsx`).
 - ~~A run's last stop by planned time~~: done (Nov 2026, owner's yes; PR #6): every first/last and previous/next stop is
   picked by planned time, then stop number; a station listed twice at the same planned times counts once. Published by
   a recompute of the same window (`monthly.yml`, input `recompute`): `docs/notes/monthly-log.md`. **Left:**

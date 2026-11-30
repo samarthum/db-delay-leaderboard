@@ -1,20 +1,18 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 3 November 2026. Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated: 30 November 2026. Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
 Zugmonitor (formerly German Punctuality): the place to check your train. A mobile-first site with today's delay as
 Deutsche Bahn reports it and how late each train has run before, in English and German.
-History from open data (11 months), live status from DB's own API, cross-border trains via Transitous.
+History from open data (12 full months, `2025-11` to `2026-10`), live status from DB's own API, cross-border trains via Transitous.
 
 - Live: https://zugmonitor.de (Vercel project `german-punctuality`, deploys every push to `main`). The project's own address `german-punctuality.vercel.app` cannot be removed, so `vercel.json` redirects it (308, every path) to zugmonitor.de; preview deployments are unaffected.
-  Canonical domain from the rebrand on: https://zugmonitor.de (apex; www redirects to it). Canonical URLs, the
-  sitemap and share cards use it as soon as the rebrand is on `main`, so the domain must resolve before that push.
+  Canonical domain: https://zugmonitor.de (apex; www redirects to it). Canonical URLs, the sitemap, `llms.txt`, and share cards all derive from it.
 - Repo: https://github.com/samarthum/db-delay-leaderboard (public, MIT; data keeps its source licences, see README).
-- Stack: Next.js 16 static export (`out/`), React 19, TypeScript; two Vercel Functions in `api/` (`live.js`,
-  `scribe-token.js`); data built offline with Python + DuckDB from monthly Parquet files; share images drawn at build
-  time with satori + resvg + sharp (`scripts/og.mjs`).
+- Stack: Next.js 16.4.6 static export (`out/`), React 19, TypeScript; two Vercel Functions in `api/` (`live.js`,
+  `scribe-token.js`), protected by Vercel Firewall rules on `/api/*`; data built offline with Python + DuckDB from monthly Parquet files; share images drawn at build time with satori + resvg + sharp (`scripts/og.mjs`).
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. He gives the go to publish (see `docs/RULES.md`).
 
@@ -25,7 +23,7 @@ History from open data (11 months), live status from DB's own API, cross-border 
 | Search | Full-screen sheet on phones (starred trains and recent pages first); trains (number), routes ("8:14 Köln to Berlin" offers the train closest to that time first, then the route), stations (with "Where are you going from X?"); lands on the page when one exists; suggestion figures labelled "average delay" | `components/search/*`, `lib/routeSearch.ts`, `lib/searchCore.ts` |
 | Route pages (761) | Average delay, % 15+ and DB's 6-min rule, trains on the route with each train's average (linking straight to `/train/[slug]/?on=...&off=...` on client), inline departure-time picker (`?t=HH:MM`) + `Now` jump, live "next trains" board, share picture; opened with a time (`?t=08:14`) the closest trains come first with the nearest marked and its live state; starring preserves `?t=` | `components/pages/RoutePage.tsx`, `NearTime.tsx`, `TrainList.tsx`, `scripts/routes.py` |
 | Station pages (82) | Average arrival delay across all trains (long-distance and regional, merging multi-row hubs), live long-distance departures board (`GET /api/live/?station=<name>`, for the 74 live-covered stations), direct long-distance routes from and to the station, link to Change trains (`/station/[slug]` & `/de/bahnhof/[slug]`) | `components/pages/StationPage.tsx`, `StationLiveBoard.tsx`, `lib/stations.ts` |
-| Train pages (50) + search result card (every other train) | Live box first: departure at the first and arrival at the last station with live times (delay, platform change, cancellation; "no delay reported" in grey, never "on time"), departure abroad for trains from abroad, where live times stop for trains ending abroad, "next run" outside the window; card says when a train has no live times or the feed is down. Then "How late it has run" (11 months, 12 after the October refresh), "Sundays, like today" (card), "latest month" (train page; card once the monthly refresh has written search field 17). "Getting on or off at another stop?": the train's own stops, pick on/off, lands on that route at the train's time. "The last 7 days" under it on both (every long-distance train, not only the 50): one mark per day at departure (first German stop) and arrival (last German stop), cancelled as ×, no run / incomplete days hollow, one sentence (arrival average, days 15+ late, cancellations), the as-of day; refreshed daily (below). Save star on both ("Save to home" in words on the card) | `UnitPage.tsx`, `search/SearchResult.tsx`, `LiveNow.tsx`, `LastWeek.tsx`, `scripts/last7.py` |
+| Train pages (~1,765) + search result card (unranked regional) | Every regular long-distance train has its own static `/train/[slug]` and `/de/zug/[slug]` page (49 ranked with full monthly/stop charts + dedicated share cards; ~1,716 built from search shards). Live box first (`LiveNow` or `TripEnds` when `?on=&off=` is set): departure at first and arrival at last station with live times (delay, live-vs-usual comparison, platform change, cancellation; "no delay reported" in grey, never "on time"), departure abroad for trains from abroad, "next run" + `live from` outside the window; usual departure–arrival timetable when consistent across variants. Then 12-month delay summary, latest month, weekday breakdown, "Getting on or off at another stop?" stop picker (`OwnStops`, stays in-place on train page), and "The last 7 days" strip (`LastWeek`, refreshed daily). Unranked regional lines and trains stay on the search result card (`SearchResult.tsx`). Save star on both | `UnitPage.tsx`, `SearchTrainPage.tsx`, `search/SearchResult.tsx`, `LiveNow.tsx`, `TripEnds.tsx`, `LastWeek.tsx`, `scripts/last7.py` |
 | Cross-border trains (Nov 2026) | Stops abroad on both sides of the border in route search ("Amsterdam to Düsseldorf", "Köln Bruxelles", "Amsterdam to Basel", "Frankfurt to Zürich"; English/German/local spellings); picking a train opens its page with a printed-timetable "Your trip" leg view (clock times, duration, live via DB + Transitous or exact `live from` time, scannable per-stop averages from DB / Rijden de Treinen / Infrabel / opentransportdata.swiss, expected arrival clock time, `Change stops` / `Full train` actions, and a `Whole train` scope divider below; starring preserves `?on=&off=`). Train pages ending in NL/BE/CH surface real final-stop history instead of a German-border-only disclaimer, show usual departure–arrival times, and compare live delay against the usual average | `scripts/foreign_stops.mjs`, `scripts/abroad_history.py`, `lib/abroad.ts`, `lib/tripStops.cjs`, `components/TripEnds.tsx`, `api/live.js` `tripNow()` |
 | Change trains | Pick arriving train, station, next train: how often that change worked; live: minutes to change by DB's forecast and history for days the arriving train was similarly late | `ChangeTrains.tsx`, `lib/changeTrains.ts`, `lib/liveChange.ts`, `scripts/connections.py` |
 | Rankings / Network / Recap / Monthly report cards / Method | Route and train rankings (avg delay or most often late), network map + month chart, yearly recap, shareable monthly report cards (`/month/[slug]` & `/de/monat/[slug]`, frozen by `scripts/freeze_month.py` in `monthly.yml` under `data/months/`), method + credits | `components/pages/*`, `lib/months.ts`, `scripts/freeze_month.py` |
@@ -34,23 +32,25 @@ History from open data (11 months), live status from DB's own API, cross-border 
 
 Phone navigation: four tabs (Search, Change trains, Rankings, Network); top bar on every page has the Deutsch/English switch and a "Menu" dropdown (Compensation, Recap, Method; `PagesMenu.tsx`), also in the footer link row (not on Change trains). Desktop header lists all.
 
-Brand: the header mark is a flustered little train (ink only); the same train, hand-drawn at 16 px, is the favicon; the line train is also on every share card and the Android home-screen icon (web manifest per language). Sources and how to redraw the icons: `docs/notes/product-and-ui.md` (Brand mark).
+Brand: the header mark is a calm front-view train (windscreen, two headlights on a rail, ink only; rebranded 4 Nov 2026); the same train at 16 px is the favicon, on every share card, and in the Android/install icons (web manifest per language, `short_name: "Zugmonitor"`). Sources and how to redraw the icons: `docs/notes/product-and-ui.md` (Brand mark).
 
-Search and answer engines (Nov 2026, `docs/notes/seo-aeo.md`): schema.org JSON-LD on every page (site-wide Organization + WebSite + Dataset on the home pages; WebPage + BreadcrumbList everywhere; FAQPage on the Method page), `/llms.txt` and `/llms-full.txt` generated from the data, `robots.txt` naming the search and AI crawlers, keyword-first titles ("ICE 1541 delays: live today, 50 min avg" / "ICE 1541 Verspätung: heute live, Ø 50 Min."; live wording only when `hasLiveTrain` / `hasLiveRoute`), `/more/` noindex.
+Search and answer engines (Nov 2026, `docs/notes/seo-aeo.md`): schema.org JSON-LD on every page (site-wide Organization + WebSite + Dataset on the home pages; WebPage + BreadcrumbList everywhere; FAQPage on the Method page), `/llms.txt` and `/llms-full.txt` generated from the data, `robots.txt` naming the search and AI crawlers, keyword-first titles ("ICE 1541 delays: live today, 50 min avg" / "ICE 1541 Verspätung: heute live, Ø 50 Min."; live wording only when `hasLiveTrain` / `hasLiveRoute`), `/more/` noindex. Domain verified and `/sitemap.xml` (5,322 URLs) submitted in both Google Search Console and Bing Webmaster Tools.
 
-Analytics (Nov 2026): Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
+Analytics & edge protection (Nov 2026):
+- Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
+- Vercel Firewall (Hobby plan, 2 active custom rules): `Block scrapers and bots on /api/` (`403` on `/api/*` for the China Unicom `AS4837` / `Chrome/99.0.4844.51` / JA4 `t13d190900_9dc949149365_97f8aa674fd9` scraper and crawlers ignoring `robots.txt`), plus `Rate limit /api/live/ per IP` (`429` above 30 req/min/IP).
 
 Switched OFF but built: voice search (ElevenLabs Scribe; `VOICE_ENABLED=1` turns it on; owner found it buggy).
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped.
 
 ## Data at a glance (as committed)
-- History window: Nov 2025 - Oct 2026 (`data/stats.json`), source piebro/deutsche-bahn-data (CC BY 4.0), German
-  stations only. 761 route pages (108 ranked), 82 station hub pages (74 with live departures), ~1,765 long-distance train pages (49 ranked with full charts + dedicated share cards, ~1,716 built from search shards with live/7-day/weekday/route blocks), 44 regional line pages, monthly report cards, ~5,320 sitemap URLs.
+- History window: Nov 2025 – Oct 2026 (12 full months, `data/stats.json`), source piebro/deutsche-bahn-data (CC BY 4.0), German
+  stations only. 761 route pages, 82 station hub pages (74 with live departures), 1,765 long-distance train pages (49 ranked with full charts + dedicated share cards, 1,716 built from search shards with live/7-day/weekday/route blocks), 44 regional line pages, 1 frozen monthly report card (`2026-10`), 5,322 sitemap URLs (5,336 built static routes).
 - Live lookups: 1,158 train numbers incl. variants per number (`data/live-trains.json`, rebuilt 6 Nov from Sep+Oct data; rerun `scripts/live_trains.py` after each month-add, it is not in the monthly job), 96 stations (`data/live-stations.json`).
-- Trains from abroad: 134 real origins (`data/foreign-origins.json`), 109 matched in Transitous
+- Trains from abroad: 154 real origins (`data/foreign-origins.json`), 130 matched in Transitous
   (`data/abroad-trips.json`); refreshed weekly (below).
-- Stops abroad: `data/foreign-stops.json` (Transitous; weekly, GitHub Actions `abroad.yml`). History at stops abroad:
-  `data/abroad-history.json` (NL Rijden de Treinen CC BY 4.0, BE Infrabel CC0, CH opentransportdata.swiss Ist-Daten v2; same window and rules as the German
+- Stops abroad: `data/foreign-stops.json` (316 trains / 255 stations from Transitous; weekly, GitHub Actions `abroad.yml`). History at stops abroad:
+  `data/abroad-history.json` (213 trains across NL Rijden de Treinen CC BY 4.0, BE Infrabel CC0, CH opentransportdata.swiss Ist-Daten v2; same window and rules as the German
   stops; recomputed by the monthly job, recounted independently).
 
 ## Environment variables (Vercel, Production only; never commit values)
@@ -87,7 +87,7 @@ wholesale (see RULES).
 | `e2e/live-now.mjs` | Live box + save/Your trains. Set `SOON=` and `IDLE=` train slugs for the current Berlin time | live keys |
 | `e2e/cx-live.mjs` | Change trains live, picks changes due in 10-120 min | live keys |
 | `e2e/cross-border.mjs` | The owner's six cross-border searches typed into the box (+ one in German), at 390 and 320 px: a list, then "Your trip" with both stops, live at both ends (MOCKED trip answers) and history at both ends; other live states; "no data abroad" | test server |
-| `unit/route-search.mjs` | Route search across the border on a synthetic index: aliases (Düsseldorf/Dusseldorf, Brüssel, Prag, Vienna, Cologne, Zurich), direction, foreign-to-German, German-to-foreign, abroad-to-abroad, label fallback, no-history flag | none |
+| `unit/route-search.mjs`, `unit/live-trip.mjs`, `unit/live-station.mjs`, `unit/live-train-variants.mjs` | Unit tests for cross-border route search, `tripNow()` (`liveFrom`, `next`, DB/Transitous mixing), station live board, and multi-variant train lookups | none |
 | `data/test_abroad_history.py`, `data/verify_abroad_history.py` | History abroad on synthetic RdT/Infrabel files; independent recount of every cell from the raw files | Python deps / `--cache` |
 | `e2e/abroad-live.mjs` | Departure abroad in the live box (`TRAINS="ICE 74,RJ 88"` running now) | live keys |
 | `tools/crawl-overflow.mjs` | Every sitemap page at 390 px: overflow + console errors | test server |
@@ -145,25 +145,16 @@ e2e at production; `CHROMIUM=` to pick a browser binary.
   lists no long-distance trains (Passau, Flensburg, Mönchengladbach...) have none.
 - ~135 trains from abroad still lack their real origin (not running on the days the lookup ran, or renamed numbers);
   the weekly job fills them in over time.
-- History abroad exists for the Netherlands and Belgium only (`docs/notes/live-and-international.md`); elsewhere stops
-  abroad say "No history abroad yet for <country>". A German stop where the train starts has no history figure (the
+- History abroad exists for the Netherlands, Belgium, and Switzerland (`docs/notes/live-and-international.md`); elsewhere stops
+  abroad say "No data yet for <country>". A German stop where the train starts has no history figure (the
   German data measures arrivals). Trains whose stops abroad Transitous did not list keep the old behaviour (first/last
   German stop).
 - DB's feed sometimes lacks an arrival time; the site then shows no line rather than a guess. Late/cancelled states
   of the live box were tested with a mock, rarely seen with real data.
 - The Free-plan terms of the DB API Marketplace for a public site were never read in full.
 - Transitous may only be used while the site is open source and non-commercial (see RULES).
-- Route lists hide 241 rows that run the other way (data bug, fixed in `scripts/routes.py` in Nov 2026: direction by
-  planned time). The committed `data/routes.json` still has them until the first monthly refresh lands; the
-  `runsThisWay` filter goes after that (ROADMAP).
-- "The last 7 days" was built and verified against a simulated raw-data tree only: Hugging Face is blocked from the
-  build sandbox. The first real numbers come from the workflow (PR dry run, then the daily job). Not yet known from
-  real data: how far DB's change lists reach back (assumed ~6 h) and the raw file sizes. Per-month history per train
-  exists only for the 50 train pages; the card has 11-month, per-weekday and last-7-days figures (ROADMAP).
-- First real dry run (PR #3, 1 Nov 2026, Actions run 41312632863): piebro's fetch runs land about 01:00, 10:00 and
-  15:00-21:00 Berlin, often more than 7 h apart, so 143 of the window's ~178 hours counted as missing (most runs
-  "?"). Its one verifier difference (a day with no first stop written as "the usual first stop") is fixed; whether
-  the 7 h gap rule is too strict for the real cadence is open (`docs/notes/last7-log.md`).
-- Live states on the redesigned home/card were built and tested against mocked feed answers only (no keys in the build
-  environment); check them on a real phone after deploy.
-- `/more/` and `/de/mehr/` still exist but are unlinked (owner to decide: delete or redirect).
+- Committed `data/routes.json` now has 0 backward rows (23,245/23,245 forward); the temporary `runsThisWay` filter in
+  `lib/routePage.ts` / `RoutePage.tsx` can be removed in a cleanup pass (ROADMAP).
+- Per-month history charts exist only for the 49 ranked train pages; the remaining ~1,716 train pages and search cards
+  have 12-month, latest-month, per-weekday, and last-7-days figures.
+- `/more/` and `/de/mehr/` still exist (`noindex, follow`) but are unlinked (owner to decide: delete or redirect).
