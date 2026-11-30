@@ -273,7 +273,6 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
               gap={6}
               label={tr("unit.hist.aria", { list: t.histogram.map((b) => `${b.label} ${fmtShare1(b.share, lang)}`).join(", ") })}
             />
-            <p className="basis">{tr("unit.hist.cap")}</p>
           </section>
         </div>
       </div>
@@ -285,8 +284,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
               <span>{jump ? tr("unit.route.jump", { from: shortStation(jump.from), to: shortStation(jump.to), delta: fmt1(jump.delta, lang) }) : tr("unit.route.default")}</span>
             </summary>
             <div className="body">
-              
-              <p className="sec-sub">{tr("unit.stops.cap", { extra: isLine ? tr("unit.route.extra", { a: shortStation(first.name), b: shortStation(last.name) }) : "" })}</p>
+              {isLine ? <p className="sec-sub">{tr("unit.stops.cap", { extra: tr("unit.route.extra", { a: shortStation(first.name), b: shortStation(last.name) }) })}</p> : null}
               <StopLine
                 points={t.stops.map((s) => ({ name: shortStation(s.name), value: s.avgDelay }))}
                 lang={lang}
@@ -326,8 +324,6 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
               <span>{tr("unit.routesTitle", { name: t.name })}</span>
             </summary>
             <div className="body">
-          
-          <p className="sec-sub">{tr("unit.routesSub")}</p>
           <RouteList rows={runs} lang={lang} />
         </div>
           </details>

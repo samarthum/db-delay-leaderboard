@@ -114,7 +114,6 @@ export function LiveBoard({
         <span className="ln-dot" aria-hidden="true" />
         {t("live.title")}
       </h2>
-      <p className="sec-sub" style={{ fontSize: 15 }}>{t("live.sub.short", { from })}</p>
       {!answer.ok ? (
         <p className="live-note">{t("live.unavailable")}</p>
       ) : answer.trains.length === 0 ? (

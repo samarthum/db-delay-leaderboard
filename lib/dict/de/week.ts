@@ -3,7 +3,7 @@ import type { week } from "../en/week";
 export const weekDe: Record<keyof typeof week, string> = {
   "wk.title": "Die letzten 7 Tage",
   "wk.titleStale": "7 Tage bis {date}",
-  "wk.asOf": "Vom {first} bis {date}, dem letzten Tag mit vollständigen Daten.",
+  "wk.asOf": "{first} – {date}",
   "wk.asOfStale": "Vom {first} bis {date}",
   "wk.stale": "Seit {n} Tagen nicht aktualisiert.",
   "wk.dep": "Abfahrt in {st}",

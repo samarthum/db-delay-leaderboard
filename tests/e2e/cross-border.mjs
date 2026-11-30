@@ -102,8 +102,8 @@ for (const [q, lang, from, to] of SEARCHES) {
   await p.locator('[class*=option]').first().click();
   await p.waitForTimeout(2500);
   const t = await flat(p, '.trip');
-  ok(/Live times from \d\d:\d\d|Next run:/.test(t) && await p.locator('.trip .ln-status').count() === 0, 'not now: planned times + live-from time, no live claim ' + t.slice(0, 300));
-  ok(/\d+(\.\d+)? min/.test(t) && /Arrives around \d\d:\d\d on average/.test(t), 'not now: scannable history + expected arrival shown ' + t.slice(0, 300));
+  ok(/Live from \d\d:\d\d|Next:/.test(t) && await p.locator('.trip .ln-status').count() === 0, 'not now: planned times + live-from time, no live claim ' + t.slice(0, 300));
+  ok(/\d+(\.\d+)? min/.test(t) && /Avg arrival ~\d\d:\d\d/.test(t), 'not now: scannable history + expected arrival shown ' + t.slice(0, 300));
   await p.context().close();
 }
 // A stop abroad without a source says so instead of a guess; one with a source shows its figure.
@@ -137,7 +137,7 @@ for (const [q, lang, from, to] of SEARCHES) {
   const tripTxt = await flat(p, '.trip');
   ok(/Düsseldorf/.test(tripTxt) && /Amsterdam/.test(tripTxt), 'OwnStops foreign pick shows Your trip');
   ok(/Halte ändern/.test(tripTxt) && /Ganzen Zug anzeigen/.test(tripTxt), 'Your trip header has Change stops + Full train actions');
-  ok(/Ankunft im Schnitt gegen \d\d:\d\d/.test(tripTxt), 'Your trip shows expected arrival time');
+  ok(/Ankunft Ø ~\d\d:\d\d/.test(tripTxt), 'Your trip shows expected arrival time');
   ok(/Ganzer Zug · ICE 222/.test(await flat(p, '.tr-scope')), 'Whole train scope divider shown when custom leg active');
   // Starring while ?on=&off= is active saves the leg URL and stops.
   await p.locator('main .savebtn').click();

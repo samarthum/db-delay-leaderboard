@@ -2,7 +2,7 @@
 export const week = {
   "wk.title": "The last 7 days",
   "wk.titleStale": "7 days to {date}",
-  "wk.asOf": "{first} to {date}, the latest day with complete data.",
+  "wk.asOf": "{first} – {date}",
   "wk.asOfStale": "{first} to {date}",
   "wk.stale": "Not updated for {n} days.",
   "wk.dep": "Departure from {st}",

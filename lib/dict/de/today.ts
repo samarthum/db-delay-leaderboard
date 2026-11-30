@@ -1,7 +1,7 @@
 import type { today } from "../en/today";
 
 export const todayDe: Record<keyof typeof today, string> = {
-  "home.lead": "Die heutige Verspätung laut Deutscher Bahn und wie viel Verspätung der Zug früher hatte.",
+  "home.lead": "Live-Verspätungen und Pünktlichkeit im Bahnverkehr.",
   "home.find": "Zugnummer, Strecke oder Bahnhof",
   "home.ph": "z. B. ICE 1541",
   "home.net.title": "Alle Fernzüge",
@@ -22,7 +22,7 @@ export const todayDe: Record<keyof typeof today, string> = {
   "wdp.4": "Freitags",
   "wdp.5": "Samstags",
   "wdp.6": "Sonntags",
-  "live.beyond": "Der Zug fährt weiter bis {dest}. Für die Halte hinter {to} gibt es keine Live-Daten.",
+  "live.beyond": "Live-Daten enden in {to} (fährt weiter bis {dest}).",
   "live.platChanged": "Gleiswechsel: jetzt Gleis {p}",
   "live.others": "Andere Züge von {from} nach {to}",
   "live.claim": "Was dir zusteht",
@@ -60,11 +60,11 @@ export const todayDe: Record<keyof typeof today, string> = {
   "save.words": "Auf der Startseite merken",
   "save.wordsOn": "Auf deiner Startseite gemerkt",
   "route.near.otherEnds": "Live-Daten zum {train} gibt es heute nur für {from} und {to}. Tipp auf den Zug.",
-  "route.near.tap": "Tipp auf den Zug, um seine Live-Daten von heute zu sehen.",
-  "route.near.later": "Live-Daten für {from} und {to} ab {time} Uhr, zwei Stunden vor der Abfahrt.",
+  "route.near.tap": "Für Live-Daten antippen",
+  "route.near.later": "Live ab {time}\u00a0Uhr",
   "live.cancBoth": "Die heutige Fahrt von {from} nach {to} fällt aus.",
   "res.cancPast": "Ausfallquote im Rückblick",
-  "train.sched": "{dep}–{arr}\u00a0Uhr · {dur} (Regelfahrplan)",
+  "train.sched": "{dep}–{arr}\u00a0Uhr · {dur}",
   "live.vsWorse": "Mehr Verspätung als sonst (Ø\u00a0{avg}\u00a0Min.).",
   "live.vsBetter": "Weniger Verspätung als sonst (Ø\u00a0{avg}\u00a0Min.).",
   "live.vsUsual": "Etwa so viel Verspätung wie sonst (Ø\u00a0{avg}\u00a0Min.).",

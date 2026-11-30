@@ -91,12 +91,10 @@ export function RankingPage({ lang }: { lang: Lang }) {
         </section>
         <section className="blk" aria-labelledby="trains-h" style={{ marginTop: 20 }}>
           <h2 id="trains-h">{t("rank.trains.title")}</h2>
-          <p className="sec-sub">{t("rank.trains.sub")}</p>
           <UnitTable list={trains} lang={lang} category="longDistance" />
         </section>
         <section className="blk" aria-labelledby="lines-h" style={{ marginTop: 20 }}>
           <h2 id="lines-h">{t("rank.lines.title")}</h2>
-          <p className="sec-sub">{t("rank.lines.sub")}</p>
           <UnitTable list={lines} lang={lang} category="regional" />
         </section>
       </Tabs>

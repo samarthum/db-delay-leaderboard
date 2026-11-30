@@ -20,7 +20,6 @@ function TopRoutes({ lang }: { lang: Lang }) {
   return (
     <section className="sec home-routes" aria-labelledby="top-routes">
       <h2 id="top-routes">{t("home.top.title")}</h2>
-      <p className="sec-sub">{t("home.top.sub", { n: league.length })}</p>
       <RouteList rows={league.slice(0, 10)} lang={lang} rank wideOnlyFrom={5} />
       <Link href={route(lang, "routes")} className="more" prefetch={false}>
         {t("home.top.all", { n: getRoutes().routes.length })} <Arrow />

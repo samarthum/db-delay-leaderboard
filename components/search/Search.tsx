@@ -771,8 +771,8 @@ function RouteView({
         {shortStation(to)}
       </h2>
       <p className={styles.stationSub}>
-        {t(abroad ? "rt.subAbroad" : query.fromForeign?.length ? "rt.subFromAbroad" : "rt.sub", { from, to })} {spanLabel(win.firstMonth, win.lastMonth, lang)}.{" "}
-        {query.time !== null ? t("rt.nearTime", { time: clock(query.time) }) : t("rt.earliest")}
+        {spanLabel(win.firstMonth, win.lastMonth, lang)}
+        {query.time !== null ? ` · ${t("rt.nearTime", { time: clock(query.time) })}` : ""}
       </p>
       {exact && pageSlug ? (
         <Link href={route(lang, "route", pageSlug)} className={styles.full} prefetch={false}>
@@ -807,11 +807,12 @@ function RouteView({
               {t("rt.showAll", { n: hits.length })}
             </button>
           ) : null}
-          <p className={styles.fine}>{t(abroad ? "rt.border" : query.fromForeign?.length ? "rt.fromBorder" : "rt.measuredAt")}</p>
+          {abroad ? <p className={styles.fine}>{t("rt.border")}</p> : null}
           {hits.some((h) => h.fromCc || h.toCc) ? (
-            <p className={styles.fine}>{t("rt.abroadTimes", { sources: (idx.raw.sources ?? []).map((cc) => t(cc === "NL" ? "trip.srcNL" : cc === "BE" ? "trip.srcBE" : cc === "CH" ? "trip.srcCH" : "cc.other")).join("; ") || "–" })}</p>
+            <p className={styles.fine}>
+              Transitous · {(idx.raw.sources ?? []).map((cc) => (cc === "NL" ? "Rijden de Treinen" : cc === "BE" ? "Infrabel" : cc === "CH" ? "opentransportdata.swiss" : "")).filter(Boolean).join(" · ")}
+            </p>
           ) : null}
-          <p className={styles.fine}>{t("rt.times")}</p>
         </>
       )}
     </section>

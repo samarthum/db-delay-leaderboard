@@ -208,7 +208,6 @@ export function LastWeek({ train, lang }: { train: string; lang: Lang }) {
         {has.gap ? <span className="wk-k">{t("wk.key.gap")}</span> : null}
         {has.elsewhere ? <span className="wk-k">{t("wk.key.else")}</span> : null}
       </p>
-      {origin && dest ? <p className="wk-fine">{t("wk.note", { o: origin, d: dest, fold: t("own.toggle") })}</p> : null}
     </section>
   );
 }

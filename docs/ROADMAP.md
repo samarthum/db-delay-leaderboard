@@ -36,12 +36,13 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    independently verified in `verify_abroad_history.py`), real final-stop delay headlines for NL/BE/CH trains on
    train pages (removing the contradictory border-only disclaimer), and in-page foreign stop picking in `OwnStops`
    (Nov 2026).
-18. Train & time UI redesign (Nov 2026): printed-timetable leg view for `Your trip` (`TripEnds.tsx`) with scannable
+18. Train & time UI redesign + copy de-bloat (Nov 2026): printed-timetable leg view for `Your trip` (`TripEnds.tsx`) with scannable
    per-stop averages, duration, expected arrival clock time, exact `live from` time (`api/live.js` `tripNow()` `next`),
    inline `Change stops` / `Full train` actions, and `Whole train` scope divider; usual departure–arrival schedule on
    train pages (`getTrainSchedule`); live-vs-usual comparison in `LiveNow`; inline departure-time picker (`?t=`) on
    route pages; carrying `?on=&off=` from route pages to train pages and preserving `?on=&off=` / `?t=` in bookmarks
-   (`SaveButton`) and recents (`RememberPage`).
+   (`SaveButton`) and recents (`RememberPage`); stripped redundant explanatory subtext, methodology footers, and chart
+   restatements across train, route, home, station, ranking, and monthly pages.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

@@ -21,9 +21,6 @@ export function RouteRanking({ league, lang }: { league: RouteEntry[]; lang: Lan
           {t("rank.sort.late")}
         </button>
       </div>
-      <p className="sec-sub" style={{ marginTop: 12 }}>
-        {t(by === "avg" ? "rank.avg.sub" : "rank.late.sub", { n: league.length })}
-      </p>
       <RouteList rows={rows} lang={lang} by={by} rank db />
     </>
   );

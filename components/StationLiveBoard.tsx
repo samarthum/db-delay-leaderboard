@@ -109,9 +109,6 @@ export function StationLiveBoard({ station, lang }: { station: string; lang: Lan
         <span className="ln-dot" aria-hidden="true" />
         {t("station.live.title")}
       </h2>
-      <p className="sec-sub" style={{ fontSize: 15 }}>
-        {t("station.live.sub", { name: station })}
-      </p>
       {!answer.ok ? (
         <p className="live-note">{t("live.unavailable")}</p>
       ) : answer.trains.length === 0 ? (

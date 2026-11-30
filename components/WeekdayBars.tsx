@@ -23,27 +23,12 @@ export function WeekdayBars({ values, minRuns, lang }: { values: (number | null)
   const wd = (i: number) => t(`wd.${i}` as Key);
   const described = values.map((v, i) => `${wd(i)} ${v === null ? t("res.daysNoData") : lateText(v)}`).join(", ");
 
+  const hasBlank = values.some((v) => v === null);
+
   return (
     <section className="blk" aria-labelledby="days-title">
       <h2 id="days-title">{t("res.days")}</h2>
-      {today >= 0 && values[today] !== null ? (
-        <p className={styles.today}>
-          {t("res.today", {
-            days: t(`wdp.${today}` as Key),
-            late: lateText(values[today] as number),
-          })}
-        </p>
-      ) : null}
-      <p className="sec-sub">
-        {ext
-          ? t("res.daysText", {
-              worst: wd(ext.worst),
-              worstAvg: lateText(values[ext.worst] as number),
-              best: wd(ext.best),
-              bestAvg: lateText(values[ext.best] as number),
-            })
-          : t("res.daysTooFew")}
-      </p>
+      {!ext ? <p className="sec-sub">{t("res.daysTooFew")}</p> : null}
       <div className={styles.bars} role="img" aria-label={t("res.daysAria", { list: described })}>
         {values.map((v, i) => (
           <div key={i} className={styles.day} aria-hidden="true">
@@ -58,9 +43,11 @@ export function WeekdayBars({ values, minRuns, lang }: { values: (number | null)
           </div>
         ))}
       </div>
-      <p className="basis" style={{ marginTop: 10 }}>
-        {t("res.daysFine", { n: minRuns })}
-      </p>
+      {hasBlank ? (
+        <p className="basis" style={{ marginTop: 8 }}>
+          {t("res.daysFine", { n: minRuns })}
+        </p>
+      ) : null}
     </section>
   );
 }

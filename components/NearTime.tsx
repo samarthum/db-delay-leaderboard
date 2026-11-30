@@ -109,7 +109,6 @@ export function NearTime({ rows, from, to, lang }: { rows: NearRow[]; from: stri
           </button>
         </div>
       </div>
-      <p className="sec-sub">{t("route.near.sub2", { from })}</p>
       <table className="bt tt">
         <colgroup>
           <col style={{ width: 72 }} />
@@ -159,7 +158,7 @@ export function NearTime({ rows, from, to, lang }: { rows: NearRow[]; from: stri
                     <span className="near-today">{t("route.near.today2")}</span>
                     <span className="near-quiet">
                       {leavesIn(r.dep) > 120
-                        ? t("route.near.later", { from, to, time: clock(r.dep - 120) })
+                        ? t("route.near.later", { time: clock(r.dep - 120) })
                         : own && leavesIn(r.dep) < 0
                         ? t("route.near.otherEnds", { train: r.name, from: own.from, to: own.to })
                         : ownNext

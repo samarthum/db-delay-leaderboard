@@ -48,14 +48,12 @@ export function RoutesPage({ lang }: { lang: Lang }) {
         <div className="main">
           <section className="sec" aria-labelledby="worst">
             <h2 id="worst">{t("routes.latest")}</h2>
-            <p className="sec-sub">{t("routes.latestSub", { n: league.length })}</p>
             <RouteRows rows={worst} lang={lang} ranked db />
           </section>
         </div>
         <div className="aside">
           <section className="sec" aria-labelledby="best">
             <h2 id="best">{t("routes.best")}</h2>
-            <p className="sec-sub">{t("routes.bestSub")}</p>
             <RouteRows rows={best} lang={lang} />
           </section>
         </div>
@@ -63,16 +61,11 @@ export function RoutesPage({ lang }: { lang: Lang }) {
 
       <section className="sec" aria-labelledby="all">
         <h2 id="all">{t("routes.all", { n: all.length })}</h2>
-        <p className="sec-sub">{t("routes.allSub", { trips: fmtInt(data.params.minTrips, lang) })}</p>
         <details className="disc">
           <summary>{t("routes.all", { n: all.length })}</summary>
           <RouteRows rows={all} lang={lang} />
         </details>
       </section>
-
-      <p className="note" style={{ marginTop: 24 }}>
-        {t("routes.how", { trips: fmtInt(data.params.minTrips, lang) })}
-      </p>
     </main>
   );
 }

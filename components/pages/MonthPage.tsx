@@ -188,7 +188,6 @@ export function MonthPage({ report, lang }: { report: MonthReport; lang: Lang })
           {report.worstTrains.length > 0 ? (
             <section className="blk" aria-labelledby="month-worst">
               <h2 id="month-worst">{t("month.worst.title", { month: label })}</h2>
-              <p className="sec-sub">{t("month.worst.sub", { min: report.minTrainRuns, month: label })}</p>
               <TrainRows rows={report.worstTrains} lang={lang} t={t} bars />
             </section>
           ) : null}
@@ -196,7 +195,6 @@ export function MonthPage({ report, lang }: { report: MonthReport; lang: Lang })
           {report.bestTrains.length > 0 ? (
             <section className="blk" aria-labelledby="month-best">
               <h2 id="month-best">{t("month.best.title", { month: label })}</h2>
-              <p className="sec-sub">{t("month.best.sub", { min: report.minTrainRuns, month: label })}</p>
               <TrainRows rows={report.bestTrains} lang={lang} t={t} />
             </section>
           ) : null}

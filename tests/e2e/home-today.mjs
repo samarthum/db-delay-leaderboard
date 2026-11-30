@@ -88,7 +88,7 @@ try {
   { const p = await open(card, { live: 'next', now: berlinAt(1000) }); ok(/Next: today/.test(await text(p, '.ln-next')), 'card next: next run line (10:00, today) ' + await text(p, '.ln-next')); await close(p); }
   { const p = await open(card, { live: 'next', now: berlinAt(2100) }); ok(/Next: tomorrow/.test(await text(p, '.ln-next')), 'card next: next run line (21:00, tomorrow) ' + await text(p, '.ln-next')); await close(p); }
   { const p = await open(card, { live: 'platform' }); ok(/Platform changed: now 12/.test(await text(p, '.livenow')), 'card platform change line'); await close(p); }
-  { const p = await open(card, { live: 'late' }); ok(/last stop in Germany/.test(await text(p, 'main')) && /goes on to Amsterdam/.test(await text(p, '.livenow')), 'card: train ending abroad explained'); await close(p); }
+  { const p = await open(card, { live: 'late' }); ok(/last stop in Germany|Last German stop/.test(await text(p, 'main')) && /Live ends at .*Amsterdam/.test(await text(p, '.livenow')), 'card: train ending abroad explained'); await close(p); }
 
   // Latest month on the card: tested on an unranked regional line (all long-distance trains now open their own static page),
   // from search record field 17 (scripts/compute.py), only for the window's last month with 8+ measured runs; "early" for

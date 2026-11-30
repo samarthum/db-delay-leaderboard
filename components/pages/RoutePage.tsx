@@ -218,9 +218,6 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
               <span>{t("route.hourLink")}</span>
             </Link>
           </div>
-          <p className="note" style={{ marginTop: 20 }}>
-            {t("route.method", { from: r.from, to: r.to, measured: fmtInt(r.trips, lang), runs: fmtInt(r.runs, lang), unlisted: fmtInt(r.unlisted, lang), span })}
-          </p>
         </div>
       </div>
     </main>

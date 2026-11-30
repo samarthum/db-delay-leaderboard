@@ -220,7 +220,6 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           {runs.length > 0 ? (
             <section className="blk" aria-labelledby="train-routes">
               <h2 id="train-routes">{tr("unit.routesTitle", { name })}</h2>
-              <p className="sec-sub">{tr("unit.routesSub")}</p>
               <RouteList rows={runs} lang={lang} />
             </section>
           ) : null}

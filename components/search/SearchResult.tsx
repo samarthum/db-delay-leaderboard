@@ -54,21 +54,13 @@ function Weekdays({ unit, lang, today }: { unit: SearchUnit; lang: Lang; today: 
   const lateText = (v: number) => (v < 0 ? t("res.early", { x: fmt1(-v, lang) }) : t("res.late", { x: fmt1(v, lang) }));
   const wd = (i: number) => t(`wd.${i}` as Key);
   const described = values.map((v, i) => `${wd(i)} ${v === null ? t("res.daysNoData") : lateText(v)}`).join(", ");
+  const hasBlank = values.some((v) => v === null);
   return (
     <section className={styles.days} aria-labelledby="days-title">
       <h4 id="days-title" className={styles.h}>
         {t("res.days")}
       </h4>
-      <p className={styles.text}>
-        {ext
-          ? t("res.daysText", {
-              worst: wd(ext.worst),
-              worstAvg: lateText(values[ext.worst] as number),
-              best: wd(ext.best),
-              bestAvg: lateText(values[ext.best] as number),
-            })
-          : t("res.daysTooFew")}
-      </p>
+      {!ext ? <p className={styles.text}>{t("res.daysTooFew")}</p> : null}
       <div className={styles.bars} role="img" aria-label={t("res.daysAria", { list: described })}>
         {values.map((v, i) => (
           <div key={i} className={styles.day} aria-hidden="true">
@@ -83,7 +75,7 @@ function Weekdays({ unit, lang, today }: { unit: SearchUnit; lang: Lang; today: 
           </div>
         ))}
       </div>
-      <p className={styles.fine}>{t("res.daysFine", { n: searchMinWeekdayRuns })}</p>
+      {hasBlank ? <p className={styles.fine}>{t("res.daysFine", { n: searchMinWeekdayRuns })}</p> : null}
     </section>
   );
 }
@@ -207,15 +199,6 @@ export function SearchResult({
       {latest ? (
         <p className="lately">
           {t("res.lately", { month: monthLong(latest.month, lang), late: t(latest.avg < 0 ? "res.early" : "res.late", { x: fmt1(Math.abs(latest.avg), lang) }) })}
-        </p>
-      ) : null}
-
-      {today >= 0 && unit.weekday[today] !== null ? (
-        <p className={styles.today}>
-          {t("res.today", {
-            days: t(`wdp.${today}` as Key),
-            late: (unit.weekday[today] as number) < 0 ? t("res.early", { x: fmt1(-(unit.weekday[today] as number), lang) }) : t("res.late", { x: fmt1(unit.weekday[today] as number, lang) }),
-          })}
         </p>
       ) : null}
 

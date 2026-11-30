@@ -77,11 +77,6 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
           {st.fromRoutes.length > 0 ? (
             <section className="blk" aria-labelledby="station-from">
               <h2 id="station-from">{t("station.from.title", { name: st.name })}</h2>
-              <p className="sec-sub">
-                {st.fromRoutes.length === 1
-                  ? t("station.from.sub1", { name: st.name })
-                  : t("station.from.sub", { name: st.name, n: fmtInt(st.fromRoutes.length, lang) })}
-              </p>
               <StationRoutes rows={st.fromRoutes} lang={lang} t={t} />
             </section>
           ) : null}
@@ -91,11 +86,6 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
           {st.toRoutes.length > 0 ? (
             <section className="blk" aria-labelledby="station-to">
               <h2 id="station-to">{t("station.to.title", { name: st.name })}</h2>
-              <p className="sec-sub">
-                {st.toRoutes.length === 1
-                  ? t("station.to.sub1", { name: st.name })
-                  : t("station.to.sub", { name: st.name, n: fmtInt(st.toRoutes.length, lang) })}
-              </p>
               <StationRoutes rows={st.toRoutes} lang={lang} t={t} />
             </section>
           ) : null}
@@ -113,10 +103,6 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
               <span>{t("route.hourLink")}</span>
             </Link>
           </div>
-
-          <p className="note" style={{ marginTop: 20 }}>
-            {t("station.method", { name: st.name, arrivals: fmtInt(st.arrivals, lang), span })}
-          </p>
         </div>
       </div>
     </main>

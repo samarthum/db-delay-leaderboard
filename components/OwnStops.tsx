@@ -113,7 +113,6 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
       {!hideToggle ? (
         <button type="button" className="own-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span id="own-h">{t("own.toggle")}</span>
-          <small>{t("own.toggleSub")}</small>
         </button>
       ) : null}
       {open ? (
@@ -140,7 +139,6 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
               );
             })}
           </ol>
-          <p className="own-fine">{t("own.fine")}</p>
         </div>
       ) : null}
     </section>

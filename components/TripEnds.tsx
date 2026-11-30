@@ -37,7 +37,7 @@ type TripAnswer =
   | { ok: false; error: string };
 
 const REFRESH_MS = 60_000;
-const SOURCE_KEY: Record<string, Key> = { NL: "trip.srcNL", BE: "trip.srcBE", CH: "trip.srcCH" };
+const SOURCE_SHORT: Record<string, string> = { NL: "Rijden de Treinen", BE: "Infrabel", CH: "opentransportdata.swiss" };
 
 /** The visitor's own trip on a train page or search card: on/off stops from the address (?on=&off=). undefined until read. */
 export function useTripParams(): TripParams | null | undefined {
@@ -180,12 +180,15 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
   ];
 
   const offHist = ends[1].hist;
-  const hasArrAtDep = ends[0].hist.kind === "data" && ends[0].hist.isArrAtDep;
   const abroadHere = ends.some((x) => countryOf(idx, x.s[0]) !== null);
   const srcs = ends
     .map((x) => countryOf(idx, x.s[0]))
-    .filter((cc): cc is string => Boolean(cc && (idx.raw.sources ?? []).includes(cc) && SOURCE_KEY[cc]))
+    .filter((cc): cc is string => Boolean(cc && (idx.raw.sources ?? []).includes(cc) && SOURCE_SHORT[cc]))
     .filter((cc, i, all) => all.indexOf(cc) === i);
+  const credits = [
+    ...(run ? [abroadHere ? "DB, Transitous" : "DB"] : abroadHere ? ["Transitous"] : []),
+    ...srcs.map((cc) => SOURCE_SHORT[cc]),
+  ].filter((x, i, a) => a.indexOf(x) === i);
 
   const liveFromMin = ((recs.a[1] as number) - 180 + 1440) % 1440;
   // When not live, show the typical arrival clock time based on historical average; when live, the live row already shows expected clock time.
@@ -275,16 +278,17 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
         })}
       </div>
 
-      {expectTime && offHist.kind === "data" ? (
-        <p className="tr-expect">{t("trip.expectArr", { time: expectTime, avg: fmt1(offHist.avg, lang) })}</p>
+      {expectTime ? (
+        <p className="tr-expect">{t("trip.expectArr", { time: expectTime })}</p>
       ) : null}
 
-      <p className="ln-src">
-        {run ? `${t("trip.src", { time: clockOf(run.asOf) })} ` : ""}
-        {hasArrAtDep ? `${t("trip.depNote")} ` : ""}
-        {abroadHere ? `${t("trip.srcPlan")} ` : ""}
-        {srcs.length ? t("trip.srcHist", { sources: srcs.map((cc) => t(SOURCE_KEY[cc])).join("; ") }) : ""}
-      </p>
+      {run || credits.length > 0 ? (
+        <p className="ln-src">
+          {run ? `${t("trip.updated", { time: clockOf(run.asOf) })}` : ""}
+          {run && credits.length > 0 ? " · " : ""}
+          {credits.join(" · ")}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -280,14 +280,12 @@ export function YourTrains({ lang }: { lang: Lang }) {
       {saved.length > 0 ? (
         <section className="yt" aria-labelledby="yt-h">
           <h2 id="yt-h">{t("save.title")}</h2>
-          <p className="yt-note">{t("yt.usualNote", { span: SPAN(lang) })}</p>
           {list(saved)}
         </section>
       ) : null}
       {recent.length > 0 ? (
         <section className="yt" aria-labelledby="yt-r">
           <h2 id="yt-r">{t("yt.recent")}</h2>
-          {saved.length === 0 ? <p className="yt-note">{t("yt.usualNote", { span: SPAN(lang) })}</p> : null}
           {list(recent)}
         </section>
       ) : null}
