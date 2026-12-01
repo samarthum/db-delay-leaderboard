@@ -65,3 +65,8 @@ Owner brief: DB makes this bureaucratic; explain with diagrams and visuals, not 
 - EVO links: use `gesetze-im-internet.de/evo_2023/`; the old `/evo/` path returns 404.
 - Open: bahn.de now says claims must be filed within 12 months while the conditions time-bar one year after ticket
   validity; the main page's 3-month vs ~12-month wording should be re-checked against that.
+- Cut pass (same day, owner): "every line must fight for its place" and "don't go crazy on legal conditions". The
+  guides keep only triggers, amounts and the conditions that decide a claim; niche caveats (cross-border carrier
+  limit, 3-night hotel cap, special trains, EVO/Article citations in body text) and FAQ items that repeated the page
+  were cut. Counts in `lib/compGuides.ts` (yes/no/steps/faq): zb 4/3/3/2, dt 2/4/3/1, ht 4/2/3/1, bc 4/2/3/1. Do not
+  re-add small print; never state anything wrong.

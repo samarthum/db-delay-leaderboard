@@ -86,7 +86,7 @@ for need in ("Organization", "WebSite", "Dataset", "WebPage"):
 home_ld = [n for n in nodes(b) if n.get("@type") == "BreadcrumbList"]
 if home_ld and len(home_ld[0]["itemListElement"]) != 1: problems.append("/: home breadcrumb should be one item")
 
-for p, kind in (("/method/", "FAQPage"), ("/de/methode/", "FAQPage"), ("/compensation/", "FAQPage"), ("/de/entschaedigung/", "FAQPage"), ("/ranking/", "FAQPage"), ("/de/ranking/", "FAQPage"), ("/recap/", "FAQPage"), ("/de/rueckblick/", "FAQPage"), ("/routes/", "CollectionPage"), ("/trains/", "CollectionPage"), ("/de/zuege/", "CollectionPage"), ("/months/", "CollectionPage"), ("/de/monate/", "CollectionPage")):
+for p, kind in (("/method/", "FAQPage"), ("/de/methode/", "FAQPage"), ("/compensation/", "FAQPage"), ("/de/entschaedigung/", "FAQPage"), ("/ranking/", "CollectionPage"), ("/routes/", "CollectionPage"), ("/trains/", "CollectionPage"), ("/de/zuege/", "CollectionPage"), ("/months/", "CollectionPage"), ("/de/monate/", "CollectionPage")):
     s, *_ = check_page(p)
     ks = [n.get("@type") for n in nodes(ld_blocks(s))]
     if kind not in ks: problems.append(f"{p}: expected {kind}, got {ks}")

@@ -393,7 +393,6 @@ export function CompensationPage({ lang }: { lang: Lang }) {
           <h2 id="c-guides" className={s.h2}>
             {t("cg.more.title")}
           </h2>
-          <p className={s.lead}>{t("cg.more.sub")}</p>
           <ul className={s.guideList}>
             {COMP_GUIDES.map((g) => (
               <li key={g.id}>

@@ -62,7 +62,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 22. Compensation guides (1 Dec 2026): four EN+DE passenger-rights guides (train binding lifted, Deutschland-Ticket,
     hotel/taxi after the last train, BahnCard 100 and season tickets), each with facts, yes/no lists, steps, FAQ and
     primary sources; two review rounds (rights accuracy + German) per `docs/notes/compensation.md`.
-23. Answer-first Rankings and Recap (1 Dec 2026): answer sentence + FAQ folds with `FAQPage` JSON-LD, titles aimed at
+23. Answer-first Rankings and Recap (1 Dec 2026): terse linked answer as the Rankings lead, worst/best month on Recap, titles aimed at
     "unpünktlichster Zug Deutschlands" and "durchschnittliche Verspätung" (`docs/notes/seo-aeo.md`).
 
 ## Next (owner picks the order)

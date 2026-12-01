@@ -38,10 +38,10 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   854 "Discovered, currently not indexed" (crawl budget / authority, not quality: only 1 crawled-not-indexed).
   Non-brand queries with demand: "unpünktlichster zug deutschlands", "unpünktlichste züge deutschland",
   "durchschnittliche verspätung deutsche bahn minuten", train numbers.
-- Rankings (`RankingPage.tsx`): one answer sentence under the lead (most delayed train, route, regional line, each
-  linked) and a 4-question FAQ fold (visible text = `FAQPage` JSON-LD). Recap (`RecapPage.tsx`): 3-question FAQ
-  (average delay, DB's 6-minute punctuality, worst/best month from `monthly.json`). All numbers come from the
-  committed data files, so they move with each refresh.
+- Rankings (`RankingPage.tsx`): the lead is the answer, terse and linked: most delayed train, route, regional line.
+  Recap: worst and best month added as two rows of the facts list (from `monthly.json`). A visible FAQ was tried
+  and cut the same day: it restated the page. Owner rule: every line must fight for its place, no explanatory
+  subtext; put the answer in the copy the page already has instead of adding Q&A blocks.
 - Titles: ranking carries the window's last year ("... in 2026"), recap leads with the average minutes and says
   "long-distance" (the figure excludes regional trains). Titles over 62 chars drop the "· Zugmonitor" suffix.
 - German: `{span}` renders "Nov. 2025 bis Okt. 2026", so mid-sentence it needs "Von {span} ..."; RE is "der", RB

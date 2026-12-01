@@ -19,11 +19,6 @@ export const recapDe: Record<keyof typeof recap, string> = {
   "recap.how": "So wird gezählt",
   "recap.howText": "Der Zeitraum umfasst {n} volle Monate, {span}. Verspätung heißt hier: Minuten zu spät am letzten Halt. Eine Fahrt gilt ab {late} Minuten als verspätet. Nachtzüge sind ausgenommen.",
   "recap.links": "[Zug suchen]({home}) oder [die unpünktlichsten Züge und Linien]({ranking}) ansehen.",
-  "recap.faq.title": "Fragen und Antworten",
-  "recap.faq.q1": "Wie hoch ist die durchschnittliche Verspätung der Deutschen Bahn in Minuten?",
-  "recap.faq.a1": "Von {span} kamen Fernzüge am letzten Halt im Schnitt {avg}\u00a0Min. zu spät an. {late} der Fahrten hatten mindestens 15\u00a0Min. Verspätung, {late60} eine Stunde oder mehr; {canc} fielen aus. Bei Regionalzügen waren es im Schnitt {ravg}\u00a0Min.",
-  "recap.faq.q2": "Wie pünktlich ist die Deutsche Bahn nach eigener Rechnung?",
-  "recap.faq.a2": "Die Deutsche Bahn zählt einen Zug als pünktlich, wenn er weniger als 6\u00a0Min. zu spät ankommt. Nach dieser Regel waren {p6} der Fahrten im Fernverkehr am letzten Halt pünktlich, {span}.",
-  "recap.faq.q3": "In welchem Monat gab es die meiste Verspätung?",
-  "recap.faq.a3": "Im {worst}: Fernzüge hatten im Schnitt {wavg}\u00a0Min. Verspätung. Am wenigsten Verspätung gab es im {best}, mit {bavg}\u00a0Min.",
+  "recap.fact.worst": "schlechtester Monat",
+  "recap.fact.best": "bester Monat",
 };

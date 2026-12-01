@@ -29,6 +29,9 @@ These came from the owner over many sessions. Follow them unless he says otherwi
 - Archivo has no U+2192 arrow: draw it as SVG (`components/Arrow.tsx`).
 
 ## Copy and review
+- Every line must fight for its place (owner, 1 Dec 2026). No subtext that restates the heading or another line,
+  explains the obvious, or talks down to the reader. Adults read this site. Cut before adding; no Q&A blocks that
+  repeat what the page already shows.
 - English and German for every string (`lib/dict/{en,de}`), parity checked by `scripts/check-dict.mjs`.
 - No native German speaker on the team: every new German string goes to an independent reviewer and its fixes are
   applied. Rules and glossary: `docs/notes/german-copy.md`.
