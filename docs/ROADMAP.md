@@ -59,6 +59,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     freshness, 5,612 URLs); upgraded `llms.txt` / `llms-full.txt` and added German `/de/llms.txt`; added visible-matched
     `FAQPage` JSON-LD and tightened meta description on Compensation; added IndexNow key + `scripts/indexnow.mjs`;
     aligned GitHub repo homepage (`https://zugmonitor.de`), description, and topics.
+22. Compensation guides (1 Dec 2026): four EN+DE passenger-rights guides (train binding lifted, Deutschland-Ticket,
+    hotel/taxi after the last train, BahnCard 100 and season tickets), each with facts, yes/no lists, steps, FAQ and
+    primary sources; two review rounds (rights accuracy + German) per `docs/notes/compensation.md`.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

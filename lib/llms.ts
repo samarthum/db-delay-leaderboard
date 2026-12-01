@@ -1,3 +1,4 @@
+import { COMP_GUIDES } from "./compGuides";
 import { getCrossBorderRoutes } from "./crossBorderRoutes";
 import { getAllTrainSlugs, getCompensation, getLast7AsOf, getRoutes, getStats } from "./data";
 import { fmt1, fmtInt, fmtShare1, monthLong, spanLabel } from "./format";
@@ -8,7 +9,7 @@ import { getLatestMonthSlug, getMonthReport } from "./months";
 import { getAllStations } from "./stations";
 import { shortStation } from "./routeSlug";
 import { DATA_SOURCE_URL, REPO_URL, SITE_NAME, SITE_URL, absoluteUrl, unitHref } from "./site";
-import { makeT } from "./t";
+import { makeT, type Key } from "./t";
 
 /**
  * /llms.txt, /llms-full.txt, and /de/llms.txt (https://llmstxt.org): plain-text maps of the site for language models
@@ -184,6 +185,11 @@ function latestMonthLines(lang: Lang = "en"): string[] {
   ];
 }
 
+function compGuideLines(lang: Lang): string[] {
+  const t = makeT(lang);
+  return COMP_GUIDES.map((g) => `- [${t(`${g.prefix}.navTitle` as Key)}](${url(lang, "compensation", g.slug[lang])}): ${t(`${g.prefix}.navSub` as Key)}`);
+}
+
 export function llmsTxt(): string {
   const { span } = facts("en");
   const lines = [
@@ -192,6 +198,10 @@ export function llmsTxt(): string {
     "## Pages",
     "",
     ...PAGES.map((p) => `- [${p.name}](${url("en", p.key)}): ${p.about}`),
+    "",
+    "## Passenger rights guides",
+    "",
+    ...compGuideLines("en"),
     "",
     "## Deutsch",
     "",
@@ -262,6 +272,8 @@ export function llmsDeTxt(): string {
     "",
     `${t("comp2.rule.aria")} ${t("comp2.sub")} Im gemessenen Zeitraum erreichten ${fmtShare1(comp.network.p60, "de")} der Fernzüge ihr Ziel 60+ Minuten zu spät und ${fmtShare1(comp.network.p120, "de")} 120+ Minuten zu spät. Rechner und Antrag: ${url("de", "compensation")}`,
     "",
+    ...compGuideLines("de"),
+    "",
     "## Methodik (Fragen und Antworten)",
     "",
   ];
@@ -317,6 +329,8 @@ export function llmsFullTxt(): string {
     "## Compensation, in one paragraph",
     "",
     `${t("comp2.rule.aria")} ${t("comp2.sub")} In the period measured, ${fmtShare1(comp.network.p60)} of long-distance trips reached their last stop 60+ minutes late and ${fmtShare1(comp.network.p120)} 120+ minutes late. Details and how to claim: ${url("en", "compensation")}`,
+    "",
+    ...compGuideLines("en"),
     "",
     "## How we measure (questions and answers)",
     "",

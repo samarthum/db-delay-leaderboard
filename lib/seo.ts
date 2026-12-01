@@ -9,7 +9,8 @@ import type { RouteEntry } from "./types";
 import type { MonthReport } from "./months";
 import type { StationPageData } from "./stations";
 import type { CrossBorderRoute } from "./crossBorderRoutes";
-import { makeT } from "./t";
+import { makeT, type Key } from "./t";
+import { getCompGuideById, type CompGuideId } from "./compGuides";
 import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
 import { unitName, type SearchUnit } from "./searchCore";
@@ -330,6 +331,21 @@ export function compensationMetadata(lang: Lang): Metadata {
     socialTitle: title,
     description: t("seo.comp.desc", { pct: fmtShare1(c.network.p60, lang), span: windowSpan(lang) }),
     path: route(lang, "compensation"),
+    image: "home",
+    imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span: windowSpan(lang) }),
+  });
+}
+
+export function compGuideMetadata(id: CompGuideId, lang: Lang): Metadata {
+  const t = makeT(lang);
+  const g = getCompGuideById(id);
+  const title = t(`${g.prefix}.seoTitle` as Key);
+  return pageMetadata({
+    lang,
+    title: { absolute: title.length > 62 ? title : `${title} · ${SITE_NAME}` },
+    socialTitle: title,
+    description: t(`${g.prefix}.seoDesc` as Key),
+    path: route(lang, "compensation", g.slug[lang]),
     image: "home",
     imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span: windowSpan(lang) }),
   });

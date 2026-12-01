@@ -29,6 +29,14 @@ export function langOfPath(pathname: string): Lang {
   return pathname === "/de" || pathname.startsWith("/de/") ? "de" : "en";
 }
 
+/** Localized slug pairs for passenger-rights sub-guides under /compensation/ and /de/entschaedigung/. */
+const COMP_SLUG_PAIRS: readonly [string, string][] = [
+  ["train-binding-lifted", "zugbindung-aufgehoben"],
+  ["deutschlandticket-delay", "deutschlandticket-verspaetung"],
+  ["hotel-taxi-missed-last-train", "hotel-taxi-letzter-zug"],
+  ["bahncard-100-season-ticket", "bahncard-100-zeitkarte"],
+];
+
 /** The same page in the other language: "/worst/" -> "/de/schlechteste/". Unknown paths go home. */
 export function otherLangPath(pathname: string): { lang: Lang; path: string } {
   const from = langOfPath(pathname);
@@ -37,7 +45,13 @@ export function otherLangPath(pathname: string): { lang: Lang; path: string } {
   const [seg, slug] = rest;
   if (!seg) return { lang: to, path: route(to, "home") };
   const key = (Object.keys(SEGMENT[from]) as RouteKey[]).find((k) => k !== "home" && SEGMENT[from][k] === seg);
-  return { lang: to, path: key ? route(to, key, slug) : route(to, "home") };
+  if (!key) return { lang: to, path: route(to, "home") };
+  if (key === "compensation" && slug) {
+    const pair = COMP_SLUG_PAIRS.find(([en, de]) => (from === "en" ? en : de) === slug);
+    const mapped = pair ? (to === "en" ? pair[0] : pair[1]) : undefined;
+    return { lang: to, path: mapped ? route(to, key, mapped) : route(to, key) };
+  }
+  return { lang: to, path: route(to, key, slug) };
 }
 
 /** BCP 47 tag for Intl and metadata. */

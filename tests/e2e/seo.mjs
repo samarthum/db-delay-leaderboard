@@ -4,7 +4,12 @@
 import { chromium } from 'playwright';
 const BASE = process.env.BASE || 'http://127.0.0.1:4599';
 const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {};
-const urls = ['/', '/de/', '/ranking/', '/routes/', '/change/', '/compensation/', '/de/entschaedigung/', '/recap/', '/network/', '/method/', '/de/methode/',
+const urls = ['/', '/de/', '/ranking/', '/routes/', '/change/', '/compensation/', '/de/entschaedigung/',
+  '/compensation/train-binding-lifted/', '/de/entschaedigung/zugbindung-aufgehoben/',
+  '/compensation/deutschlandticket-delay/', '/de/entschaedigung/deutschlandticket-verspaetung/',
+  '/compensation/hotel-taxi-missed-last-train/', '/de/entschaedigung/hotel-taxi-letzter-zug/',
+  '/compensation/bahncard-100-season-ticket/', '/de/entschaedigung/bahncard-100-zeitkarte/',
+  '/recap/', '/network/', '/method/', '/de/methode/',
   '/route/hamburg-hbf-berlin-hbf/', '/de/strecke/hamburg-hbf-berlin-hbf/', '/train/ice-1541/', '/de/zug/ice-1541/', '/line/rb-28-bad-koetzting-cham-oberpf/', '/more/'];
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };

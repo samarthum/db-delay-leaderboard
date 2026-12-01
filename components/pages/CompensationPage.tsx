@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { COMP_GUIDES } from "@/lib/compGuides";
 import { getCompensation, getRoutes } from "@/lib/data";
 import { fmtInt, fmtShare, fmtShare1, monthLabel, monthShort, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
@@ -387,6 +388,23 @@ export function CompensationPage({ lang }: { lang: Lang }) {
             </div>
           </details>
         </div>
+
+        <section className={s.block} aria-labelledby="c-guides">
+          <h2 id="c-guides" className={s.h2}>
+            {t("cg.more.title")}
+          </h2>
+          <p className={s.lead}>{t("cg.more.sub")}</p>
+          <ul className={s.guideList}>
+            {COMP_GUIDES.map((g) => (
+              <li key={g.id}>
+                <Link href={route(lang, "compensation", g.slug[lang])} prefetch={false}>
+                  <b>{t(`${g.prefix}.navTitle` as Key)}</b>
+                  <span>{t(`${g.prefix}.navSub` as Key)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section className="sec" aria-labelledby="src">
           <h2 id="src">{t("comp.src.title")}</h2>

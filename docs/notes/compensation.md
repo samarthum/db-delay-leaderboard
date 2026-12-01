@@ -47,3 +47,21 @@ Owner brief: DB makes this bureaucratic; explain with diagrams and visuals, not 
 - Every simplified sentence gets the same rights-accuracy review as before (expert subagent, against the verified rules here), plus German review and a UX critique of full-page screenshots, run in parallel, each writing JSON to (local probe script, not kept)*.json`. Old `comp.*` keys still used by mv2.mjs/comp tests: update those tests (the `dl.answer`/6-folds checks no longer apply).
 - Screenshot recipe: (local probe script, not kept) (EN/DE 390, DE 320, full page into `a local design folder (not in the repo)`), slice into 4 parts with Pillow before vision review: a single 10k-px tall image is unreadable once downscaled.
 - Layout pitfalls hit: a grid row with a tall text column stretches a badge cell to full height (`align-self: start`); a generic `.often p` rule overrode the big-number class (scope the rule with `:not()`).
+
+## Situation guides (1 Dec 2026)
+- Four EN+DE guides: `/compensation/<slug>/` and `/de/entschaedigung/<slug>/` (train-binding-lifted /
+  zugbindung-aufgehoben, deutschlandticket-delay / deutschlandticket-verspaetung, hotel-taxi-missed-last-train /
+  hotel-taxi-letzter-zug, bahncard-100-season-ticket / bahncard-100-zeitkarte). Registry `lib/compGuides.ts`, page
+  `components/pages/CompGuidePage.tsx`, strings `cg.*` in `lib/dict/{en,de}/compGuides.ts`. Linked from the
+  Compensation page ("Specific situations"), the sitemap and all three llms files.
+- Review round 1 (rights + German, in parallel) found: season tickets (Deutschland-Ticket included) may ADD UP delays
+  of 20+ min toward the EUR 4 payout floor, so never say "you need three 60+ min cases"; DB's conditions (9.4.4) allow
+  uploading receipts only up to EUR 120, larger amounts go by post as originals; the night/last-train EUR 120 rule is
+  a separate alternative-transport refund, not an exception to the Deutschland-Ticket's ICE ban (copy conflated
+  them); "EUR 2.25 with 1st-class upgrade" is not sourced for the Deutschland-Ticket (cut); legal German is
+  "außergewöhnliche Umstände", not "Ausnahme"/"Ursachen".
+- Verified: EVO §3(4) makes the Deutschland-Ticket "erheblich ermäßigt"; the EUR 120 night rule still applies to it
+  (DB FAQ even allows an ICE then); 20 min domestic / 60 min cross-border train-binding trigger; BahnCard 100 no adding.
+- EVO links: use `gesetze-im-internet.de/evo_2023/`; the old `/evo/` path returns 404.
+- Open: bahn.de now says claims must be filed within 12 months while the conditions time-bar one year after ticket
+  validity; the main page's 3-month vs ~12-month wording should be re-checked against that.

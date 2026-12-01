@@ -91,8 +91,23 @@ for p, kind in (("/method/", "FAQPage"), ("/de/methode/", "FAQPage"), ("/compens
     ks = [n.get("@type") for n in nodes(ld_blocks(s))]
     if kind not in ks: problems.append(f"{p}: expected {kind}, got {ks}")
 
-for p in ("/route/frankfurt-hbf-amsterdam-centraal/", "/de/strecke/frankfurt-hbf-amsterdam-centraal/"):
-    check_page(p)
+for p in (
+    "/route/frankfurt-hbf-amsterdam-centraal/",
+    "/de/strecke/frankfurt-hbf-amsterdam-centraal/",
+    "/compensation/train-binding-lifted/",
+    "/de/entschaedigung/zugbindung-aufgehoben/",
+    "/compensation/deutschlandticket-delay/",
+    "/de/entschaedigung/deutschlandticket-verspaetung/",
+    "/compensation/hotel-taxi-missed-last-train/",
+    "/de/entschaedigung/hotel-taxi-letzter-zug/",
+    "/compensation/bahncard-100-season-ticket/",
+    "/de/entschaedigung/bahncard-100-zeitkarte/",
+):
+    s_g, *_ = check_page(p)
+    if p.startswith(("/compensation/", "/de/entschaedigung/")):
+        ks_g = [n.get("@type") for n in nodes(ld_blocks(s_g))]
+        if "FAQPage" not in ks_g:
+            problems.append(f"{p}: expected FAQPage, got {ks_g}")
 s, *_ = check_page("/method/")
 faq = [n for n in nodes(ld_blocks(s)) if n.get("@type") == "FAQPage"][0]
 qs = [q["name"] for q in faq["mainEntity"]]
