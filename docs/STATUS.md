@@ -133,6 +133,8 @@ e2e at production; `CHROMIUM=` to pick a browser binary.
   before/after report `tests/data/compare_last_stop.py` in the job summary). Stop order everywhere: planned time, then
   stop number; a station listed twice at the same planned times counts once (Nov 2026; data-pipeline notes). Replaced `refresh.yml` (Nov 2026). A trip too short for a % figure (e.g. EC 1216) has null `percent` and `avgScheduledMin`; pages show a dash. Rules:
   `docs/notes/data-pipeline.md` ("Monthly refresh"); log: `docs/notes/monthly-log.md`.
+  If piebro is late (not out by the 3rd), the VPS timer `gp-fallback.timer` builds the month itself and attaches it to
+  the `monthly-fallback` release, which `compute.py` reads (see data-pipeline.md, "Fallback").
 - Daily "last 7 days abroad" (GitHub Actions, `.github/workflows/abroad-last7.yml`, 22:35 UTC, also `workflow_dispatch`;
   no keys): `scripts/abroad_last7.mjs` records today's completed cross-border arrival/departure delays at real foreign
   termini/origins from Transitous into `data/last7-abroad.json` (rolling 14 days), which `scripts/copy-search.mjs`

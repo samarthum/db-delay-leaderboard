@@ -27,6 +27,12 @@ Source: monthly Parquet in `$GP_PARQUET` (piebro/deutsche-bahn-data, CC BY 4.0),
   last finished month's `monthly_processed_data/data-YYYY-MM.parquet` is on Hugging Face AND `data/stats.json` ends
   before it; otherwise every later step is skipped (no-op, idempotent). It replaced `refresh.yml`, which re-ran
   `compute.py` alone (new stats beside old routes, stops, connections).
+- Fallback (Dec 2026): if piebro has not published by the 3rd, the VPS timer `gp-fallback.timer` (05:30 UTC, 2nd-10th;
+  `~/gp-selfbuild/fallback.sh`) rebuilds the month from his `raw_data` (`~/gp-selfbuild/hc/fused.py`, ~7 min) and
+  attaches it to the GitHub release `monthly-fallback`. `compute.list_remote()` adds release files for months newer
+  than his newest, so `plan` and the download need no change. Once he publishes, the timer diffs ours against his
+  (EXCEPT ALL both ways), removes our asset when identical, and exits 1 (`state/YYYY-MM.different`) if not. Oct 2026:
+  identical (15,211,477 rows).
 - Window: compute.py keeps the latest 12 published months with full station coverage (`PUBLISHED_MONTHS`, 1,000+
   stations); `--until <plan month>` keeps a later (partial) file out. Oct 2026 makes it Nov 2025 - Oct 2026 (12 months;
   Oct 2025 was partial); from then on it rolls (start and end move one month).

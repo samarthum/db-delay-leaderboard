@@ -17,7 +17,7 @@
 - 25% of the price paid for 60-119 min, 50% from 120, measured at the destination on the ticket (doors open) against the published timetable. Return ticket sold at one price: half the fare. DB pays nothing under EUR 4. Same percentages for Sparpreis/Super Sparpreis/Flexpreis.
 - No compensation if the rider took the Art. 18 refund, was rerouted and arrived under 60 min late, or the delay was announced before purchase.
 - Refusal (Art. 19(10), since June 2023): extreme weather/disasters, public health crisis, passenger fault, unavoidable third-party acts (persons on track, cable theft, police, on-board emergency, sabotage). NOT own-staff strikes, other operators on the track, or infrastructure/station-manager failures. DB says ordinary storms do not count and it pays after strikes. Track works, signal faults and train defects are not on the list (inferred, no case law found).
-- Deadline conflict: Regulation says complaints within 3 months; DB currently accepts ~12 months "until further notice"; its conditions time-bar claims one year after ticket validity. Publish both and say "claim soon".
+- Deadline (re-read 1 Dec 2026): DB's FAQ (bahn.de/faq/pk/service/buchung/fahrgastrechte) says claims within 12 months of the incident, no longer "until further notice"; some foreign operators use 3 months. The page says 12 months (DB) + the 3-month note for operators abroad; the old "3 months to be safe" line is gone.
 - Season tickets: EUR 5/7.50 per 60+ min case (delays of 20+ min may be added, cap 25%); BahnCard 100 EUR 10/15, cap 25%, no adding. Deutschland-Ticket is not valid on ICE/IC/EC (listed exceptions); a regional+ICE combination is two contracts.
 - Claim channels: DB Navigator, bahn.de account/order search, form by post to Servicecenter Fahrgastrechte (60647 Frankfurt), EU form; then Schlichtungsstelle Reise & Verkehr (free), Eisenbahn-Bundesamt.
 - Self-booking (Art. 18(3)): needs an expected delay of 60+ min; the 100 minutes run from the scheduled departure of the delayed or cancelled train OR of the missed connection (not of the trip start); cost must be necessary and reasonable; DB does not pay taxi, plane or private pick-up in that case (it does pay up to EUR 120 for other transport at night).
@@ -63,8 +63,7 @@ Owner brief: DB makes this bureaucratic; explain with diagrams and visuals, not 
 - Verified: EVO §3(4) makes the Deutschland-Ticket "erheblich ermäßigt"; the EUR 120 night rule still applies to it
   (DB FAQ even allows an ICE then); 20 min domestic / 60 min cross-border train-binding trigger; BahnCard 100 no adding.
 - EVO links: use `gesetze-im-internet.de/evo_2023/`; the old `/evo/` path returns 404.
-- Open: bahn.de now says claims must be filed within 12 months while the conditions time-bar one year after ticket
-  validity; the main page's 3-month vs ~12-month wording should be re-checked against that.
+- Deadline wording re-checked 1 Dec 2026: the page now says 12 months (see "Deadline" above).
 - Cut pass (same day, owner): "every line must fight for its place" and "don't go crazy on legal conditions". The
   guides keep only triggers, amounts and the conditions that decide a claim; niche caveats (cross-border carrier
   limit, 3-night hotel cap, special trains, EVO/Article citations in body text) and FAQ items that repeated the page

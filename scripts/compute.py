@@ -21,6 +21,7 @@ import sys
 import tempfile
 import time
 import unicodedata
+import urllib.error
 import urllib.request
 import zlib
 from datetime import datetime, timezone
@@ -31,6 +32,9 @@ import duckdb
 
 HF_TREE = "https://huggingface.co/api/datasets/piebro/deutsche-bahn-data/tree/main/monthly_processed_data"
 HF_FILE = "https://huggingface.co/datasets/piebro/deutsche-bahn-data/resolve/main/monthly_processed_data/data-{}.parquet"
+# Fallback for a month piebro has not published yet: the same file rebuilt on our VPS from his raw_data
+# (~/gp-selfbuild/fallback.sh, verified identical to his published months) and attached to this GitHub release.
+FALLBACK_RELEASE = "https://api.github.com/repos/samarthum/db-delay-leaderboard/releases/tags/monthly-fallback"
 STATIONS_CSV = "https://raw.githubusercontent.com/trainline-eu/stations/master/stations.csv"
 FILE_RE = re.compile(r"(?:^|/)data-(\d{4}-\d{2})\.parquet$")
 PUBLISHED_MONTHS = 12
@@ -140,7 +144,32 @@ def list_remote():
         m = FILE_RE.search(e.get("path", ""))
         if e.get("type") == "file" and m:
             out.append((m.group(1), int(e["size"]), HF_FILE.format(m.group(1))))
+    # Months newer than piebro's newest only: an older gap would make the window skip a month silently.
+    newest = max((m for m, _, _ in out), default="")
+    for r in list_fallback():
+        if r[0] > newest:
+            log(f"{r[0]}: not on Hugging Face yet, using our self-built file from the monthly-fallback release")
+            out.append(r)
     return sorted(out)
+
+
+def list_fallback():
+    """[(month, bytes, url)] of self-built monthly files on the monthly-fallback release ([] when there is none)."""
+    req = urllib.request.Request(FALLBACK_RELEASE, headers={"User-Agent": "db-delay-leaderboard",
+                                                            "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            assets = json.load(resp).get("assets", [])
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return []
+        raise
+    out = []
+    for a in assets:
+        m = FILE_RE.search(a["name"])
+        if m:
+            out.append((m.group(1), int(a["size"]), a["browser_download_url"]))
+    return out
 
 
 def list_local(data_dir):
