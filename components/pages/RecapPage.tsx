@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Stats } from "@/lib/types";
 import { fmt1, fmtInt, fmtShare1, monthLong, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
+import { getMonthly } from "@/lib/data";
 import { getLatestMonthSlug, getMonthReport } from "@/lib/months";
 import { absoluteUrl, ogImagePath } from "@/lib/site";
 import { makeT } from "@/lib/t";
@@ -20,10 +21,24 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
   const span = spanLabel(w.firstMonth, w.lastMonth, lang);
   const shareText = t("recap.shareText", { span, avg: fmt1(ld.avgDelayMin, lang), late: fmtShare1(ld.latePct, lang), canc: fmtShare1(ld.cancelledPct, lang) });
   const latestMonth = getMonthReport(getLatestMonthSlug());
+  const series = getMonthly().series.longDistance.filter((m) => w.months.includes(m.month));
+  const worstM = series.reduce((a, b) => (b.avgDelayMin > a.avgDelayMin ? b : a));
+  const bestM = series.reduce((a, b) => (b.avgDelayMin < a.avgDelayMin ? b : a));
+  const faq = [
+    {
+      q: t("recap.faq.q1"),
+      a: t("recap.faq.a1", { avg: fmt1(ld.avgDelayMin, lang), span, late: fmtShare1(ld.latePct, lang), late60: fmtShare1(ld.late60Pct, lang), canc: fmtShare1(ld.cancelledPct, lang), ravg: fmt1(reg.avgDelayMin, lang) }),
+    },
+    { q: t("recap.faq.q2"), a: t("recap.faq.a2", { p6: fmtShare1(100 - ld.late6Pct, lang), span }) },
+    {
+      q: t("recap.faq.q3"),
+      a: t("recap.faq.a3", { worst: monthLong(worstM.month, lang), wavg: fmt1(worstM.avgDelayMin, lang), best: monthLong(bestM.month, lang), bavg: fmt1(bestM.avgDelayMin, lang) }),
+    },
+  ];
 
   return (
     <main id="main" className="container page">
-      <PageLd lang={lang} path={route(lang, "recap")} meta={recapMetadata(lang)} name={t("recap.title")} />
+      <PageLd lang={lang} path={route(lang, "recap")} meta={recapMetadata(lang)} name={t("recap.title")} faq={faq} />
       <p className="basis" style={{ marginTop: 18, fontWeight: 600, color: "var(--ink-2)", fontSize: 15 }}>
         {t("recap.kicker", { span, n: w.monthCount })}
       </p>
@@ -93,6 +108,22 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
           <Link href={route(lang, "home")} className="more" prefetch={false}>
             {t("more.next")} <Arrow />
           </Link>
+        </div>
+      </section>
+
+      <section className="sec" aria-labelledby="recap-faq">
+        <h2 id="recap-faq">{t("recap.faq.title")}</h2>
+        <div className="folds" style={{ marginTop: 14 }}>
+          {faq.map((f) => (
+            <details key={f.q} className="fold">
+              <summary>
+                <span>{f.q}</span>
+              </summary>
+              <div className="body">
+                <p style={{ margin: 0 }}>{f.a}</p>
+              </div>
+            </details>
+          ))}
         </div>
       </section>
     </main>

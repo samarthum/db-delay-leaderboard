@@ -107,12 +107,14 @@ export function homeMetadata(lang: Lang): Metadata {
 
 export function rankingMetadata(lang: Lang): Metadata {
   const t = makeT(lang);
-  const title = t("seo.ranking.title");
+  const { window: w, rankings } = getStats();
+  const top = rankings.longDistance.minutes[0];
+  const title = t("seo.ranking.title", { year: w.lastMonth.slice(0, 4) });
   return pageMetadata({
     lang,
-    title,
+    title: { absolute: title.length > 62 ? title : `${title} · ${SITE_NAME}` },
     socialTitle: title,
-    description: t("seo.ranking.desc", { span: windowSpan(lang) }),
+    description: t("seo.ranking.desc", { span: windowSpan(lang), train: top.name, avg: fmt1(top.minutes.avg, lang) }),
     path: route(lang, "ranking"),
     image: "home",
     imageAlt: t("seo.home.alt", { pct: fmtShare1(networkLate().pct, lang), span: windowSpan(lang) }),
@@ -252,10 +254,10 @@ export function recapMetadata(lang: Lang): Metadata {
   const { recap, window: w } = getStats();
   const ld = recap.longDistance;
   const span = spanLabel(w.firstMonth, w.lastMonth, lang);
-  const title = t("seo.recap.title", { span });
+  const title = t("seo.recap.title", { span, avg: fmt1(ld.avgDelayMin, lang) });
   return pageMetadata({
     lang,
-    title,
+    title: { absolute: title.length > 62 ? title : `${title} · ${SITE_NAME}` },
     socialTitle: title,
     description: t("seo.recap.desc", {
       avg: fmt1(ld.avgDelayMin, lang),

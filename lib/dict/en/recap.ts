@@ -17,4 +17,11 @@ export const recap = {
   "recap.how": "How this is counted",
   "recap.howText": "The window is {n} full months, {span}. Delay is the minutes late at the last stop. A trip counts as late at {late} minutes. Night trains are left out.",
   "recap.links": "[Look up a train]({home}) or see [the most delayed trains and lines]({ranking}).",
+  "recap.faq.title": "Questions and answers",
+  "recap.faq.q1": "How late are Deutsche Bahn trains on average?",
+  "recap.faq.a1": "Long-distance trains arrived {avg} min late on average at their last stop, {span}. {late} of trips were 15 or more minutes late and {late60} an hour or more; {canc} were cancelled. Regional trains averaged {ravg} min.",
+  "recap.faq.q2": "How punctual is Deutsche Bahn by its own measure?",
+  "recap.faq.a2": "Deutsche Bahn counts a train as punctual if it arrives less than 6 minutes late. By that rule, {p6} of long-distance trips were punctual at their last stop, {span}.",
+  "recap.faq.q3": "Which month had the most delays?",
+  "recap.faq.a3": "{worst}, with long-distance trains {wavg} min late on average. The best month was {best} at {bavg} min.",
 } as const;

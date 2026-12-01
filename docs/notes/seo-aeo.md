@@ -32,3 +32,19 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   address" tool is for moving a verified site and is not needed: the old host was never a Search Console property.
 - No `SearchAction` (sitelinks search box): the search box is client-side with no `?q=` result page worth indexing.
 - No per-route `Dataset` or `Place` markup: thousands of near-identical datasets add noise, not signal.
+
+## Answer-first pages (1 Dec 2026)
+- Search Console baseline (28 days to 1 Dec 2026): 305 clicks, 10.9k impressions, avg position 12.8; 870 indexed,
+  854 "Discovered, currently not indexed" (crawl budget / authority, not quality: only 1 crawled-not-indexed).
+  Non-brand queries with demand: "unpünktlichster zug deutschlands", "unpünktlichste züge deutschland",
+  "durchschnittliche verspätung deutsche bahn minuten", train numbers.
+- Rankings (`RankingPage.tsx`): one answer sentence under the lead (most delayed train, route, regional line, each
+  linked) and a 4-question FAQ fold (visible text = `FAQPage` JSON-LD). Recap (`RecapPage.tsx`): 3-question FAQ
+  (average delay, DB's 6-minute punctuality, worst/best month from `monthly.json`). All numbers come from the
+  committed data files, so they move with each refresh.
+- Titles: ranking carries the window's last year ("... in 2026"), recap leads with the average minutes and says
+  "long-distance" (the figure excludes regional trains). Titles over 62 chars drop the "· Zugmonitor" suffix.
+- German: `{span}` renders "Nov. 2025 bis Okt. 2026", so mid-sentence it needs "Von {span} ..."; RE is "der", RB
+  "die", so write "die Linie {line}".
+- Manual GSC "Request indexing" works from the header inspect box (the `/inspect?id=` deep link 404s), one URL per
+  call; IndexNow takes a JSON POST of a URL list with the key in `scripts/indexnow.mjs`.
