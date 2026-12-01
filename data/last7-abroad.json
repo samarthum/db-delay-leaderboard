@@ -1,0 +1,411 @@
+{
+  "generatedAt": "2026-12-01T11:13:08Z",
+  "source": "Transitous (open realtime feeds of European railways)",
+  "days": [
+    "2026-12-01"
+  ],
+  "trains": {
+    "EC 132": {
+      "o": "Wroclaw Glowny",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "EC 212": {
+      "o": "Klagenfurt Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "EC 393": {
+      "o": "København H",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ECE 150": {
+      "o": "Milano Centrale",
+      "dep": {
+        "2026-12-01": 5
+      }
+    },
+    "ECE 393": {
+      "o": "København H",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ECE 8": {
+      "o": "Basel SBB",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 103": {
+      "d": "Basel SBB",
+      "arr": {
+        "2026-12-01": "x"
+      }
+    },
+    "ICE 1067": {
+      "o": "Basel Bad Bf",
+      "dep": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 108": {
+      "o": "Chur",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 11": {
+      "o": "Bruxelles Midi",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 116": {
+      "o": "Graz Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 118": {
+      "o": "Graz Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 1206": {
+      "o": "Kufstein",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 121": {
+      "o": "Amsterdam Centraal",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 1214": {
+      "o": "Wien Hbf",
+      "dep": {
+        "2026-12-01": 5
+      }
+    },
+    "ICE 123": {
+      "o": "Amsterdam Centraal",
+      "dep": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 13": {
+      "o": "Bruxelles Midi",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 141": {
+      "o": "Amsterdam Centraal",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 143": {
+      "o": "Amsterdam Centraal",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 145": {
+      "o": "Amsterdam Centraal",
+      "dep": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 147": {
+      "o": "Amsterdam Centraal",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 15": {
+      "o": "Bruxelles Midi",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 18": {
+      "d": "Bruxelles Midi",
+      "arr": {
+        "2026-12-01": 5
+      }
+    },
+    "ICE 200": {
+      "o": "Zürich HB",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 204": {
+      "o": "Basel SBB",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 210": {
+      "o": "Graz Hbf",
+      "dep": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 216": {
+      "o": "Innsbruck Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 220": {
+      "d": "Amsterdam Centraal",
+      "arr": {
+        "2026-12-01": 21
+      }
+    },
+    "ICE 222": {
+      "d": "Amsterdam Centraal",
+      "arr": {
+        "2026-12-01": 15
+      }
+    },
+    "ICE 225": {
+      "o": "Amsterdam Centraal",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 240": {
+      "d": "Amsterdam Centraal",
+      "arr": {
+        "2026-12-01": -1
+      }
+    },
+    "ICE 242": {
+      "d": "Amsterdam Centraal",
+      "arr": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 267": {
+      "o": "Basel SBB",
+      "dep": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 271": {
+      "d": "Brig",
+      "arr": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 273": {
+      "d": "Zürich HB",
+      "arr": {
+        "2026-12-01": 10
+      }
+    },
+    "ICE 278": {
+      "o": "Brig",
+      "dep": {
+        "2026-12-01": 10
+      }
+    },
+    "ICE 311": {
+      "o": "Antwerpen Centraal",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 312": {
+      "d": "Antwerpen Centraal",
+      "arr": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 316": {
+      "d": "Bruxelles Midi",
+      "arr": {
+        "2026-12-01": 2
+      }
+    },
+    "ICE 372": {
+      "o": "Interlaken West",
+      "dep": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 374": {
+      "o": "Basel SBB",
+      "dep": {
+        "2026-12-01": 2
+      }
+    },
+    "ICE 376": {
+      "o": "Basel SBB",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 9558": {
+      "d": "Paris Est",
+      "arr": {
+        "2026-12-01": 1
+      }
+    },
+    "ICE 9568": {
+      "d": "Strasbourg",
+      "arr": {
+        "2026-12-01": 18
+      }
+    },
+    "ICE 9571": {
+      "o": "Strasbourg",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "ICE 9578": {
+      "d": "Strasbourg",
+      "arr": {
+        "2026-12-01": 39
+      }
+    },
+    "ICE 9591": {
+      "o": "Paris Est",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 112": {
+      "o": "Wien Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 1292": {
+      "o": "Salzburg Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 1296": {
+      "o": "Salzburg Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 13463": {
+      "o": "København H",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 13465": {
+      "o": "København H",
+      "dep": {
+        "2026-12-01": 2
+      }
+    },
+    "RJ 286": {
+      "o": "Innsbruck Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 288": {
+      "o": "Innsbruck Hbf",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 393": {
+      "o": "København H",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 84": {
+      "o": "Venezia Santa Lucia",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJ 86": {
+      "o": "Verona Porta Nuova",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJX 265": {
+      "d": "Wien Hbf",
+      "arr": {
+        "2026-12-01": 38
+      }
+    },
+    "RJX 62": {
+      "o": "Budapest-Kelenföld",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJX 64": {
+      "o": "Budapest-Kelenföld",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "RJX 68": {
+      "o": "Budapest-Keleti",
+      "dep": {
+        "2026-12-01": "x"
+      }
+    },
+    "TGV 9530": {
+      "d": "Paris Est",
+      "arr": {
+        "2026-12-01": -1
+      }
+    },
+    "TGV 9561": {
+      "o": "Strasbourg",
+      "dep": {
+        "2026-12-01": 1
+      }
+    },
+    "TGV 9571": {
+      "o": "Strasbourg",
+      "dep": {
+        "2026-12-01": 0
+      }
+    },
+    "TGV 9576": {
+      "d": "Strasbourg",
+      "arr": {
+        "2026-12-01": 10
+      }
+    },
+    "TGV 9578": {
+      "d": "Strasbourg",
+      "arr": {
+        "2026-12-01": 39
+      }
+    },
+    "TGV 9583": {
+      "o": "Marseille Saint-Charles",
+      "dep": {
+        "2026-12-01": 0
+      }
+    }
+  }
+}
