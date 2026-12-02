@@ -42,7 +42,7 @@ MAPS = {"connection-pairs.json": [(), ("*", "s")], "connections-daypart.json": [
 # last-stop fix moves ~4% of long-distance runs' measuring stop; a month moving more than this is a bug, not a fix.
 RECOMPUTE_MAX_AVG_MOVE = 2.0  # minutes
 RECOMPUTE_MAX_MEASURED_MOVE = 0.05  # share
-# Adding a month: how far the OLD window's last month may move (runs crossing midnight into the new month get their final
+# Adding a month: how far the window's edge months may move (old last month; new first month when the start moves) (runs crossing midnight into the new month get their final
 # stop from the new month's file). Real October 2026: 0.2% of runs, 0.01 min. Anything bigger is a bug.
 EDGE_MAX_SHARE_MOVE = 0.01  # share of runs / measured runs
 EDGE_MAX_AVG_MOVE = 0.5  # minutes
@@ -219,20 +219,26 @@ def gate(args):
             check(mb <= RECOMPUTE_MAX_MEASURED_MOVE, f"{cat}: measured runs per month moved at most {100 * mb:.2f}% ({mb_m}); "
                   f"limit {100 * RECOMPUTE_MAX_MEASURED_MOVE:.0f}%")
         else:
-            # The old window's last month may shift a little when a month is added: a run that starts on its last evening
-            # and ends after midnight takes its final stop from the NEW month's file, which the old window did not have
-            # (Oct 2026: 57 of ~30,000 long-distance runs, average +0.01 min). Every earlier month must be identical.
-            edge = wo["lastMonth"] if args.expect == "advance" else None
+            # The window's edges may shift a little when a month is added. Old last month: a run that starts on its last
+            # evening and ends after midnight takes its final stop from the NEW month's file, which the old window did not
+            # have (Oct 2026: 57 of ~30,000 long-distance runs, average +0.01 min). New first month, when the start moves:
+            # the same runs at the other end lose the stops they had in the month that left the window (first seen Dec
+            # 2025, when Nov 2026 was added). Every other month must be identical.
+            edges = {}
+            if args.expect == "advance":
+                edges[wo["lastMonth"]] = "old window's last month"
+                if wn["firstMonth"] != wo["firstMonth"]:
+                    edges[wn["firstMonth"]] = "new window's first month"
             diff = [m["month"] for m in same if m != old_by[m["month"]]]
-            other = [d for d in diff if d != edge]
+            other = [d for d in diff if d not in edges]
             check(not other, f"{cat}: {len(same) - len(diff)} months both windows hold are unchanged" + (f" (differ: {other})" if other else ""))
-            if edge in diff:
+            for edge in [d for d in diff if d in edges]:
                 o, n = old_by[edge], next(m for m in same if m["month"] == edge)
                 runs_move = abs(n["runs"] - o["runs"]) / max(o["runs"], 1)
                 meas_move = abs(n["measured"] - o["measured"]) / max(o["measured"], 1)
                 avg_move = abs((n["avgDelayMin"] or 0) - (o["avgDelayMin"] or 0))
                 check(runs_move <= EDGE_MAX_SHARE_MOVE and meas_move <= EDGE_MAX_SHARE_MOVE and avg_move <= EDGE_MAX_AVG_MOVE,
-                      f"{cat}: {edge} (old window's last month) shifted by runs crossing midnight: runs {o['runs']:,} -> {n['runs']:,}, "
+                      f"{cat}: {edge} ({edges[edge]}) shifted by runs crossing midnight: runs {o['runs']:,} -> {n['runs']:,}, "
                       f"measured {o['measured']:,} -> {n['measured']:,}, average {o['avgDelayMin']} -> {n['avgDelayMin']} min "
                       f"(limits {100 * EDGE_MAX_SHARE_MOVE:.0f}% and {EDGE_MAX_AVG_MOVE} min)")
         runs = sorted(m["runs"] for m in mn["series"][cat][:-1]) or [mn["series"][cat][-1]["runs"]]
