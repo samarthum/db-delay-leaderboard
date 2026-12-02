@@ -1,0 +1,149 @@
+{
+  "month": "2026-11",
+  "generatedAt": "2026-12-02T10:27:21Z",
+  "windowMonths": 12,
+  "worseMonths": 5,
+  "longDistance": {
+    "runs": 29013,
+    "measured": 27367,
+    "avgDelayMin": 16.8,
+    "medianDelayMin": 7.0,
+    "fullCancelPct": 1.9
+  },
+  "prevMonth": {
+    "month": "2026-10",
+    "avgDelayMin": 16.1,
+    "fullCancelPct": 2.1
+  },
+  "regional": {
+    "runs": 664853,
+    "measured": 628160,
+    "avgDelayMin": 3.9,
+    "fullCancelPct": 2.2
+  },
+  "minTrainRuns": 15,
+  "worstTrains": [
+    {
+      "name": "ICE 854",
+      "slug": "ice-854",
+      "origin": "Berlin Hauptbahnhof",
+      "dest": "Köln Hbf",
+      "runs": 29,
+      "avg": 70.6
+    },
+    {
+      "name": "ICE 844",
+      "slug": "ice-844",
+      "origin": "Berlin Ostbahnhof",
+      "dest": "Köln Hbf",
+      "runs": 29,
+      "avg": 64.6
+    },
+    {
+      "name": "ICE 856",
+      "slug": "ice-856",
+      "origin": "Berlin Hauptbahnhof",
+      "dest": "Köln Hbf",
+      "runs": 30,
+      "avg": 63.9
+    },
+    {
+      "name": "ICE 106",
+      "slug": "ice-106",
+      "origin": "Basel SBB",
+      "dest": "Hamburg-Altona",
+      "runs": 30,
+      "avg": 59.0
+    },
+    {
+      "name": "ICE 645",
+      "slug": "ice-645",
+      "origin": "Köln Hbf",
+      "dest": "Berlin Ostbahnhof",
+      "runs": 30,
+      "avg": 57.6
+    },
+    {
+      "name": "FLX 1325",
+      "slug": "flx-1325",
+      "origin": "Köln Hbf",
+      "dest": "Leipzig Hbf",
+      "runs": 22,
+      "avg": 57.6
+    },
+    {
+      "name": "ICE 556",
+      "slug": "ice-556",
+      "origin": "Berlin Südkreuz",
+      "dest": "Köln Hbf",
+      "runs": 28,
+      "avg": 53.9
+    },
+    {
+      "name": "ICE 554",
+      "slug": "ice-554",
+      "origin": "Berlin Südkreuz",
+      "dest": "Köln Hbf",
+      "runs": 28,
+      "avg": 53.5
+    },
+    {
+      "name": "FLX 1328",
+      "slug": "flx-1328",
+      "origin": "Berlin Südkreuz",
+      "dest": "Köln Hbf",
+      "runs": 21,
+      "avg": 52.9
+    },
+    {
+      "name": "ICE 1020",
+      "slug": "ice-1020",
+      "origin": "Nürnberg Hbf",
+      "dest": "Hamburg-Altona",
+      "runs": 27,
+      "avg": 52.2
+    }
+  ],
+  "bestTrains": [
+    {
+      "name": "ICE 312",
+      "slug": "ice-312",
+      "origin": "Köln Hbf",
+      "dest": "Antwerpen Centraal",
+      "runs": 30,
+      "avg": -4.0
+    },
+    {
+      "name": "RJ 85",
+      "slug": "rj-85",
+      "origin": "München Hbf",
+      "dest": "Venezia Santa Lucia",
+      "runs": 29,
+      "avg": -2.9
+    },
+    {
+      "name": "EC 431",
+      "slug": "ec-431",
+      "origin": "Berlin Gesundbrunnen",
+      "dest": "Przemysl Glowny",
+      "runs": 18,
+      "avg": -2.8
+    },
+    {
+      "name": "ICE 2267",
+      "slug": "ice-2267",
+      "origin": "Basel Bad Bf",
+      "dest": "Stuttgart Hbf",
+      "runs": 15,
+      "avg": -2.5
+    },
+    {
+      "name": "EC 48",
+      "slug": "ec-48",
+      "origin": "Warszawa Wschodnia",
+      "dest": "Berlin Hauptbahnhof",
+      "runs": 30,
+      "avg": -0.7
+    }
+  ]
+}
