@@ -161,7 +161,8 @@ export function unitMetadata(u: UnitSummary & { histogram?: { lo: number | null;
     title,
     socialTitle: title,
     // A trip too short for a % figure has no "x% of the trip time": the sentence goes without it.
-    description: t(u.percent.avg === null ? "seo.unit.descNoPct" : "seo.unit.desc", {
+    // Live trains lead with today (searches are "ICE 614 heute"); a ranked train keeps its rank sentence instead.
+    description: t(!rank && u.category !== "regional" && hasLiveTrain(u.name) ? "seo.unit.descLive" : u.percent.avg === null ? "seo.unit.descNoPct" : "seo.unit.desc", {
       rank: rank ? `${rank} ` : "",
       name: u.name,
       route: routeOf(u),
@@ -191,7 +192,7 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
   const description =
     avg < 0
       ? t("seo.unit.descEarly", { name, route: routeStr, avg: fmt1(-avg, lang), span, n: fmtInt(measured, lang) })
-      : t("seo.unit.descNoPct", { rank: "", name, route: routeStr, avg: fmt1(avg, lang), span, n: fmtInt(measured, lang) });
+      : t(hasLiveTrain(name) ? "seo.unit.descLive" : "seo.unit.descNoPct", { rank: "", name, route: routeStr, avg: fmt1(avg, lang), span, n: fmtInt(measured, lang) });
   return pageMetadata({
     lang,
     title,

@@ -111,3 +111,8 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - Custom domain (`NEXT_PUBLIC_SITE_URL`, see README).
 - GitHub Actions warn that the workflows' actions (checkout, setup-python, setup-node, upload-artifact) still run on
   the deprecated Node 20: bump them to their Node 24 majors in `last7.yml`, `monthly.yml` and `abroad.yml`.
+
+## Revenue (Dec 2026)
+- Route pages link to bahn.de's journey search (`lib/booking.ts`). Next: an affiliate programme (Trainline / Omio / DB via Awin; the owner applies), then swap the URL and use `rel="sponsored"`.
+- Train pages for live trains lead with "today" in title and description (searches are "ICE 614 heute").
+- Later: delay alerts by email (a list we own), once traffic is bigger. Display ads not worth it at ~200 visitors/day.

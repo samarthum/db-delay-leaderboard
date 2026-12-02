@@ -17,6 +17,7 @@ export const routes = {
   "route.kicker": "Route",
   "route.back": "All routes",
   "route.rank": "No. {n} of {total} for delays",
+  "route.book": "Tickets {from} → {to} on bahn.de",
   "route.sub": "{n} long-distance trains, {dur} planned.",
   "route.db6": "By Deutsche Bahn's own rule, anything from 6 minutes counts as late: {pct} of these trips.",
   "route.avgTile": "Average delay",

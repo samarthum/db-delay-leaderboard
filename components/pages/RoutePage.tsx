@@ -22,6 +22,7 @@ import { TrainList, type TrainRow } from "../TrainList";
 import { RememberPage, StickyTitle } from "../PageTools";
 import { PageLd } from "../PageLd";
 import { routeMetadata } from "@/lib/seo";
+import { bookingUrl } from "@/lib/booking";
 
 
 function trainHref(t: RouteTrain, slugMap: Map<string, string>, lang: Lang): string | null {
@@ -104,6 +105,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
     </dl>
   );
 
+  const book = bookingUrl(r.from, r.to);
   return (
     <main id="main" className="container page">
       <PageLd lang={lang} path={route(lang, "route", r.slug)} meta={routeMetadata(r, lang)} name={`${r.from} → ${r.to}`} trail={[{ name: t("nav.ranking"), path: route(lang, "ranking") }, { name: t("routes.title"), path: route(lang, "routes") }]} />
@@ -152,6 +154,11 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
           <section className="blk" aria-labelledby="trains">
             <h2 id="trains">{t("route.trains.heading")}</h2>
             <TrainList rows={trainRows} lang={lang} />
+            {book ? (
+              <a className="cta" href={book} rel="nofollow noopener" target="_blank">
+                {t("route.book", { from: r.from, to: r.to })} <Arrow />
+              </a>
+            ) : null}
           </section>
         </div>
 

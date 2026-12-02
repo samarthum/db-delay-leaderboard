@@ -19,6 +19,7 @@ export const routesDe: Record<keyof typeof routes, string> = {
   "route.kicker": "Strecke",
   "route.back": "Alle Strecken",
   "route.rank": "Platz {n} von {total} im Verspätungsranking",
+  "route.book": "Tickets {from} → {to} bei bahn.de",
   "route.sub": "{n} Fernzüge, {dur} Fahrzeit laut Fahrplan.",
   "route.db6": "Nach der eigenen Regel der Deutschen Bahn gilt eine Fahrt ab 6 Minuten Verspätung als verspätet. Das trifft auf {pct} dieser Fahrten zu.",
   "route.avgTile": "Verspätung im Schnitt",
