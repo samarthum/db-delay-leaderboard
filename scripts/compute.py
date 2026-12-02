@@ -155,8 +155,10 @@ def list_remote():
 
 def list_fallback():
     """[(month, bytes, url)] of self-built monthly files on the monthly-fallback release ([] when there is none)."""
-    req = urllib.request.Request(FALLBACK_RELEASE, headers={"User-Agent": "db-delay-leaderboard",
-                                                            "Accept": "application/vnd.github+json"})
+    headers = {"User-Agent": "db-delay-leaderboard", "Accept": "application/vnd.github+json"}
+    if os.environ.get("GITHUB_TOKEN"):  # Actions runners share IPs: the anonymous limit (60/h) runs out
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    req = urllib.request.Request(FALLBACK_RELEASE, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             assets = json.load(resp).get("assets", [])

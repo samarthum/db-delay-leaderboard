@@ -52,6 +52,8 @@ jobs:
   refresh:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
+    env:
+      GITHUB_TOKEN: ${{ github.token }}  # compute.py lists the monthly-fallback release (anonymous API limit is shared)
     steps:
       - uses: actions/checkout@v4.2.2
 
