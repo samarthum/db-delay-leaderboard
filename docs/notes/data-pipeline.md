@@ -28,7 +28,8 @@ Source: monthly Parquet in `$GP_PARQUET` (piebro/deutsche-bahn-data, CC BY 4.0),
   before it; otherwise every later step is skipped (no-op, idempotent). It replaced `refresh.yml`, which re-ran
   `compute.py` alone (new stats beside old routes, stops, connections).
 - Fallback (Dec 2026): if piebro has not published by the 3rd, the VPS timer `gp-fallback.timer` (05:30 UTC, 2nd-10th;
-  `~/gp-selfbuild/fallback.sh`) rebuilds the month from his `raw_data` (`~/gp-selfbuild/hc/fused.py`, ~7 min) and
+  `scripts/selfbuild/fallback.sh`, run from the VPS checkout; data in `~/gp-selfbuild`) rebuilds the month from his
+  `raw_data` (`scripts/selfbuild/fused.py`, ~7 min; setup in `scripts/selfbuild/README.md`) and
   attaches it to the GitHub release `monthly-fallback`. `compute.list_remote()` adds release files for months newer
   than his newest, so `plan` and the download need no change. Once he publishes, the timer diffs ours against his
   (EXCEPT ALL both ways), removes our asset when identical, and exits 1 (`state/YYYY-MM.different`) if not. Oct 2026:

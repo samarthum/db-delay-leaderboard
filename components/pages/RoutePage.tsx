@@ -23,6 +23,7 @@ import { RememberPage, StickyTitle } from "../PageTools";
 import { PageLd } from "../PageLd";
 import { routeMetadata } from "@/lib/seo";
 import { bookingUrl } from "@/lib/booking";
+import { OutLink } from "../OutLink";
 
 
 function trainHref(t: RouteTrain, slugMap: Map<string, string>, lang: Lang): string | null {
@@ -155,9 +156,9 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
             <h2 id="trains">{t("route.trains.heading")}</h2>
             <TrainList rows={trainRows} lang={lang} />
             {book ? (
-              <a className="cta" href={book} rel="nofollow noopener" target="_blank">
+              <OutLink className="cta" href={book} name="bahn">
                 {t("route.book", { from: r.from, to: r.to })} <Arrow />
-              </a>
+              </OutLink>
             ) : null}
           </section>
         </div>

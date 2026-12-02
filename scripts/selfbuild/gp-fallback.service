@@ -1,0 +1,8 @@
+[Unit]
+Description=zugmonitor monthly fallback: build piebro's monthly parquet ourselves, verify or publish it
+[Service]
+Type=oneshot
+ExecStart=/home/hermes/projects/db-delay-leaderboard/scripts/selfbuild/fallback.sh
+Nice=10
+MemoryMax=20G
+TimeoutStartSec=5400

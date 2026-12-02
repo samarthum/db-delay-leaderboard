@@ -1,0 +1,7 @@
+[Unit]
+Description=zugmonitor monthly fallback (05:30 UTC on the 2nd-10th)
+[Timer]
+OnCalendar=*-*-02..10 05:30:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
