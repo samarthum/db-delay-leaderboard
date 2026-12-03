@@ -15,6 +15,8 @@ Output data/compensation.json:
   monthly   [{month, measured, p60, p120}]
   types     {ICE: {measured, p60, p120}, ...}
   routes    {slug: [trips, p60, p120]}   for the pages of data/routes.json (same pairs, same trips as routes.json)
+  trains    {"ICE 1541": [measured, n60, n120]}   every long-distance train number of the search index (same measured runs as
+            its search record), delay at the train's last stop; counts, so a page can say "4 of 340"
 """
 import argparse
 import importlib.util
@@ -52,6 +54,7 @@ def main():
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--stats", default="data/stats.json")
     ap.add_argument("--routes", default="data/routes.json")
+    ap.add_argument("--search", default="data/search", help="search index folder (s-*.json records) the per-train counts must match")
     ap.add_argument("--out", default="data/compensation.json")
     ap.add_argument("--memory-limit", default="1400MB")
     args = ap.parse_args()
@@ -87,7 +90,7 @@ def main():
     # One row per run: its delay at the last stop (by planned time, then stop number) that was not cancelled and has a planned arrival and a measured delay.
     con.execute(f"""
     create table r as
-    select run, any_value(tt) tt, min(start) start_plan, bool_and(canc) all_canc,
+    select run, any_value(tt) tt, any_value(num) num, min(start) start_plan, bool_and(canc) all_canc,
       arg_max(d, ord) filter (where not canc and arr_plan is not null and d is not null) delay
     from s group by run
     """)
@@ -119,6 +122,32 @@ def main():
         from r group by 1 order by 2 desc""").fetchall():
         if mm >= 500:
             types[tt] = {"measured": mm, "p60": pc(a60, mm), "p120": pc(a120, mm)}
+
+    # Trains: the long-distance train numbers of the search index, with the same measured runs and 15-minute share as their
+    # search record (both count a run at its last stop), or the trains are not the same trains.
+    search = {}
+    for f in sorted(Path(args.search).glob("s-*.json")):
+        for rec in json.loads(f.read_text()):
+            if rec[2] == 0:
+                search[f"{rec[0]} {rec[1]}"] = (rec[4], rec[6])
+    out_trains = {}
+    tcheck = {}
+    for tt, num, mm, nl, a60, a120 in con.execute(f"""
+        select tt, num, count(*) filter (where delay between {lo} and {hi}),
+          count(*) filter (where delay between {lo} and {hi} and delay >= {p['lateMinutes']}),
+          count(*) filter (where delay between {lo} and {hi} and delay >= 60),
+          count(*) filter (where delay between {lo} and {hi} and delay >= 120)
+        from r group by 1, 2""").fetchall():
+        name = f"{tt} {num}"
+        if name in search:
+            out_trains[name] = [mm, a60, a120]
+            tcheck[name] = (mm, 100 * nl / mm if mm else None)
+    # The search record rounds half up (31.25 -> 31.3), Python's round() to even: compare within half a decimal.
+    tbad = [n for n, (mm, late) in search.items()
+            if n not in tcheck or tcheck[n][0] != mm or tcheck[n][1] is None or abs(tcheck[n][1] - late) > 0.0501]
+    log(f"trains: {len(out_trains)} of {len(search)} search trains; {len(tbad)} differ in measured runs or 15-minute share {[(n, search[n], tcheck.get(n)) for n in tbad[:5]]}")
+    if not search or tbad:
+        sys.exit("trains do not reproduce the search index: not writing")
 
     # Routes: the same pairs and the same measured trips as data/routes.json (a run counts for A -> B when it departs from A and
     # is planned at B later; delay = arrival delay at B, the last row of B in the run).
@@ -153,10 +182,11 @@ def main():
 
     doc = {"generatedAt": stats.get("generatedAt"),
            "window": {k: window[k] for k in ("firstMonth", "lastMonth", "monthCount")},
-           "network": network, "monthly": monthly, "types": types, "routes": dict(sorted(out_routes.items()))}
+           "network": network, "monthly": monthly, "types": types, "routes": dict(sorted(out_routes.items())),
+           "trains": dict(sorted(out_trains.items()))}
     payload = json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n"
     Path(args.out).write_text(payload)
-    log(f"compensation: {len(out_routes)} routes, {len(payload) / 1e3:.0f} kB -> {args.out} in {time.time() - t0:.0f}s")
+    log(f"compensation: {len(out_routes)} routes, {len(out_trains)} trains, {len(payload) / 1e3:.0f} kB -> {args.out} in {time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":

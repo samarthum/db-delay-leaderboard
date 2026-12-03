@@ -25,7 +25,8 @@ Checked (exactly; averages and shares within 0.05 of the unrounded recompute, i.
                              15+ share, average; no row runs the other way (arrival more than 12 h after departure, or a
                              train whose measured runs A -> B by planned time differ from the row)
   connections.json           the change-time ladder of the two busiest stations
-  compensation.json          network, per month and per type: runs, cancelled, measured, 15/60/120+ counts
+  compensation.json          network, per month and per type: runs, cancelled, measured, 15/60/120+ counts; per train
+                             number: measured runs and 60/120+ counts
 connection-pairs.json is re-checked by tests/data/verify_bins.py. Exit 1 on any difference.
 """
 import argparse
@@ -533,6 +534,12 @@ def main():
     for t, v in comp["types"].items():
         rep.same("compensation.json", f"type {t} measured", v["measured"], ty.get(t, {}).get("m"))
         rep.same("compensation.json", f"type {t} p60", v["p60"], ty.get(t, {}).get("p60"))
+    if "trains" in comp:
+        tn = {r["unit"]: r for r in q(con, """select unit, count(*) filter (where ok) m, count(*) filter (where ok and delay >= 60) n60,
+                                             count(*) filter (where ok and delay >= 120) n120 from ld_ride group by unit""")}
+        for name, (m, n60, n120) in comp["trains"].items():
+            x = tn.get(name, {})
+            rep.same("compensation.json", f"train {name}", [m, n60, n120], [x.get("m"), x.get("n60"), x.get("n120")], exact=True)
 
     bad = rep.done()
     sys.exit(1 if bad else 0)

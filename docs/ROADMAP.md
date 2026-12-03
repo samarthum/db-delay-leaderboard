@@ -65,6 +65,11 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 23. Answer-first Rankings and Recap (1 Dec 2026): terse linked answer as the Rankings lead, worst/best month on Recap, titles aimed at
     "unpünktlichster Zug Deutschlands" and "durchschnittliche Verspätung" (`docs/notes/seo-aeo.md`).
 
+24. "What now?" on train pages (3 Dec 2026): when DB reports a train cancelled or 20+ min late, the live box adds one
+    action line, the next trains between the same stations, one guide link and the rules in a closed fold; a static
+    per-train fold with how often it ran 60+/120+ min late (new `trains` field in `data/compensation.json`); a new
+    "Train cancelled" / "Zug ausgefallen" guide. Rights research + review rounds per `docs/notes/compensation.md`.
+
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
@@ -107,6 +112,8 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - ~~Refresh history data monthly~~: done (`.github/workflows/monthly.yml`, Nov 2026). Open: also refresh
   `live_trains.py` (live lookups read the last two months; matters at the December timetable change).
 - Check the Free-plan terms of the DB API Marketplace for public use.
+- "What now?" on the leg view (`TripEnds.tsx`, `?on=&off=`): not built; there the rider's own stops are known, so the
+  tier could use the delay at their stop. Also on the search result card (regional trains): not built.
 - Rebuild the older test suites that were lost (live-unit with a DB mock, share-image size, voice) into `tests/`.
 - Custom domain (`NEXT_PUBLIC_SITE_URL`, see README).
 - GitHub Actions warn that the workflows' actions (checkout, setup-python, setup-node, upload-artifact) still run on

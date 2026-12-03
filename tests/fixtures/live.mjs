@@ -31,6 +31,12 @@ export const TRAIN = {
   onTime: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: run({ state: 'soon', pd: stamp(25), late: 0, pa: stamp(25 + dur(train)), lateArr: 0 }) }),
   // Departure known, arrival planned time missing in DB's feed (a real gap): no arrival claim.
   noArr: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: run({ state: 'soon', pd: stamp(25), late: 3, pa: null, lateArr: null }) }),
+  // "What now?" tiers (components/WhatNow.tsx): leaves in 15 min, 25 late (and 25 on arrival): 20+ tier, next trains shown.
+  late25: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: run({ state: 'soon', pd: stamp(15), late: 25, pa: stamp(15 + dur(train)), lateArr: 25 }) }),
+  // Running, 70 late on arrival: 60+ tier, the rider is aboard so no next trains.
+  late70: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: run({ state: 'running', pd: stamp(-30), late: 64, pa: stamp(-30 + dur(train)), lateArr: 70 }) }),
+  // Running, 130 late on arrival: 120+ tier.
+  late130: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: run({ state: 'running', pd: stamp(-30), late: 125, pa: stamp(-30 + dur(train)), lateArr: 130 }) }),
   cancelled: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: run({ state: 'cancelled', pd: stamp(30), late: null, canc: true, pa: null, lateArr: null }) }),
   // Running, new platform at departure, stop at destination cancelled.
   platform: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: run({ state: 'running', pd: stamp(-20), late: 5, plat: '12', platChanged: true, pa: stamp(-20 + dur(train)), lateArr: null, arrCanc: true }) }),

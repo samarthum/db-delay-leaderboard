@@ -79,7 +79,9 @@ try {
     const c = await p.locator('.livenow .ln-status').first().evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
     ok(!/29, 122, 73|127, 154, 28/.test(c), 'card onTime: square is not green ' + c); await close(p); }
   { const p = await open(card, { live: 'cancelled' }); const box = await text(p, '.livenow');
-    ok(/Cancelled/.test(box) && /What you can claim/.test(box) && !/Platform/.test(box), 'card cancelled: next steps, no platform'); await close(p); }
+    // On train pages the "What now?" block (components/WhatNow.tsx, tests/e2e/whatnow.mjs) replaces the old claim link.
+    const tier = await p.locator('.livenow [data-testid="whatnow"]').getAttribute('data-tier').catch(() => null);
+    ok(/Cancelled/.test(box) && tier === 'canc' && /Train binding is lifted/.test(box) && !/Platform/.test(box), 'card cancelled: next steps, no platform ' + tier); await close(p); }
   { const p = await open(card, { live: 'unknown' }); ok(/No live times for this train/.test(await text(p, 'main')), 'card unknown: says no live times'); await close(p); }
   { const p = await open(card, { live: 'busy' }); ok(/not available right now/.test(await text(p, 'main')), 'card busy: says unavailable'); await close(p); }
   { const p = await open(card, { live: 'disabled' }); ok(await p.locator('.livenow, .ln-next').count() === 0, 'card disabled: no live block'); await close(p); }

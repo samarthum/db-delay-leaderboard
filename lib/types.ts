@@ -314,6 +314,8 @@ export interface CompensationFile {
   types: Record<string, { measured: number; p60: number | null; p120: number | null }>;
   /** slug of a route page -> [measured trips, % 60+ min late, % 120+ min late] */
   routes: Record<string, [number, number | null, number | null]>;
+  /** long-distance train number ("ICE 1541") -> [measured runs, runs 60+ min late, runs 120+ min late] at its last stop */
+  trains?: Record<string, [number, number, number]>;
 }
 
 export interface RoutesFile {

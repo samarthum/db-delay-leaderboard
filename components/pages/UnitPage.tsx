@@ -21,6 +21,7 @@ import { ShareButton } from "../ShareButton";
 import { Columns, StopLine } from "../charts";
 import { RememberPage, StickyTitle } from "../PageTools";
 import { LiveNow } from "../LiveNow";
+import { TrainRights } from "../TrainRights";
 import { TripOrLive, WholeTrainDivider } from "../TripEnds";
 import { OwnStops } from "../OwnStops";
 import { LastWeek } from "../LastWeek";
@@ -206,6 +207,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
                     origin={fOrigin ? undefined : shortStation(t.origin)}
                     usualAvg={t.minutes.avg}
                     abroadUsualAvg={abroadDest?.avg}
+                    whatNow
                   />
                 ) : null
               }
@@ -261,6 +263,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
               </div>
             ) : null}
           </dl>
+          {!isLine ? <TrainRights train={t.name} endsAbroad={endsAbroad} lang={lang} /> : null}
 
           {canChange ? (
             <Link href={`${route(lang, "change")}?t=${encodeURIComponent(t.name)}`} className="rowlink" prefetch={false} style={{ borderBottom: "1px solid var(--rule)" }}>

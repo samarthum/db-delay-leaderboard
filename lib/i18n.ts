@@ -1,3 +1,4 @@
+import { COMP_GUIDES } from "./compGuides";
 /**
  * Two languages, two URL trees: English at /, German under /de/. Each tree has its own root layout
  * (route groups in app/), so <html lang> is right on every page of a static export.
@@ -29,13 +30,8 @@ export function langOfPath(pathname: string): Lang {
   return pathname === "/de" || pathname.startsWith("/de/") ? "de" : "en";
 }
 
-/** Localized slug pairs for passenger-rights sub-guides under /compensation/ and /de/entschaedigung/. */
-const COMP_SLUG_PAIRS: readonly [string, string][] = [
-  ["train-binding-lifted", "zugbindung-aufgehoben"],
-  ["deutschlandticket-delay", "deutschlandticket-verspaetung"],
-  ["hotel-taxi-missed-last-train", "hotel-taxi-letzter-zug"],
-  ["bahncard-100-season-ticket", "bahncard-100-zeitkarte"],
-];
+/** Localized slug pairs for passenger-rights sub-guides under /compensation/ and /de/entschaedigung/ (from the registry). */
+const COMP_SLUG_PAIRS: readonly [string, string][] = COMP_GUIDES.map((g) => [g.slug.en, g.slug.de]);
 
 /** The same page in the other language: "/worst/" -> "/de/schlechteste/". Unknown paths go home. */
 export function otherLangPath(pathname: string): { lang: Lang; path: string } {

@@ -37,7 +37,7 @@ OUTPUTS = ["stats.json", "monthly.json", "stations.json", "stops.json", "routes.
 OUTPUT_DIRS = ["trains", "lines", "search"]
 # Dicts keyed by data (train names, slugs, stations), whose keys may come and go: their values' shapes are compared.
 MAPS = {"connection-pairs.json": [(), ("*", "s")], "connections-daypart.json": [(), ("*",), ("*", "*")],
-        "compensation.json": [("routes",), ("types",)], "search/index.json": [("shards",), ("types",)]}
+        "compensation.json": [("routes",), ("types",), ("trains",)], "search/index.json": [("shards",), ("types",)]}
 # Recompute of the same window (a rule change): how far a month's network average and measured count may move. The
 # last-stop fix moves ~4% of long-distance runs' measuring stop; a month moving more than this is a bug, not a fix.
 RECOMPUTE_MAX_AVG_MOVE = 2.0  # minutes
@@ -127,7 +127,7 @@ def run(args):
         + (["--min-trips", str(args.min_trips)] if args.min_trips else []),
         ["connections.py", "--data-dir", args.data_dir, "--stats", stats, "--out", str(out / "connections.json")],
         ["compensation.py", "--data-dir", args.data_dir, "--stats", stats, "--routes", str(out / "routes.json"),
-         "--out", str(out / "compensation.json")],
+         "--search", str(out / "search"), "--out", str(out / "compensation.json")],
     ]
     for step in steps:
         t0 = time.time()
