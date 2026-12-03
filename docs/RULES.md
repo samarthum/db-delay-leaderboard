@@ -16,6 +16,9 @@ These came from the owner over many sessions. Follow them unless he says otherwi
 - A first-time visitor must never be confused: judge flows by entry point (shared card, search engine, home) and
   tap budget, not by looks.
 - New features get their own static URL, not a query string. Share pictures are portrait and must look good.
+- Calm and clean is the differentiator (owner, 3 Dec 2026): other train sites are overrun with junk; ours is a quiet
+  place to track your train. Add as little text and UI as possible. Rights and legal detail always sit in closed
+  native `<details>` folds (site fold style), never as open text; when in doubt, show less.
 - Tone: deadpan and factual. No live claim the data does not support: say "no delay reported", never "on time".
 - Lean, no spend: free data and free tiers only. Never create an account or key in the owner's name; sign-ups,
   captchas and legal tick boxes are his steps.

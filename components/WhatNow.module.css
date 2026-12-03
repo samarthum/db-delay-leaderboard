@@ -34,6 +34,7 @@
   text-underline-offset: 3px;
 }
 .wn .fold {
+  margin-top: 12px;
   border-top: 1px solid var(--rule);
   border-bottom: 0;
 }

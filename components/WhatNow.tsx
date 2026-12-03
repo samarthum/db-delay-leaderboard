@@ -148,22 +148,13 @@ export function WhatNow({ train, run, from, to, lang }: { train: string; run: Li
           </table>
         </div>
       ) : null}
-      <p className={s.links}>
-        {wantAlt && !(alt && alt.length > 0) ? (
+      {wantAlt && !(alt && alt.length > 0) ? (
+        <p className={s.links}>
           <TrackedLink name="route" href={allHref}>
             {t("live.others", { from, to })}
           </TrackedLink>
-        ) : null}
-        {g ? (
-          <TrackedLink name={`guide-${g.id}`} href={route(lang, "compensation", g.slug[lang])}>
-            {t(`${g.prefix}.navTitle` as Key)}
-          </TrackedLink>
-        ) : (
-          <TrackedLink name="comp" href={route(lang, "compensation")}>
-            {t("wn.calc")}
-          </TrackedLink>
-        )}
-      </p>
+        </p>
+      ) : null}
       <details className={`fold ${s.fold}`}>
         <summary>
           <span>{t("wn.rights")}</span>
@@ -184,6 +175,17 @@ export function WhatNow({ train, run, from, to, lang }: { train: string; run: Li
               </li>
             ))}
           </ul>
+          <p className={s.links}>
+            {g ? (
+              <TrackedLink name={`guide-${g.id}`} href={route(lang, "compensation", g.slug[lang])}>
+                {t(`${g.prefix}.navTitle` as Key)}
+              </TrackedLink>
+            ) : (
+              <TrackedLink name="comp" href={route(lang, "compensation")}>
+                {t("wn.calc")}
+              </TrackedLink>
+            )}
+          </p>
         </div>
       </details>
     </div>

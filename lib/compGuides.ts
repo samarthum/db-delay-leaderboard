@@ -24,7 +24,7 @@ export const COMP_GUIDES: readonly CompGuideSpec[] = [
     slug: { en: "train-cancelled", de: "zug-ausgefallen" },
     prefix: "cg.ca",
     facts: ["now", "60", "120"],
-    yesCount: 4,
+    yesCount: 3,
     noCount: 2,
     stepsCount: 3,
     faqCount: 1,

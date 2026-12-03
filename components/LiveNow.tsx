@@ -237,7 +237,6 @@ export function LiveNow({
             {s.text}
           </p>
         )}
-        {run.canc ? <p className="ln-beyond">{t("live.cancBoth", { from, to })}</p> : null}
         {run.canc && !wn ? (
           <p className="ln-after">
             <Link href={othersHref} prefetch={false}>
@@ -272,7 +271,7 @@ export function LiveNow({
           </Link>
         </p>
       ) : null}
-      {vsText ? <p className="ln-vs">{vsText}</p> : null}
+      {vsText && !wn ? <p className="ln-vs">{vsText}</p> : null}
       {wn ? <WhatNow train={train} run={run} from={from} to={to} lang={lang} /> : null}
       <p className="ln-src">
         {t("live.now.src", { time: run.asOf ? clockOf(run.asOf) : "" })}
