@@ -1,11 +1,11 @@
 import type { Lang } from "./i18n";
 
-export type CompGuideId = "zugbindung" | "deutschlandticket" | "hotelTaxi" | "seasonTickets";
+export type CompGuideId = "cancelled" | "zugbindung" | "deutschlandticket" | "hotelTaxi" | "seasonTickets";
 
 export type CompGuideSpec = {
   id: CompGuideId;
   slug: Record<Lang, string>;
-  prefix: "cg.zb" | "cg.dt" | "cg.ht" | "cg.bc";
+  prefix: "cg.ca" | "cg.zb" | "cg.dt" | "cg.ht" | "cg.bc";
   facts: [string, string, string];
   yesCount: number;
   noCount: number;
@@ -19,6 +19,17 @@ export type CompGuideSpec = {
  * Every rule is sourced from Regulation (EU) 2021/782, German EVO (§§ 3, 11), and DB conditions.
  */
 export const COMP_GUIDES: readonly CompGuideSpec[] = [
+  {
+    id: "cancelled",
+    slug: { en: "train-cancelled", de: "zug-ausgefallen" },
+    prefix: "cg.ca",
+    facts: ["now", "60", "120"],
+    yesCount: 4,
+    noCount: 2,
+    stepsCount: 3,
+    faqCount: 1,
+    sources: ["eu", "dbRules", "dbZugbindung", "dbTerms"],
+  },
   {
     id: "zugbindung",
     slug: { en: "train-binding-lifted", de: "zugbindung-aufgehoben" },

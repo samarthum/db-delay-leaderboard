@@ -196,3 +196,11 @@ separate job) checks the rule itself against piebro's monthly file; on the fixtu
 `parse_monthly_xml.py` + `create_monthly_data_release.py` agree with last7.py on 79 of 79 ride ends. `scripts/last7.py --check` gates the commit: 7
 consecutive days, asOf at most 4 days old and never older than the committed one, 600+ trains, 5+ days with 300+
 measured runs, under 400 kB.
+
+## Per-train compensation counts (3 Dec 2026)
+- `scripts/compensation.py` adds `trains {"<type> <number>": [measured, n60, n120]}` to `data/compensation.json` (delay at
+  the train's last stop, same run scope as the search index). It needs the search shards of the same run (`--search`,
+  default `data/search`; the monthly job passes its output folder) and aborts unless every long-distance search record's
+  measured runs and 15-minute share reproduce. First added by merging only the new field into the committed file (all
+  other fields were byte-identical to a fresh run); `verify_monthly.py` recounts it. Locally `verify_monthly.py` needs
+  `TMPDIR` on disk (/tmp is a 13 GB tmpfs and the regional step spills more).

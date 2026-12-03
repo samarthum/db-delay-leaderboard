@@ -164,6 +164,11 @@ export function getCompensation(): CompensationFile {
   return (compCache ??= readJson<CompensationFile>("compensation.json"));
 }
 
+/** [measured runs, runs 60+ min late, runs 120+ min late] of a long-distance train at its last stop, or null. */
+export function getTrainCompensation(name: string): [number, number, number] | null {
+  return getCompensation().trains?.[name] ?? null;
+}
+
 /** [trips, % 60+ min late, % 120+ min late] for a route page, or null. */
 export function getRouteCompensation(slug: string): [number, number | null, number | null] | null {
   return getCompensation().routes[slug] ?? null;

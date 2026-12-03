@@ -69,3 +69,37 @@ Owner brief: DB makes this bureaucratic; explain with diagrams and visuals, not 
   limit, 3-night hotel cap, special trains, EVO/Article citations in body text) and FAQ items that repeated the page
   were cut. Counts in `lib/compGuides.ts` (yes/no/steps/faq): zb 4/3/3/2, dt 2/4/3/1, ht 4/2/3/1, bc 4/2/3/1. Do not
   re-add small print; never state anything wrong.
+
+## Live "What now?", per-train line, "Train cancelled" guide (3 Dec 2026)
+- Why: Search Console (28 days to 1 Dec) is ~60% "<train> heute/live" searches: riders on or about to board that train.
+  When it is late or cancelled they need what they may do now. Owner direction: calm, minimal text; one action line plus
+  links visible, every rule in a closed `<details>` fold (the site's `.fold`), "if in doubt, show less".
+- `components/WhatNow.tsx` (inside `LiveNow`, train pages only via `whatNow`): tier from DB's forecast at the train's last
+  stop, else its departure delay: cancelled / last stop cancelled (tier `stop`: only riders going there are affected, so
+  the line asks "Going to {to}?") / 20+ / 60+ / 120+; nothing below 20, nothing for FLX/WB. Visible: `wn.do.<tier>`;
+  before departure or when cancelled, "Next trains to {to}" (up to 3 non-cancelled other DB trains, never FLX/WB, from ONE
+  `/api/live/?from=&to=` request, the same URL and CDN entry as the route page's board, no refresh); the "Other trains"
+  route link only when that list is empty or failed; one guide link (cancelled -> Train cancelled, 20 -> Train binding
+  lifted, 60/120 -> Compensation page); the fold "Your rights" with the tier's rules (`wn.r.*`). When the block is on,
+  LiveNow's own "Other trains / Claim" links are hidden. Visible lines at 390 px: 4-8 (e2e caps it at 8).
+  Clicks: `TrackedLink` logs `/out/whatnow/<name>/<page>` (`alt`, `route`, `comp`, `guide-<id>`, `static-*`).
+- `components/TrainRights.tsx` (server, every train page): one closed fold whose summary is the train's own statistic
+  ("Compensation: 60+ min late on 6.3% of runs"); body = counts, the rule, three links. Hidden for FLX/WB, under 100
+  measured runs, or under two 60+ runs. Data: `data/compensation.json` `trains` (`scripts/compensation.py`, below).
+- Rules that decided the copy (research file `~/reports/zugmonitor-whatnow/rules.json`, sources read 3 Dec 2026):
+  a cancellation ALONE triggers neither Art. 18 refund/rerouting nor money (both need 60+ min expected/actual at the
+  ticket's destination); DB's FAQ lifts train binding on any cancellation; Art. 20 assistance (food, hotel) triggers on
+  the SERVICE being 60+ min late or cancelled, so that line may follow the train's data while Art. 18/19 and the 20-min
+  rule stay conditional on the rider's arrival ("Arriving 60+ min late? ..."); never "you get"/"you are owed"; the
+  EUR 120 taxi only for scheduled arrival 0-5 h with 60+ expected or a cancelled last train (DB's BB 9.1.5 extends it to
+  long-distance tickets); the 100-min self-booking is train/coach/bus only and kept at 60+.
+- Per-train data: `compensation.py` writes `trains {"ICE 1541": [measured, n60, n120]}` for every long-distance train of
+  the search index and refuses to write unless each train's measured runs and 15-minute share equal its search record
+  (within half a decimal: the search record rounds half up). `tests/data/verify_monthly.py` recounts every train from
+  its own ride table. The monthly job passes `--search <out>/search`; `trains` is a data-keyed map for the gate.
+- Guide pages: hreflang pairs (`COMP_SLUG_PAIRS` in `lib/i18n.ts`) now come from `COMP_GUIDES`, so a new guide needs
+  only its registry entry and strings (a hand-kept list had sent the new guide's hreflang to the parent page).
+- Review rounds (3 Dec 2026, files in `~/reports/zugmonitor-whatnow/`): rights r1 5 must-fix (night taxi needs 60+ min;
+  "another DB train", not any train; FlixTrain out of the next-trains list; a cancelled last stop is its own tier; the
+  guide lead overstated a cancellation); German r1 20 findings, 3 wrong (the per-train fold sentences); rights r2 1
+  must-fix ("ask staff first" in the night line); German r2 0 wrong, polish applied; round 3 (both) no must-fix.

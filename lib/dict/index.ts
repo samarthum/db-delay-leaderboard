@@ -19,6 +19,7 @@ import { month } from "./en/month";
 import { station } from "./en/station";
 import { compGuides } from "./en/compGuides";
 import { liveShare } from "./en/liveShare";
+import { whatnow } from "./en/whatnow";
 import { shellDe } from "./de/shell";
 import { homeDe } from "./de/home";
 import { miscDe } from "./de/misc";
@@ -40,8 +41,9 @@ import { monthDe } from "./de/month";
 import { stationDe } from "./de/station";
 import { compGuidesDe } from "./de/compGuides";
 import { liveShareDe } from "./de/liveShare";
+import { whatnowDe } from "./de/whatnow";
 
 /** Every string on the site. English is the source of truth; German must have exactly the same keys. */
-export const EN = { ...shell, ...home, ...misc, ...ranking, ...network, ...method, ...unit, ...recap, ...seo, ...routes, ...voice, ...conn, ...comp, ...compGuides, ...live, ...today, ...week, ...abroad, ...month, ...station, ...liveShare };
+export const EN = { ...shell, ...home, ...misc, ...ranking, ...network, ...method, ...unit, ...recap, ...seo, ...routes, ...voice, ...conn, ...comp, ...compGuides, ...live, ...today, ...week, ...abroad, ...month, ...station, ...liveShare, ...whatnow };
 export type Key = keyof typeof EN;
-export const DE: Record<Key, string> = { ...shellDe, ...homeDe, ...miscDe, ...rankingDe, ...networkDe, ...methodDe, ...unitDe, ...recapDe, ...seoDe, ...routesDe, ...voiceDe, ...connDe, ...compDe, ...compGuidesDe, ...liveDe, ...todayDe, ...weekDe, ...abroadDe, ...monthDe, ...stationDe, ...liveShareDe };
+export const DE: Record<Key, string> = { ...shellDe, ...homeDe, ...miscDe, ...rankingDe, ...networkDe, ...methodDe, ...unitDe, ...recapDe, ...seoDe, ...routesDe, ...voiceDe, ...connDe, ...compDe, ...compGuidesDe, ...liveDe, ...todayDe, ...weekDe, ...abroadDe, ...monthDe, ...stationDe, ...liveShareDe, ...whatnowDe };

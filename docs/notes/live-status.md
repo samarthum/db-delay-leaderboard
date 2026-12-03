@@ -77,3 +77,12 @@
 - Open: the Free-plan terms of the DB API Marketplace for a public site were never read (the WBT terms page did not answer from the VPS); the 40-calls-a-minute ceiling is per function instance, not global.
 - Original plan, kept for reference: add `LIVE_ENABLED=1`, `DB_CLIENT_ID`, `DB_API_KEY` to Vercel (Production only, Secret type for the key: branch previews sit behind Vercel login so they gain nothing, and the 60 calls/min Free quota is shared by every user of the key) in the dashboard, then redeploy (a deployment only sees variables that existed at build time); the CLI login on the VPS is expired. Project: german-punctuality (URL slug). The VPS Vercel config only holds a team id ((team id) in `~/.local/share/com.vercel.cli/config.json`); confirm the team slug in the dashboard. The key value is in `a local 0600 env file (not in the repo)` (never print it).
 - After deploy, check once: `GET /api/live/?from=K%C3%B6ln%20Hbf&to=Berlin%20Hbf` returns `ok:true`, and one route page shows the block.
+
+## "What now?" under the train live box (3 Dec 2026)
+- `components/WhatNow.tsx`, mounted by `LiveNow` with `whatNow` on train pages (not the search card, not `TripEnds`).
+  Shown only for a cancelled run or 20+ min expected delay; rules and copy in `docs/notes/compensation.md`.
+- DB budget: the only extra call is ONE `/api/live/?from=&to=` per page view, and only when the train is cancelled or
+  late 20+ before it leaves; same URL as the route page board, so the CDN (`s-maxage=45`) usually answers. The live
+  box's own minute refresh does not refetch it. Station names: LiveNow shows "Frankfurt (Oder)", the endpoint wants the
+  site key "Frankfurt" (`KEY_OF`); a foreign last stop answers 400 and the list just does not show.
+- Test: `tests/e2e/whatnow.mjs` with the mocked tiers `late25`, `late70`, `late130` in `tests/fixtures/live.mjs`.

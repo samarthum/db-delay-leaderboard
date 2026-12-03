@@ -7,6 +7,7 @@ import { fmt1 } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { publishLive } from "@/lib/liveShare";
 import { makeT } from "@/lib/t";
+import { WhatNow, whatNowTier } from "./WhatNow";
 
 /** Today's run of one train as /api/live/?train= sends it. Stamps are DB local time, yyMMddHHmm. */
 export interface LiveRun {
@@ -144,6 +145,7 @@ export function LiveNow({
   origin,
   usualAvg,
   abroadUsualAvg,
+  whatNow = false,
 }: {
   train: string;
   lang: Lang;
@@ -156,6 +158,8 @@ export function LiveNow({
   usualAvg?: number;
   /** Historical average delay in minutes at the real foreign destination, for factual comparison when live arrival is abroad. */
   abroadUsualAvg?: number;
+  /** Train pages: what the rider may do now when the train is cancelled or 20+ min late (components/WhatNow.tsx). */
+  whatNow?: boolean;
 }) {
   const t = makeT(lang);
   const { live: a, next, error } = useLiveAnswer(train);
@@ -177,6 +181,8 @@ export function LiveNow({
     return <p className="ln-next ln-quiet">{error === "unknown" ? t("live.none") : t("live.unavailable")}</p>;
   }
   const { run, from, to } = a;
+  // Train pages: a "What now?" block for a cancelled or 20+ min late run takes over the follow-up links below.
+  const wn = whatNow && whatNowTier(train, run) !== null;
   const s = statusOf(run, t);
   const ab = run.abroad && run.abroad.from ? run.abroad : null;
   const abText = ab
@@ -232,7 +238,7 @@ export function LiveNow({
           </p>
         )}
         {run.canc ? <p className="ln-beyond">{t("live.cancBoth", { from, to })}</p> : null}
-        {run.canc ? (
+        {run.canc && !wn ? (
           <p className="ln-after">
             <Link href={othersHref} prefetch={false}>
               {othersText}
@@ -256,7 +262,7 @@ export function LiveNow({
           {beyond ? <p className="ln-beyond">{beyond}</p> : null}
         </div>
       ) : null}
-      {run.arrCanc && !run.canc ? (
+      {run.arrCanc && !run.canc && !wn ? (
         <p className="ln-after">
           <Link href={othersHref} prefetch={false}>
             {othersText}
@@ -267,6 +273,7 @@ export function LiveNow({
         </p>
       ) : null}
       {vsText ? <p className="ln-vs">{vsText}</p> : null}
+      {wn ? <WhatNow train={train} run={run} from={from} to={to} lang={lang} /> : null}
       <p className="ln-src">
         {t("live.now.src", { time: run.asOf ? clockOf(run.asOf) : "" })}
         {ab || run.abroadDest ? ` ${t("live.abroad.src")}` : ""}

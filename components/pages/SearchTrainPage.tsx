@@ -15,6 +15,7 @@ import { BackLink } from "../BackLink";
 import { Figure } from "../Figure";
 import { LastWeek } from "../LastWeek";
 import { LiveNow } from "../LiveNow";
+import { TrainRights } from "../TrainRights";
 import { OwnStops } from "../OwnStops";
 import { PageLd } from "../PageLd";
 import { RememberPage, StickyTitle } from "../PageTools";
@@ -117,6 +118,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
                 origin={fOrigin ? undefined : shortStation(unit.origin)}
                 usualAvg={unit.avg}
                 abroadUsualAvg={abroadDest?.avg}
+                whatNow
               />
             }
           />
@@ -214,6 +216,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
               {tr("res.worstRoute", { o: shortStation(unit.worst.origin), d: shortStation(unit.worst.dest) })}
             </p>
           ) : null}
+          <TrainRights train={name} endsAbroad={endsAbroad} lang={lang} />
 
           {canChange ? (
             <Link href={`${route(lang, "change")}?t=${encodeURIComponent(name)}`} className="rowlink" prefetch={false} style={{ borderBottom: "1px solid var(--rule)" }}>

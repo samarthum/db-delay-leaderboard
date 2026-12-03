@@ -48,3 +48,16 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   "die", so write "die Linie {line}".
 - Manual GSC "Request indexing" works from the header inspect box (the `/inspect?id=` deep link 404s), one URL per
   call; IndexNow takes a JSON POST of a URL list with the key in `scripts/indexnow.mjs`.
+
+## "Zug verspätet / ausgefallen: was tun?" (3 Dec 2026)
+- Decision: ONE new guide for the cancellation case (`/de/entschaedigung/zug-ausgefallen/`, `/compensation/train-cancelled/`,
+  registry `lib/compGuides.ts`, so sitemap, hreflang, llms files and the Compensation page list pick it up), and no
+  separate "Zug verspätet: was tun" page. The delay intent ("bahn verspätung entschädigung", "60 minuten verspätung
+  erstattung", "zug verspätet was tun") is the main Compensation page's (calculator + the "Dein Zug hat gerade
+  Verspätung?" ladder): a second page for it would split the same queries. A cancellation had no page (the Zugbindung
+  guide names it as one trigger), its rules differ (no money for the cancellation itself), and GSC already shows
+  "zug ausgefallen entschädigung", "bahn zugausfall", "zug fällt aus geld zurück" with impressions but 0 clicks.
+- Internal links: every train page with enough data links the Compensation page and the cancelled + Zugbindung guides
+  from the static fold (`TrainRights.tsx`, in the HTML though closed); the live block links the guide of its tier.
+- The per-train fold summary carries the train's own 60+ share, so the ~3,000 pages do not repeat one boilerplate line;
+  the rule sentence inside the fold is the same everywhere and kept to one sentence.
