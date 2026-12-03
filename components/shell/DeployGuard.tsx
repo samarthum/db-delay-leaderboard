@@ -51,7 +51,10 @@ export function DeployGuard() {
     window.addEventListener("pagehide", cancelWatch);
     window.addEventListener("popstate", cancelWatch);
     window.addEventListener("click", onClick, true);
+    // Marks that the listeners are on (tests/e2e/skew.mjs waits for it instead of guessing when hydration is done).
+    document.documentElement.dataset.guard = "on";
     return () => {
+      delete document.documentElement.dataset.guard;
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("pageshow", onShow);

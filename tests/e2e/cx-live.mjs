@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { needRealLive } from '../fixtures/real-live.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {};
 // Change trains, live: picks changes due in the next hours whose arriving train DB knows, opens them at 390 px.
 const BASE = process.env.BASE || 'http://127.0.0.1:4599';
+await needRealLive(BASE, 'cx-live');
 const R = ROOT + '/';
 const P = JSON.parse(fs.readFileSync(R + 'data/connection-pairs.json', 'utf8'));
 const S = JSON.parse(fs.readFileSync(R + 'data/live-stations.json', 'utf8'));

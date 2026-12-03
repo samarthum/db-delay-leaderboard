@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { needRealLive } from '../fixtures/real-live.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {};
 // Train not on now: search result (ICE 224, no own page) and a train page show the next planned run; live box when on.
 const BASE = process.env.BASE || 'http://127.0.0.1:4599';
+await needRealLive(BASE, 'next-run');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const b = await chromium.launch({ ...LAUNCH, args: ['--font-render-hinting=none'] });
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

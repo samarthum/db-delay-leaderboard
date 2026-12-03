@@ -24,8 +24,9 @@ function build(id) {
   console.log(`built ${id} into ${dir} in ${Math.round((Date.now() - t) / 1000)} s`);
   return dir;
 }
-const A = process.env.SKEW_A || build('skew-test-a');
-const B = process.env.SKEW_B || build('skew-test-b');
+const BUILT = [];
+const A = process.env.SKEW_A || BUILT[BUILT.push(build('skew-test-a')) - 1];
+const B = process.env.SKEW_B || BUILT[BUILT.push(build('skew-test-b')) - 1];
 const idOf = (dir) => fs.readFileSync(path.join(dir, 'version.txt'), 'utf8').trim();
 const [ID_A, ID_B] = [idOf(A), idOf(B)];
 
@@ -67,6 +68,9 @@ async function open(w, start) {
   });
   p.on('pageerror', (e) => p.log.errs.push(e.message));
   await p.goto(BASE + start, { waitUntil: 'networkidle' });
+  // The deploy guard listens only after hydration; 'networkidle' can come first, and a "return to the tab" event
+  // dispatched before that is simply missed (seen as a flaky "one version check (0)").
+  await p.waitForSelector('html[data-guard="on"]', { state: 'attached', timeout: 15000 });
   ok(await p.getAttribute('html', 'data-build') === ID_A, `${w}px ${start}: opened on build A`);
   return p;
 }
@@ -141,6 +145,8 @@ try {
     await p.context().close(); }
 } finally {
   await b.close(); srv.close();
+  // Each build is ~900 MB; keep only folders passed in with SKEW_A / SKEW_B.
+  for (const dir of BUILT) fs.rmSync(dir, { recursive: true, force: true });
 }
 console.log(`skew: ${pass} passed, ${fail} failed (${Math.round((Date.now() - t0) / 1000)} s of browser checks)`);
 process.exit(fail ? 1 : 0);

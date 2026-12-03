@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { needRealLive } from '../fixtures/real-live.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {};
 // Live box shows the departure abroad (Transitous) for trains from abroad that run now.
 const BASE = process.env.BASE || 'http://127.0.0.1:4599';
+await needRealLive(BASE, 'abroad-live');
 const TRAINS = (process.env.TRAINS || 'ICE 74,RJX 60,RJ 88').split(',');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const b = await chromium.launch({ ...LAUNCH, args: ['--font-render-hinting=none'] });

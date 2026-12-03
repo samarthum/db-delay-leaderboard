@@ -35,6 +35,10 @@ Publishing = fast-forwarding `main` (Vercel deploys on push). Ask the user first
   loop: a full load is the new build. Normal taps: no extra request.
 - Test: `tests/e2e/skew.mjs` (builds twice with `next build`, ~1 min each warm, then ~30 s of browser checks; or
   `SKEW_A=dir SKEW_B=dir`). It leaves `out/` as a test build: run `npm run build` again before other suites.
+  The guard sets `data-guard="on"` on `<html>` once its listeners are attached, and the test waits for it after each
+  load: `networkidle` can arrive before hydration, and a "back to the tab" event dispatched earlier was missed (the old
+  flaky "one version check (0)", 2-9 of 58 checks in most runs). The test deletes the two ~900 MB builds it makes
+  (/tmp is RAM-backed on the VPS; 13 leftover builds held ~11 GB before this).
   Against the old code it shows Next's own fallback (one wasted data request, then a full load) and the dead tap on a
   hung data request.
 

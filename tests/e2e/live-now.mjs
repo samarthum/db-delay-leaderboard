@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { needRealLive } from '../fixtures/real-live.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {};
 // Live-first checks against serve-live.cjs (real DB feed) on :4602. Trains chosen at run time from live-trains.json.
 const BASE = process.env.BASE || 'http://127.0.0.1:4599';
+await needRealLive(BASE, 'live-now');
 const SH = SHOTS + '/';
 const SOON = process.env.SOON || 'ice-1541'; // a train page whose train runs in the next hours
 const IDLE = process.env.IDLE || 'ice-707';  // one that does not run now
