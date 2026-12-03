@@ -25,6 +25,28 @@
 - Test URL pitfall: a typed route needs `&r=1` (`/?q=Köln to Berlin` alone shows "Nothing found" even on prod; the box adds r=1). Not a bug unless he hits it via a link.
 - Next options offered: weekly origins rerun (cron), live delay on the foreign leg via DB's unofficial journey-planner API (bonus line only), foreign history = Europe league.
 
+## Share today's status (3 Dec 2026)
+- Why: about 60% of Search Console queries are a train plus "heute"/"live"; many searchers are picking someone up or
+  telling someone when they arrive. The share icon now carries that message, so each share can bring a new visitor.
+- Owner's call: upgrade the existing title-row share icon, no second button, no new visible text. While `LiveNow` shows a
+  run it publishes it (`publishLive` in `lib/liveShare.ts`, a tiny store, so the page still makes one live request a
+  minute); `components/TrainShare.tsx` reads it and swaps the icon's text, label ("Share today's status") and picture.
+- The message (`liveShareText`, strings `lib/dict/*/liveShare.ts`, reviewed once by an independent German reviewer and
+  applied): cancelled run; stop at the last station dropped; arrival late with DB's expected time and the planned one;
+  "no delay reported" with the planned arrival; without an arrival time from DB, the departure plus "No arrival forecast
+  yet." Past DB's arrival time it keeps the same wording: the clock passing the forecast is not proof of arrival, and the
+  live box never says "arrived" either. A run known only abroad so far (`borderUnknown`) shares the train's record.
+- The live message goes without the portrait card (a history picture next to today's status reads as a contradiction,
+  and WhatsApp can drop the text when a file goes along). Clipboard fallback copies message + link ("Message copied.").
+- Link: the plain static page URL, no parameter. The recipient lands on the same page and its live box answers "when
+  does it arrive?" above the fold at 390 px (arrival leg ends at ~380-460 px of 844), so nothing was added for them.
+- Counting: a share that the sheet or clipboard took is logged as `/out/share-live/<page path>` (Vercel Hobby has no
+  custom events); closing the sheet logs nothing. Read it under Pages, filtered to `/out/share-live/`.
+- Not done: the "Your trip" view (`?on=&off=`, `TripEnds`) still shares the record; arrival-intent copy for SEO was
+  skipped: in the 28 days to 1 Dec only 3 of the top 1,000 queries (9 of 4,439 impressions, 0 clicks) used "ankunft",
+  none "wann kommt" or "wo ist".
+- Test: `tests/e2e/live-share.mjs` (mocked live, every state, EN + DE).
+
 ## Testing with the real feed
 - `node --env-file=.env.local tests/tools/serve.mjs`: static out/ + the real `api/live.js` with the key loaded from the 0600 env file. `live-now.mjs` (15 checks) needs a SOON and an IDLE train slug chosen for the current Berlin time (compute from live-trains.json; the slug must have a train page). `livetrain.cjs` / `livechg.cjs` call the function in-process for quick probes.
 - Late-evening testing mostly shows "no delay reported"; a late or cancelled render was not seen with real data, so check those states with the mock or at a busy hour.

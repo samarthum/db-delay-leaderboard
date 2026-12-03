@@ -64,6 +64,10 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     primary sources; two review rounds (rights accuracy + German) per `docs/notes/compensation.md`.
 23. Answer-first Rankings and Recap (1 Dec 2026): terse linked answer as the Rankings lead, worst/best month on Recap, titles aimed at
     "unpünktlichster Zug Deutschlands" and "durchschnittliche Verspätung" (`docs/notes/seo-aeo.md`).
+24. Share today's status (3 Dec 2026): while a train's run is live, the existing share icon on its page sends today's
+    situation ("ICE 1541 today: 25 min late, expected in Berlin Südkreuz at 06:26 instead of 06:01.") with the plain page
+    link, for the person picking someone up; counted as `/out/share-live/` pageviews (`docs/notes/live-status.md`).
+    Open: the same message from the "Your trip" view (`?on=&off=`, `TripEnds`), which still shares the train's record.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

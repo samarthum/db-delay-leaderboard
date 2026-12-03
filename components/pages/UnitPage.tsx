@@ -17,7 +17,7 @@ import { BackLink } from "../BackLink";
 import { Figure } from "../Figure";
 import { Rich } from "../Rich";
 import { RouteText } from "../RouteText";
-import { ShareButton } from "../ShareButton";
+import { TrainShare } from "../TrainShare";
 import { Columns, StopLine } from "../charts";
 import { RememberPage, StickyTitle } from "../PageTools";
 import { LiveNow } from "../LiveNow";
@@ -163,7 +163,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             <h1 className="h1">{t.name}</h1>
             <div className="acts">
               <SaveButton lang={lang} trackUrl={!isLine ? "trip" : undefined} item={{ kind: "train", href: unitHref(t, lang), title: t.name, sub: `${shortStation(originShown)} → ${shortStation(t.dest)}`, avg: t.minutes.avg, live: !isLine && hasLiveTrain(t.name) ? t.name : undefined }} />
-              <ShareButton look="icon" lang={lang} title={`${t.name} · Zugmonitor`} text={shareText} url={url} label={tr(isLine ? "unit.shareLine" : "unit.shareTrain")} image={portraitPath(w.lastMonth, slug, lang)} filename={slug} />
+              <TrainShare train={t.name} look="icon" lang={lang} title={`${t.name} · Zugmonitor`} text={shareText} url={url} label={tr(isLine ? "unit.shareLine" : "unit.shareTrain")} image={portraitPath(w.lastMonth, slug, lang)} filename={slug} />
             </div>
           </div>
           <p className="lead" style={{ marginTop: 8, fontSize: 16 }}>

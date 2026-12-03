@@ -5,7 +5,7 @@ import type { Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
 import styles from "./ShareButton.module.css";
 
-interface ShareButtonProps {
+export interface ShareButtonProps {
   title: string;
   /** Prefilled share text. */
   text: string;
@@ -19,13 +19,17 @@ interface ShareButtonProps {
   filename?: string;
   /** "icon": a 44 px share glyph for a title row; the label becomes its accessible name. */
   look?: "button" | "icon";
+  /** The text is the message itself (today's status): copy it with the link, not the link alone. */
+  message?: boolean;
+  /** Called once the share sheet or the clipboard took it. */
+  onShared?: () => void;
 }
 
 /**
  * One Share button. On a phone it opens the share sheet with the picture attached; elsewhere it shares the link, or
  * copies it and says so ("Link copied."), or shows the link to copy by hand.
  */
-export function ShareButton({ title, text, url, label, lang = "en", image, filename = "zugmonitor", look = "button" }: ShareButtonProps) {
+export function ShareButton({ title, text, url, label, lang = "en", image, filename = "zugmonitor", look = "button", message = false, onShared }: ShareButtonProps) {
   const [status, setStatus] = useState("");
   const t = makeT(lang);
 
@@ -46,16 +50,18 @@ export function ShareButton({ title, text, url, label, lang = "en", image, filen
     if (typeof navigator.share === "function") {
       try {
         await navigator.share(files ? { title, text, url, files } : { title, text, url });
+        onShared?.();
         return;
       } catch (err) {
         if ((err as DOMException).name === "AbortError") return;
       }
     }
     try {
-      await navigator.clipboard.writeText(url);
-      setStatus(t("share.copied"));
+      await navigator.clipboard.writeText(message ? `${text}\n${url}` : url);
+      setStatus(t(message ? "lshare.copied" : "share.copied"));
+      onShared?.();
     } catch {
-      setStatus(t("share.copyThis", { url }));
+      setStatus(message ? t("lshare.copyThis", { msg: `${text} ${url}` }) : t("share.copyThis", { url }));
     }
     window.setTimeout(() => setStatus(""), 6000);
   }

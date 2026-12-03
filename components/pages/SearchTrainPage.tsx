@@ -21,7 +21,7 @@ import { RememberPage, StickyTitle } from "../PageTools";
 import { Rich } from "../Rich";
 import { RouteList } from "../RouteList";
 import { SaveButton } from "../SaveButton";
-import { ShareButton } from "../ShareButton";
+import { TrainShare } from "../TrainShare";
 import { TripOrLive, WholeTrainDivider } from "../TripEnds";
 import { WeekdayBars } from "../WeekdayBars";
 import { unitKind } from "../pageFormat";
@@ -82,7 +82,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
             <h1 className="h1">{name}</h1>
             <div className="acts">
               <SaveButton lang={lang} trackUrl="trip" item={{ kind: "train", href: path, title: name, sub, avg: shownAvg, live: liveName }} />
-              <ShareButton look="icon" lang={lang} title={`${name} · Zugmonitor`} text={shareText} url={url} label={tr("unit.shareTrain")} filename={slug} />
+              <TrainShare train={name} look="icon" lang={lang} title={`${name} · Zugmonitor`} text={shareText} url={url} label={tr("unit.shareTrain")} filename={slug} />
             </div>
           </div>
           <p className="lead" style={{ marginTop: 8, fontSize: 16 }}>

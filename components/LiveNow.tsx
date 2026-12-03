@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LATE, liveColor } from "@/lib/colors";
 import { fmt1 } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
+import { publishLive } from "@/lib/liveShare";
 import { makeT } from "@/lib/t";
 
 /** Today's run of one train as /api/live/?train= sends it. Stamps are DB local time, yyMMddHHmm. */
@@ -158,6 +159,11 @@ export function LiveNow({
 }) {
   const t = makeT(lang);
   const { live: a, next, error } = useLiveAnswer(train);
+  // The share icon in the title row sends what this block shows (lib/liveShare.ts).
+  useEffect(() => {
+    publishLive(train, a);
+    return () => publishLive(train, null);
+  }, [train, a]);
   if (!a && next) {
     return (
       <p className="ln-next" aria-label={t("live.now.title")}>
