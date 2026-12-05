@@ -44,6 +44,13 @@ export const FOOTER_LINKS: NavItem[] = [
     match: ["compensation"],
   },
   {
+    key: "dticket",
+    label: "dt.nav",
+    sub: "dt.nav.sub",
+    href: at("dticket"),
+    match: ["deutschlandticket"],
+  },
+  {
     key: "recap",
     label: "nav.recap",
     sub: "nav.recap.sub",
@@ -52,7 +59,8 @@ export const FOOTER_LINKS: NavItem[] = [
   },
   { key: "method", label: "nav.method", sub: "nav.method.sub", href: at("method"), match: ["method"] },
 ];
-export const DESKTOP: NavItem[] = [...TABS, ...FOOTER_LINKS];
+// The Deutschlandticket page stays out of the desktop header, which has no room for a ninth item in German.
+export const DESKTOP: NavItem[] = [...TABS, ...FOOTER_LINKS.filter((i) => i.key !== "dticket")];
 
 const GERMAN: Record<string, string> = {
   strecke: "route",

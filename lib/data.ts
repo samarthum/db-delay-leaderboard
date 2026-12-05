@@ -215,6 +215,31 @@ const trainStopIndex = memo(() => {
 export const hasTrainStopsPair = (train: string, on: string, off: string) =>
   trainStopIndex().get(train)?.has(`${on}\0${off}`) ?? false;
 
+/** One run pattern of a train number: its German stops in order and how often it called at each. stops.json keeps
+ * every pattern a number ran in the year one after another (an IC number can run Dresden – Magdeburg on most days
+ * and Tuttlingen – Stuttgart on a few); a pattern starts at a stop with no arrival and ends at one with no departure. */
+export interface TrainSegment {
+  stations: string[];
+  runs: number[];
+}
+const trainSegments = memo(() => {
+  const map = new Map<string, TrainSegment[]>(),
+    raw = getStopsRaw();
+  for (const tr of raw.trains) {
+    const segs: TrainSegment[] = [];
+    let cur: TrainSegment | null = null;
+    for (const st of tr[2]) {
+      if (!cur || st[2] === null) segs.push((cur = { stations: [], runs: [] }));
+      cur.stations.push(raw.stations[st[0]]);
+      cur.runs.push(st[3] ?? 0);
+      if (st[1] === null) cur = null;
+    }
+    map.set(`${tr[0]} ${tr[1]}`, segs);
+  }
+  return map;
+});
+export const getTrainSegments = (train: string): readonly TrainSegment[] => trainSegments().get(train) ?? [];
+
 export interface TrainDirectoryRow {
   type: string;
   num: string;

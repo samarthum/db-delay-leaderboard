@@ -74,6 +74,12 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     per-train fold with how often it ran 60+/120+ min late (new `trains` field in `data/compensation.json`); a new
     "Train cancelled" / "Zug ausgefallen" guide. Rights research + review rounds per `docs/notes/compensation.md`.
 
+25. Deutschlandticket pages (5 Dec 2026, branch `deutschlandticket-pages`): hub `/deutschlandticket/`, the IC/ICE
+    sections with every tracked train number at `/deutschlandticket/ice-ic/`, and a line on the train pages where the
+    ticket counts. Picked from the "Beyond delays" research (D-Ticket searches ~165k/month; the open gap is "which
+    ICE/IC trains", cancel/buy terms are owned by sellers). No affiliate: DB's Awin programme excludes the D-Ticket
+    and TicketPlus+ pays about €1 per new customer. Research, sources and review rounds: `docs/notes/deutschlandticket.md`.
+
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
@@ -124,6 +130,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
   the deprecated Node 20: bump them to their Node 24 majors in `last7.yml`, `monthly.yml` and `abroad.yml`.
 
 ## Revenue (Dec 2026)
+- Deutschlandticket: no worthwhile referral found (DB Awin 14964 excludes it; TicketPlus+ about €1 per new customer). A direct deal with a seller (they get €2.72 per ticket sold, likely €2.99 from 2027) is the only route; the owner would ask.
 - Route pages link to bahn.de's journey search (`lib/booking.ts`). Next: an affiliate programme (Trainline / Omio / DB via Awin; the owner applies), then swap the URL and use `rel="sponsored"`.
 - Train pages for live trains lead with "today" in title and description (searches are "ICE 614 heute").
 - Later: delay alerts by email (a list we own), once traffic is bigger. Display ads not worth it at ~200 visitors/day.
