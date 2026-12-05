@@ -66,9 +66,9 @@ export function TimeControl({
   value: number | null;
   nowMin: () => number;
   onPick: (min: number) => void;
-  actionLabel: string;
+  actionLabel?: string;
   actionClassName?: string;
-  onAction: () => void;
+  onAction?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -130,13 +130,15 @@ export function TimeControl({
           <span className="rt-time-lbl">{label}</span>
           {value !== null ? <span className="rt-time-val num">{clock(value)}</span> : null}
         </button>
-        <button
-          type="button"
-          className={`rt-time-act${actionClassName ? ` ${actionClassName}` : ""}`}
-          onClick={onAction}
-        >
-          {actionLabel}
-        </button>
+        {actionLabel ? (
+          <button
+            type="button"
+            className={`rt-time-act${actionClassName ? ` ${actionClassName}` : ""}`}
+            onClick={onAction}
+          >
+            {actionLabel}
+          </button>
+        ) : null}
       </div>
       {open ? (
         <>

@@ -223,17 +223,17 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
             {t("route.sort.best")}
           </button>
         </div>
-        <TimeControl
-          id="rt-time-in"
-          label={t("route.timePick")}
-          closeLabel={t("search.close")}
-          times={rows.map((r) => r.t[2])}
-          value={pickedMin}
-          nowMin={berlinMin}
-          onPick={pickTime}
-          actionLabel={t("route.timeNow")}
-          onAction={() => pickTime(berlinMin())}
-        />
+        {pickedMin === null ? (
+          <TimeControl
+            id="rt-time-in"
+            label={t("route.timePick")}
+            closeLabel={t("search.close")}
+            times={rows.map((r) => r.t[2])}
+            value={null}
+            nowMin={berlinMin}
+            onPick={pickTime}
+          />
+        ) : null}
       </div>
       {winSlice.hiddenEarlier > 0 ? (
         <button

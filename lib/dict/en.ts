@@ -961,7 +961,6 @@ export const EN = {
   "live.vsBetter": "Less delay than usual (avg {avg} min).",
   "live.vsUsual": "About as delayed as usual (avg {avg} min).",
   "route.timePick": "Departure time",
-  "route.timeNow": "Now",
   "route.timeClear": "Show all",
   "save.routeAt": "Around {time} · {sub}",
   "unit.alsoRunsAs": "Also runs as {list}.",

@@ -962,7 +962,6 @@ export const DE: Record<Key, string> = {
   "live.vsBetter": "Weniger Verspätung als sonst (Ø\u00a0{avg}\u00a0Min.).",
   "live.vsUsual": "Etwa so viel Verspätung wie sonst (Ø\u00a0{avg}\u00a0Min.).",
   "route.timePick": "Abfahrtszeit",
-  "route.timeNow": "Jetzt",
   "route.timeClear": "Alle anzeigen",
   "save.routeAt": "Abfahrt gegen {time}\u00a0Uhr · {sub}",
   "unit.alsoRunsAs": "Fährt auch als {list}.",
