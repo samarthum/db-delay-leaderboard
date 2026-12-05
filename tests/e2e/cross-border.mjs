@@ -30,10 +30,17 @@ const SEARCHES = [
   ['Amsterdam nach Düsseldorf', '/de', /Amsterdam/, /Düsseldorf/],
 ];
 
+const MORNING = (() => {
+  const d = new Date();
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 7, 30); // 08:30 or 09:30 Berlin
+})();
 async function page(w, trip) {
   const ctx = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-GB' });
-  await mockLive(ctx, 'unknown', { trip });
+  // Route lists hide trains that already left, so pin the clock to a weekday morning: the first row is then a day
+  // train that runs through to the destination, whatever time the suite runs.
+  await mockLive(ctx, 'unknown', { trip, now: MORNING });
   const p = await ctx.newPage();
+  await p.clock.setFixedTime(MORNING);
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/scribe-token/.test(m.text())) p.errs.push(m.text()); });
