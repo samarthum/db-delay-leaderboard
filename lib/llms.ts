@@ -57,6 +57,13 @@ const PAGES: [RouteKey, string, string, string, string][] = [
     "Fahrgastrechte bei der Deutschen Bahn: 25 % ab 60 Minuten Verspätung, 50 % ab 120 Minuten, Rechner und Antrag.",
   ],
   [
+    "dticket",
+    "Deutschlandticket: where it is valid",
+    "Deutschlandticket: Wo es gilt",
+    "Where the Deutschlandticket is valid (all local and regional transport, the ICE and IC sections where states recognise it, lines abroad), its price and how to cancel.",
+    "Wo das Deutschlandticket gilt (gesamter Nahverkehr, ICE- und IC-Strecken mit Freigabe, Strecken ins Ausland), was es kostet und wie man kündigt.",
+  ],
+  [
     "months",
     "Monthly punctuality reports",
     "Monatsberichte zur Pünktlichkeit",

@@ -16,6 +16,7 @@ import {
 import type { MonthReport } from "./months";
 import type { StationPageData } from "./stations";
 import type { CrossBorderRoute } from "./crossBorderRoutes";
+import { activeSections, dtNextPrice, dtPriceNow, dtToday, fmtEuro, sectionLabel } from "./dticket";
 import { makeT, type Key } from "./t";
 import { getCompGuideById, type CompGuideId } from "./compGuides";
 import { shortStation } from "./routeSlug";
@@ -188,6 +189,39 @@ export function compGuideMetadata(id: CompGuideId, lang: Lang): Metadata {
     socialTitle: title,
     description: t(`${g.prefix}.seoDesc` as Key),
     path: route(lang, "compensation", g.slug[lang]),
+  });
+}
+export function dticketMetadata(lang: Lang): Metadata {
+  const t = makeT(lang),
+    today = dtToday(),
+    n = activeSections(today).length,
+    next = dtNextPrice(today),
+    title = t("dt.seoTitle"),
+    vars = { n, price: fmtEuro(dtPriceNow(today), lang), next: next ? fmtEuro(next, lang) : "" };
+  return pageMetadata({
+    lang,
+    title: absTitle(title),
+    socialTitle: title,
+    description: t(n > 0 ? (next ? "dt.seoDesc" : "dt.seoDescNow") : next ? "dt.seoDesc0" : "dt.seoDesc0Now", vars),
+    path: route(lang, "dticket"),
+  });
+}
+export function dticketIcMetadata(lang: Lang): Metadata {
+  const t = makeT(lang),
+    secs = activeSections(),
+    n = secs.length,
+    title = t(n > 0 ? "dt.ic.seoTitle" : "dt.ic.seoTitle0", { n });
+  return pageMetadata({
+    lang,
+    title: absTitle(title),
+    socialTitle: title,
+    description:
+      n > 0
+        ? t("dt.ic.seoDesc", {
+            list: secs.map((x) => sectionLabel(x).replace(/ Hbf| Mole/g, "").replace(" – ", "–")).join(", "),
+          })
+        : t("dt.ic.seoDesc0"),
+    path: route(lang, "dticket", "ice-ic"),
   });
 }
 export function trainsIndexMetadata(count: number, lang: Lang): Metadata {

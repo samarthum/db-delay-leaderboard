@@ -576,6 +576,13 @@ export function CompGuidePage({ id, lang }: { id: CompGuideId; lang: Lang }) {
               {t("cg.calcLink")} <Arrow />
             </Link>
           </p>
+          {id === "deutschlandticket" ? (
+            <p style={{ marginTop: 0 }}>
+              <Link href={route(lang, "dticket")} className={s.calcCta} prefetch={false}>
+                {t("dt.guideLink")} <Arrow />
+              </Link>
+            </p>
+          ) : null}
         </section>
         <section className={s.block} aria-labelledby="cg-faq">
           <h2 id="cg-faq" className={s.h2}>
