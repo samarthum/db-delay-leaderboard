@@ -45,9 +45,8 @@ const IC_SRC: Key[] = ["dt.src.tariff", "dt.src.dbIc", "dt.src.dbBike"];
 
 /** "IC and ICE · confirmed until 31 Dec 2026". `listed`: the trains are listed right below, so a section that
  * covers only named trains skips naming them again. */
-export function sectionMeta(sec: DtSection, lang: Lang, t: T, listed = false): string {
+export function sectionMeta(sec: DtSection, lang: Lang, t: T): string {
   const until = t(untilKey(sec), { date: fmtDate(sec.until, lang) });
-  if (sec.trains && listed) return until;
   const what = sec.trains
     ? t("dt.types.only", { list: sec.trains.join(lang === "de" ? " und " : " and ") })
     : t(sec.types?.includes("ICE") ? "dt.types.icIce" : "dt.types.ic");
@@ -299,6 +298,9 @@ export function DticketIcPage({ lang }: { lang: Lang }) {
         {n > 0 ? (
           <p className="note" style={{ marginTop: 12 }}>
             {t("dt.ic.cover", { span: spanLabel(w.firstMonth, w.lastMonth, lang) })}
+            {secs.some((x) => x.trains)
+              ? ` ${t("dt.ic.coverTrains", { list: secs.filter((x) => x.trains).map((x) => sectionLabel(x)).join(", ") })}`
+              : null}
           </p>
         ) : null}
         {secs.map((sec) => {
@@ -308,7 +310,7 @@ export function DticketIcPage({ lang }: { lang: Lang }) {
               <h2 className={s.h2}>
                 <SectionName sec={sec} />
               </h2>
-              <p className={d.meta}>{sectionMeta(sec, lang, t, true)}</p>
+              <p className={d.meta}>{sectionMeta(sec, lang, t)}</p>
               {byType(rows).map(([type, list]) => (
                 <div key={type}>
                   <p className={d.type} aria-hidden="true">

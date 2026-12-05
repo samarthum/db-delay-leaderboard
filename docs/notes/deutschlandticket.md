@@ -16,11 +16,18 @@ pages. Everything that can go stale lives in `lib/dticket.ts`.
 - bundesregierung.de: €63 in 2026, €66.80 from 1 Jan 2027.
 
 ## How a train is matched to a section
-`data/stops.json` keeps every run pattern of a train number one after another, so a number can carry two unrelated
-routes (IC 2604: Dresden–Magdeburg, and Tuttlingen–Stuttgart on a few days). `getTrainSegments` splits them; a
-section matches when one pattern calls at 2+ of its stations with at least 5 calls each in the year (`MIN_RUNS`), and,
-for Erfurt–Gera, at Jena West or Gera Hbf. On a train page the line is plain when the stretch lies inside the route the
-page shows, and says "When it runs from A to B, …" otherwise. Types follow DB's pages (IC only, except IC+ICE on
+`data/stops.json` keeps one stop list per train number that merges every run under it over 12 months, sorted by
+time. It is not split into patterns: missing times also appear at reversals (IC 2270 at Dresden), and two runs can
+interleave (IC 2579: Rostock–Dresden and a few Gäubahn runs). So a section matches when the train calls at 2+ of its
+stations with at least 5 calls each in the year (`MIN_RUNS`), and, for Erfurt–Gera, at Jena West or Gera Hbf; the
+stretch is the outermost two of those, in line order, read in the direction the train runs. A section's `stations`
+list every intermediate stop in the data, so a stretch is never cut short. On a train page the line shows only when
+the stretch sits inside the route the page shows: by position in the list, with call counts at the section of the same
+order as at the route's ends, and no route end on the section that the train is never seen at. Otherwise
+(`otherRuns`: IC 2604, 2260 on its Hamburg–Rostock page, 2572, 2579 …) the page shows no line, and the ICE/IC page
+still lists the train. Unit tests pin ICE 1520/1521, IC 2270/2271, ICE 1036, IC 1734, 2385, 2150 and the otherRuns
+cases. Erfurt–Gera is in the tariff terms (V16 and the plain-language version) but not on DB's Nahverkehrsfreigabe
+page; re-check both each time. Types follow DB's pages (IC only, except IC+ICE on
 Rostock–Stralsund and ICE 1520/1521 on Rostock–Hamburg until 12 Dec 2026).
 
 ## Dates

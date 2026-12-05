@@ -65,19 +65,42 @@ const trains = JSON.parse(fs.readFileSync(path.join(ROOT, "data/stops.json"), "u
 const byName = new Map(trains.map((t) => [`${t[0]} ${t[1]}`, t]));
 const route = (name, o, d) => dt.dtForTrain(name, { origin: o, dest: d }, D);
 ok(ids("IC 2843", D) === "", "IC 2843: 3 runs via Freiberg–Chemnitz in a year is a one-off, no row");
+// Train-page placement. stops.json merges every run under a number, so these pin the cases the reviews caught.
+const one = (name, o, d, id) => route(name, o, d).find((r) => r.sec.id === id);
+const is = (r, from, to, other) => r && r.from === from && r.to === to && r.otherRuns === other;
+const show = (r) => JSON.stringify(r && { from: r.from, to: r.to, otherRuns: r.otherRuns });
 {
-  const r = route("IC 2604", "Dresden Hbf", "Magdeburg Hbf")[0];
-  ok(r && r.sec.id === "stuttgart-konstanz" && r.via && r.via.from === "Tuttlingen" && r.via.to === "Stuttgart Hbf", `IC 2604 (Dresden–Magdeburg page): Gäubahn row says on which days (${JSON.stringify(r && r.via)})`);
+  const r = one("ICE 1520", "Köln Hbf", "Rostock Hbf", "rostock-hamburg");
+  ok(is(r, "Hamburg Hbf", "Rostock Hbf", false), `ICE 1520 (Köln–Rostock page): Hamburg–Rostock, plain (${show(r)})`);
+  const q = one("ICE 1521", "Rostock Hbf", "Köln Hbf", "rostock-hamburg");
+  ok(is(q, "Rostock Hbf", "Hamburg Hbf", false), `ICE 1521: Rostock–Hamburg, plain (${show(q)})`);
+}
+for (const [n, o, d, from, to] of [
+  ["IC 2270", "Chemnitz Hbf", "Rostock Hbf", "Chemnitz Hbf", "Dresden Hbf"],
+  ["IC 2271", "Rostock Hbf", "Chemnitz Hbf", "Dresden Hbf", "Chemnitz Hbf"],
+  ["ICE 1036", "Köln Hbf", "Ostseebad Binz", "Rostock Hbf", "Stralsund Hbf"],
+  ["IC 1734", "Bremen Hbf", "Emden Außenhafen", "Bremen Hbf", "Emden Hbf"],
+  ["IC 2385", "Stuttgart Hbf", "Konstanz", "Stuttgart Hbf", "Konstanz"],
+  ["IC 2150", "Gera Hbf", "Kassel-Wilhelmshöhe", "Gera Hbf", "Erfurt Hbf"],
+]) {
+  const r = route(n, o, d)[0];
+  ok(is(r, from, to, false), `${n} (${o}–${d} page): ${from}–${to}, plain (${show(r)})`);
+}
+// Another run under the number covers the section: no line on that train's page.
+for (const [n, o, d] of [
+  ["IC 2604", "Dresden Hbf", "Magdeburg Hbf"],
+  ["IC 2579", "Rostock Hbf", "Dresden Hbf"],
+  ["IC 2260", "Hamburg Hbf", "Rostock Hbf"],
+  ["IC 2572", "Dresden Hbf", "Berlin-Lichtenberg"],
+]) {
+  const r = route(n, o, d);
+  ok(r.length > 0 && r.every((x) => x.otherRuns), `${n} (${o}–${d} page): otherRuns, no line (${JSON.stringify(r.map((x) => x.otherRuns))})`);
 }
 {
-  const r = route("IC 2260", "Hamburg Hbf", "Rostock Hbf")[0];
-  ok(r && r.via && r.via.to === "Ostseebad Binz", `IC 2260 (Hamburg–Rostock page): Rostock–Stralsund only on its runs to Binz (${JSON.stringify(r && r.via)})`);
   const q = route("IC 2260", "Hamburg Hbf", "Ostseebad Binz")[0];
-  ok(q && q.via === null, "IC 2260 (Hamburg–Binz page): plain row");
-}
-{
+  ok(q && q.otherRuns === false, "IC 2260 (Hamburg–Binz page): plain row");
   const r = route("IC 181", "Stuttgart Hbf", "Zürich HB");
-  ok(r.length === 1 && r[0].via === null, `IC 181 to Zürich (ends abroad): plain Gäubahn row (${JSON.stringify(r.map((x) => x.via))})`);
+  ok(r.length === 1 && r[0].otherRuns === false, `IC 181 to Zürich (ends abroad): plain Gäubahn row (${show(r[0])})`);
 }
 ok(byName.has("IC 2843") && byName.has("IC 2604"), "fixture trains still in data");
 // The page text has no singular forms: the count of sections must never be 1 on any day.

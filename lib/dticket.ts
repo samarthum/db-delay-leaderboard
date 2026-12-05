@@ -45,7 +45,7 @@ export const DT_SECTIONS: readonly DtSection[] = [
     from: "Rostock Hbf",
     to: "Hamburg Hbf",
     trains: ["ICE 1520", "ICE 1521"],
-    stations: ["Rostock Hbf", "Schwerin Hbf", "Hamburg Hbf"],
+    stations: ["Rostock Hbf", "Bützow", "Bad Kleinen", "Schwerin Hbf", "Hamburg Hbf"],
     until: "2026-12-12",
     ends: true,
   },
@@ -56,10 +56,15 @@ export const DT_SECTIONS: readonly DtSection[] = [
     types: ["IC"],
     stations: [
       "Bremen Hbf",
+      "Delmenhorst",
+      "Hude",
       "Oldenburg (Oldb) Hbf",
+      "Bad Zwischenahn",
+      "Westerstede-Ocholt",
       "Augustfehn",
       "Leer (Ostfriesl)",
       "Emden Hbf",
+      "Norden",
       "Norddeich",
       "Norddeich Mole",
     ],
@@ -70,7 +75,23 @@ export const DT_SECTIONS: readonly DtSection[] = [
     from: "Stuttgart Hbf",
     to: "Konstanz",
     types: ["IC"],
-    stations: ["Stuttgart Hbf", "Böblingen", "Horb", "Rottweil", "Tuttlingen", "Singen (Hohentwiel)", "Konstanz"],
+    stations: [
+      "Stuttgart Hbf",
+      "Böblingen",
+      "Herrenberg",
+      "Gäufelden",
+      "Bondorf (b Herrenberg)",
+      "Horb",
+      "Sulz (Neckar)",
+      "Oberndorf (Neckar)",
+      "Rottweil",
+      "Spaichingen",
+      "Tuttlingen",
+      "Engen",
+      "Singen (Hohentwiel)",
+      "Radolfzell",
+      "Konstanz",
+    ],
     until: "2026-12-31",
   },
   {
@@ -78,7 +99,7 @@ export const DT_SECTIONS: readonly DtSection[] = [
     from: "Erfurt Hbf",
     to: "Gera Hbf",
     types: ["IC"],
-    stations: ["Erfurt Hbf", "Weimar", "Jena West", "Gera Hbf"],
+    stations: ["Erfurt Hbf", "Weimar", "Jena West", "Jena-Göschwitz", "Stadtroda", "Gera Hbf"],
     must: ["Jena West", "Gera Hbf"],
     until: "2026-12-31",
   },
@@ -137,40 +158,61 @@ const typeOf = (train: string) => train.split(" ")[0];
 const MIN_RUNS = 5;
 
 export interface DtStretch {
-  /** First and last section station the train calls at, in line order (full names). */
+  /** First and last section station the train calls at, in the order it runs (full names). */
   from: string;
   to: string;
-  /** The ends of the run pattern it does this on, when that is not the route the train page shows. */
-  via: { from: string; to: string } | null;
+  /** True when the stretch can't be placed on the route the train page shows (another run under the number, or
+   * data too mixed to tell). Train pages then show no line; the ICE/IC page still lists the train. */
+  otherRuns: boolean;
 }
 
-/** Where a train runs on a section, looking at each of its run patterns separately (a reused train number must not
- * combine stops of two unrelated runs). With `route`, a pattern that covers the page's route is preferred, and any
- * other pattern comes back with `via` set so the page can say on which days it applies. */
+/** Where a train runs on a section. A train's stops in data/stops.json are one list that merges every run under its
+ * number (its order is only roughly the timetable's, and missing times do not reliably mark where a run ends), so
+ * the stretch is the two outermost section stations, in line order, that the train calls at often enough. It reads
+ * in the direction the train runs. With `route`, `otherRuns` says whether the stretch reaches past the route the
+ * train page shows (a reused number whose other runs cover the section). */
 export function sectionStretch(
   sec: DtSection,
   train: string,
   route?: { origin: string; dest: string },
 ): DtStretch | null {
   if (sec.trains ? !sec.trains.includes(train) : !sec.types?.includes(typeOf(train))) return null;
-  let other: DtStretch | null = null;
-  for (const seg of getTrainSegments(train)) {
-    const at = (st: string) => seg.stations.indexOf(st),
-      on = sec.stations.filter((st) => at(st) >= 0 && seg.runs[at(st)] >= MIN_RUNS);
-    if (on.length < 2) continue;
-    if (sec.must && !sec.must.some((st) => at(st) >= 0)) continue;
-    // In the order this pattern runs, so the line reads the way the train goes.
-    const [from, to] = at(on[0]) <= at(on[on.length - 1]) ? [on[0], on[on.length - 1]] : [on[on.length - 1], on[0]];
-    if (!route) return { from, to, via: null };
-    const last = seg.stations.length - 1,
-      o = at(route.origin) >= 0 ? at(route.origin) : isForeignStation(route.origin) ? 0 : -1,
-      dst = at(route.dest) >= 0 ? at(route.dest) : isForeignStation(route.dest) ? last : -1,
-      lo = Math.min(at(from), at(to)),
-      hi = Math.max(at(from), at(to));
-    if (o >= 0 && dst >= 0 && Math.min(o, dst) <= lo && hi <= Math.max(o, dst)) return { from, to, via: null };
-    other ??= { from, to, via: { from: seg.stations[0], to: seg.stations[last] } };
-  }
-  return other;
+  const stations: string[] = [],
+    runs: number[] = [];
+  for (const seg of getTrainSegments(train)) stations.push(...seg.stations), runs.push(...seg.runs);
+  // A station can appear twice; any call there with enough runs counts.
+  const at = (st: string) => stations.findIndex((x, i) => x === st && runs[i] >= MIN_RUNS),
+    on = sec.stations.filter((st) => at(st) >= 0); // in line order
+  if (on.length < 2) return null;
+  if (sec.must && !sec.must.some((st) => at(st) >= 0)) return null;
+  const a = on[0],
+    b = on[on.length - 1],
+    secIdx = (st: string) => sec.stations.indexOf(st);
+  // Direction: the page's route when both its ends are on the section, else the order of the calls in the data.
+  let forward = at(a) <= at(b);
+  if (route && secIdx(route.origin) >= 0 && secIdx(route.dest) >= 0) forward = secIdx(route.origin) <= secIdx(route.dest);
+  const [from, to] = forward ? [a, b] : [b, a];
+  if (!route) return { from, to, otherRuns: false };
+  // A route end missing from the list (or abroad) is taken as the list's own start or end.
+  const last = stations.length - 1,
+    pos = (st: string, fallback: number) => {
+      const i = at(st) >= 0 ? at(st) : stations.indexOf(st);
+      return i >= 0 ? i : fallback;
+    },
+    o = pos(route.origin, 0),
+    d = pos(route.dest, last),
+    idx = on.map(at),
+    // The list interleaves runs by time, so position alone can put another run's stops inside the route. Runs at the
+    // section must also be of the same order as runs at the route's own ends.
+    endRuns = [route.origin, route.dest].map(at).filter((i) => i >= 0).map((i) => runs[i]),
+    secRuns = Math.max(...idx.map((i) => runs[i])),
+    // A route end on the section that the train is not seen calling at leaves the stretch unclear.
+    endOnSecUnseen = [route.origin, route.dest].some((st) => secIdx(st) >= 0 && at(st) < 0),
+    inside =
+      !endOnSecUnseen &&
+      idx.every((i) => Math.min(o, d) <= i && i <= Math.max(o, d)) &&
+      (endRuns.length === 0 || secRuns * 2 >= Math.max(...endRuns));
+  return { from, to, otherRuns: !inside };
 }
 
 export interface DtTrainRow {
@@ -191,8 +233,7 @@ export function dtForTrain(train: string, route?: { origin: string; dest: string
   return activeSections(today).flatMap((sec) => {
     const st = sectionStretch(sec, train, route);
     if (!st) return [];
-    const via = st.via ? { from: shortStation(st.via.from), to: shortStation(st.via.to) } : null;
-    return [{ sec, from: shortStation(st.from), to: shortStation(st.to), via }];
+    return [{ sec, from: shortStation(st.from), to: shortStation(st.to), otherRuns: st.otherRuns }];
   });
 }
 
