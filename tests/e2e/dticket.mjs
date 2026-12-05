@@ -74,16 +74,20 @@ try {
     for (const h of hrefs) { const r = await p.request.get(BASE + h); if (r.status() !== 200) { bad++; if (bad < 4) console.log('  bad link', h, r.status()); } }
     ok(bad === 0, `${u} every train link resolves (${bad} bad)`);
     ok(hrefs.every((h) => h.startsWith(u.startsWith('/de/') ? '/de/zug/' : '/train/')), `${u} train links in the page language`);
-    ok(await p.locator('main details').count() === 1, `${u} one fold (no longer valid)`);
+    ok(await p.locator('main details').count() === 2, `${u} two folds (bikes etc., earlier sections)`);
+    ok((await p.locator('main details').evaluateAll((ds) => ds.filter((d) => d.open).length)) === 0, `${u} folds closed`);
+    // Accessible names keep the type: "IC 1140", not "1140".
+    const names = await p.locator('[data-testid="dt-section"] li a').evaluateAll((as) => as.slice(0, 5).map((a) => a.textContent));
+    ok(names.every((x) => /^(IC|ICE) \d+$/.test(x)), `${u} link text keeps the type (${names.join(', ')})`);
     await p.context().close();
   }
-  // Train pages: a row where the ticket counts, linking to the section anchor; none elsewhere.
+  // Train pages: a line under the timetable where the ticket counts, linking to the section anchor; none elsewhere.
   for (const [u, anchor] of [['/train/ic-2260/', '/deutschlandticket/ice-ic/#rostock-stralsund'], ['/de/zug/ic-2260/', '/de/deutschlandticket/ice-ic/#rostock-stralsund'], ['/train/ice-1520/', '/deutschlandticket/ice-ic/#rostock-hamburg'], ['/train/ic-2150/', '/deutschlandticket/ice-ic/#erfurt-gera'], ['/train/ic-2270/', '/deutschlandticket/ice-ic/#dresden-chemnitz'], ['/train/ic-181/', '/deutschlandticket/ice-ic/#stuttgart-konstanz']]) {
     for (const w of [390, 320]) {
       const p = await page(w); await go(p, u);
       const row = p.getByTestId('dt-line');
       ok(await row.count() >= 1, `${u} @${w} has a Deutschlandticket row`);
-      const hs = await row.evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      const hs = await p.locator('[data-testid="dt-line"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
       ok(hs.includes(anchor), `${u} @${w} row links ${anchor} (${hs.join(' ')})`);
       ok(await ov(p) <= 0.5, `${u} @${w} no overflow`);
       ok(p.errs.length === 0, `${u} @${w} console clean: ${p.errs.join(' | ')}`);
@@ -91,11 +95,16 @@ try {
       await p.context().close();
     }
   }
-  for (const u of ['/train/ice-1541/', '/de/zug/ice-1541/', '/train/ec-114/']) {
+  for (const u of ['/train/ice-1541/', '/de/zug/ice-1541/', '/train/ec-114/', '/train/ic-2843/']) {
     const p = await page(); await go(p, u);
     ok(await p.getByTestId('dt-line').count() === 0, `${u} has no Deutschlandticket row`);
     await p.context().close();
   }
+  // A reused number whose other run touches a section says on which runs it applies.
+  { const p = await page(); await go(p, '/train/ic-2604/');
+    const txt = await p.getByTestId('dt-line').innerText();
+    ok(/When it runs from Tuttlingen to Stuttgart Hbf/.test(txt), `IC 2604 line names its other run (${txt})`);
+    await p.context().close(); }
   // hreflang pairs and canonical.
   for (const [en, de] of [['/deutschlandticket/', '/de/deutschlandticket/'], ['/deutschlandticket/ice-ic/', '/de/deutschlandticket/ice-ic/']]) {
     for (const u of [en, de]) {
