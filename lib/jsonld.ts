@@ -55,6 +55,8 @@ export function pageLd(p: {
   trail?: Crumb[];
   kind?: PageKind;
   faq?: Faq[];
+  /** For pages whose content does not follow the data date (the privacy page: its text version). */
+  dateModified?: string;
 }) {
   const url = absoluteUrl(p.path),
     description = typeof p.meta.description === "string" ? p.meta.description : undefined,
@@ -76,7 +78,7 @@ export function pageLd(p: {
         ...(description ? { description } : {}),
         inLanguage: LOCALE_TAG[p.lang],
         isPartOf: { "@type": "WebSite", "@id": SITE_ID, name: SITE_NAME, url: SITE_URL },
-        dateModified: getStats().generatedAt,
+        dateModified: p.dateModified ?? getStats().generatedAt,
         breadcrumb: { "@id": `${url}#breadcrumb` },
         ...(image ? { primaryImageOfPage: { "@type": "ImageObject", url: image } } : {}),
         ...(kind === "FAQPage"

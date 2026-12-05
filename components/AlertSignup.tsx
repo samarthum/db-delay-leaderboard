@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
 import { useTripParams } from "./TripEnds";
 import s from "./AlertSignup.module.css";
 
-// Waitlist for delay alerts (docs/notes/alerts.md). Rendered only when NEXT_PUBLIC_ALERTS_ENABLED=1 (lib/privacy.ts).
+// Waitlist for delay alerts (docs/notes/alerts.md). Rendered only when ALERTS_UI (lib/privacy.ts) is on; otherwise
+// next.config.mjs points "@/components/AlertSignup" at AlertSignupOff.tsx and this file is not built at all.
 const KEY = "gp-alerts-v1";
 // Lenient client check; api/alerts.js is the strict one.
 const EMAIL_OK = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
@@ -28,23 +29,36 @@ function remember(slug: string) {
   } catch {}
 }
 
-type State = "idle" | "sending" | "done" | "error" | "invalid";
+// "known": signed up on an earlier visit (shown quietly, not announced); "done": just signed up (announced).
+type State = "idle" | "sending" | "done" | "known" | "error" | "invalid";
+export type AlertSignupProps = { train: string; slug: string; lang: Lang };
 
-export function AlertSignup({ train, slug, lang }: { train: string; slug: string; lang: Lang }) {
+export function AlertSignup({ train, slug, lang }: AlertSignupProps) {
   const t = makeT(lang),
     id = useId(),
-    trip = useTripParams();
+    trip = useTripParams(),
+    msgRef = useRef<HTMLParagraphElement>(null),
+    inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>("idle"),
+    // The button stays disabled until React has hydrated, so a press can never fall back to a native submit.
+    [ready, setReady] = useState(false),
     [email, setEmail] = useState(""),
-    [website, setWebsite] = useState("");
+    [trap, setTrap] = useState("");
 
   useEffect(() => {
-    if (signedUp().includes(slug)) setState("done");
+    setReady(true);
+    if (signedUp().includes(slug)) setState("known");
   }, [slug]);
+
+  // Move focus where the result is: the thanks line after success, the field after an invalid address.
+  useEffect(() => {
+    if (state === "done") msgRef.current?.focus();
+    else if (state === "invalid") inputRef.current?.focus();
+  }, [state]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (state === "sending") return;
+    if (!ready || state === "sending") return;
     const value = email.trim();
     if (!EMAIL_OK.test(value) || value.length > 254) return setState("invalid");
     setState("sending");
@@ -57,7 +71,7 @@ export function AlertSignup({ train, slug, lang }: { train: string; slug: string
           train: slug,
           ...(trip && STOP_OK.test(trip.on) && STOP_OK.test(trip.off) ? { on: trip.on, off: trip.off } : {}),
           lang,
-          website,
+          website: trap,
         }),
       });
       const j = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
@@ -71,22 +85,30 @@ export function AlertSignup({ train, slug, lang }: { train: string; slug: string
     }
   }
 
-  const msg = state === "invalid" ? t("alert.invalid") : state === "error" ? t("alert.error") : "";
+  const finished = state === "done" || state === "known";
+  // One live region, mounted from the start, so screen readers announce each new message.
+  const msg =
+    state === "done"
+      ? t("alert.done")
+      : state === "invalid"
+        ? t("alert.invalid")
+        : state === "error"
+          ? t("alert.error")
+          : "";
   return (
     <section className={s.alerts} aria-labelledby={`${id}-h`} data-testid="alert-signup">
       <p id={`${id}-h`} className={s.lead}>
         {t("alert.lead", { train })}
       </p>
-      {state === "done" ? (
-        <p className={s.done} role="status">
-          {t("alert.done")}
-        </p>
-      ) : (
-        <form className={s.form} onSubmit={submit} noValidate>
+      {state === "known" ? <p className={s.done}>{t("alert.done")}</p> : null}
+      {!finished ? (
+        // method="post" with the API as action: even a native submit could never put the address in a URL.
+        <form className={s.form} method="post" action="/api/alerts/" onSubmit={submit} noValidate>
           <label htmlFor={`${id}-email`} className="visually-hidden">
             {t("alert.label")}
           </label>
           <input
+            ref={inputRef}
             id={`${id}-email`}
             className={s.input}
             type="email"
@@ -106,29 +128,41 @@ export function AlertSignup({ train, slug, lang }: { train: string; slug: string
               if (state === "invalid" || state === "error") setState("idle");
             }}
           />
-          <div className={s.trap} aria-hidden="true">
-            <label htmlFor={`${id}-website`}>Website</label>
+          {/* Trap for form-filling bots: off screen, inert (no focus, not in the accessibility tree), and named so
+              that browsers and password managers do not autofill it (a filled trap quietly drops the signup). */}
+          <div className={s.trap} aria-hidden="true" inert>
+            <label htmlFor={`${id}-hp`}>Leave this field empty</label>
             <input
-              id={`${id}-website`}
+              id={`${id}-hp`}
               type="text"
-              name="website"
+              name="gp_hp"
               tabIndex={-1}
               autoComplete="off"
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
+              data-1p-ignore=""
+              data-lpignore="true"
+              data-bwignore=""
+              data-form-type="other"
+              value={trap}
+              onChange={(e) => setTrap(e.target.value)}
             />
           </div>
           <button
             type="submit"
             className={`btn ${s.button}`}
-            disabled={state === "sending"}
+            disabled={!ready || state === "sending"}
             aria-busy={state === "sending"}
           >
             {t("alert.button")}
           </button>
         </form>
-      )}
-      <p id={`${id}-msg`} className={s.msg} role="alert">
+      ) : null}
+      <p
+        id={`${id}-msg`}
+        ref={msgRef}
+        className={state === "done" ? s.done : s.msg}
+        role="status"
+        tabIndex={-1}
+      >
         {msg}
       </p>
       <p id={`${id}-consent`} className={s.consent}>

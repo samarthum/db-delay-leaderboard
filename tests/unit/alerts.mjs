@@ -1,12 +1,26 @@
-// Unit test for api/alerts.js (the delay-alert waitlist) with a mocked Vercel Blob put(). No network, no store.
+// Unit test for the delay-alert waitlist: api/alerts.js with a mocked Vercel Blob put(), the shared gates in
+// lib/alerts-config.cjs, the build guard in next.config.mjs, the postbuild prune and the form's source.
+// No network, no store, no browser.
 //   node tests/unit/alerts.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { Readable } from "node:stream";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const handler = require("../../api/alerts.js");
+const config = require("../../lib/alerts-config.cjs");
+const { prunePrivacy } = await import("../../scripts/postbuild.mjs");
+const CONTROLLER = {
+  NEXT_PUBLIC_CONTROLLER_NAME: "Erika Beispiel",
+  NEXT_PUBLIC_CONTROLLER_ADDRESS: "Hauptstraße 1, 10115 Berlin",
+  NEXT_PUBLIC_CONTROLLER_EMAIL: "kontakt@zugmonitor.de",
+};
 
 const puts = [];
 handler.deps.put = async (pathname, body, opts) => {
@@ -15,9 +29,9 @@ handler.deps.put = async (pathname, body, opts) => {
 };
 
 const ORIGIN = "https://zugmonitor.de";
-function call({ method = "POST", body, raw, headers = {}, parsed } = {}) {
+function call({ method = "POST", body, raw, headers = {}, parsed, req: custom } = {}) {
   const text = raw ?? (body === undefined ? "" : JSON.stringify(body));
-  const req = Readable.from(text ? [Buffer.from(text)] : []);
+  const req = custom ?? Readable.from(text ? [Buffer.from(text)] : []);
   req.method = method;
   req.headers = {
     host: "zugmonitor.de",
@@ -61,22 +75,123 @@ async function test(name, fn) {
 
 const saved = { ...process.env };
 try {
-  // Flag off: 503, nothing written, whatever the request.
-  delete process.env.ALERTS_ENABLED;
-  await test("flag unset -> 503, no write", async () => {
-    const r = await call({ body: good });
-    assert.equal(r.status, 503);
-    assert.equal(r.body.error, "disabled");
-    assert.equal(r.headers["cache-control"], "no-store");
-    assert.equal(puts.length, 0);
+  // ---- Shared gates (lib/alerts-config.cjs) ----
+  await test("controller: unset, empty, whitespace and placeholder values are not filled", async () => {
+    const all = Object.values(config.CONTROLLER_ENV);
+    assert.deepEqual(config.missingController(config.controllerFrom({})), all);
+    for (const bad of [
+      { name: "", address: "", email: "" },
+      { name: "  ", address: " \t ", email: " " },
+      { name: "[NAME]", address: "[ADDRESS]", email: "[CONTACT EMAIL]" },
+      { name: "TODO", address: "<address> 1", email: "you@example.com" },
+      { name: "Name", address: "Address", email: "Email" },
+      { name: "xxx", address: "Some street", email: "not-an-email" },
+      { name: "n/a", address: "tbd 12345", email: "a@b.test" },
+    ])
+      assert.deepEqual(config.missingController(bad), all, JSON.stringify(bad));
+    assert.deepEqual(config.missingController(config.controllerFrom(CONTROLLER)), []);
   });
-  process.env.ALERTS_ENABLED = "0";
-  await test("flag 0 -> 503, no write", async () => {
-    assert.equal((await call({ body: good })).status, 503);
-    assert.equal(puts.length, 0);
+  await test("build guard: form flag needs controller details and double opt-in; flag off never blocks", async () => {
+    assert.deepEqual(config.buildProblems({}), []);
+    assert.deepEqual(config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "0" }), []);
+    const noDetails = config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "1" }, true);
+    assert.equal(noDetails.length, 1);
+    assert.match(noDetails[0], /NEXT_PUBLIC_CONTROLLER_NAME/);
+    const noOptIn = config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER });
+    assert.equal(config.DOUBLE_OPT_IN, false, "double opt-in is not built yet");
+    assert.equal(noOptIn.length, 1);
+    assert.match(noOptIn[0], /double opt-in/);
+    assert.deepEqual(config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER }, true), []);
+  });
+  const loadConfig = (env) =>
+    execFileSync(process.execPath, ["--input-type=module", "-e", "await import('./next.config.mjs')"], {
+      cwd: ROOT,
+      env: { PATH: process.env.PATH, ...env },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  await test("next.config.mjs throws when the form flag is on without controller details", async () => {
+    assert.doesNotThrow(() => loadConfig({}));
+    assert.doesNotThrow(() => loadConfig(CONTROLLER), "controller details alone (privacy page only) build");
+    assert.throws(() => loadConfig({ NEXT_PUBLIC_ALERTS_ENABLED: "1" }), /NEXT_PUBLIC_CONTROLLER_NAME/);
+    assert.throws(() => loadConfig({ NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER }), /double opt-in/);
+  });
+  await test("next.config.mjs stubs the form out while the flag is off", async () => {
+    const off = (await import(`../../next.config.mjs?off=${Date.now()}`)).default;
+    assert.equal(off.turbopack.resolveAlias["@/components/AlertSignup"], "./components/AlertSignupOff.tsx");
+    assert.ok(fs.existsSync(path.join(ROOT, "components/AlertSignupOff.tsx")));
+    const unit = fs.readFileSync(path.join(ROOT, "components/pages/UnitPage.tsx"), "utf8");
+    assert.match(unit, /from "@\/components\/AlertSignup"/, "UnitPage imports the aliased specifier");
+  });
+  await test("postbuild removes the privacy routes unless the controller details are set", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "alerts-out-"));
+    const make = () => {
+      for (const d of ["privacy", "de/datenschutz", "train/ice-1"]) {
+        fs.mkdirSync(path.join(tmp, d), { recursive: true });
+        fs.writeFileSync(path.join(tmp, d, "index.html"), "x");
+      }
+    };
+    make();
+    assert.deepEqual(prunePrivacy(tmp, {}), { published: false, removed: ["privacy", "de/datenschutz"] });
+    assert.ok(!fs.existsSync(path.join(tmp, "privacy")) && !fs.existsSync(path.join(tmp, "de/datenschutz")));
+    assert.ok(fs.existsSync(path.join(tmp, "train/ice-1/index.html")), "other pages untouched");
+    make();
+    assert.equal(prunePrivacy(tmp, { NEXT_PUBLIC_CONTROLLER_NAME: "[NAME]" }).published, false);
+    make();
+    assert.deepEqual(prunePrivacy(tmp, CONTROLLER), { published: true, removed: [] });
+    assert.ok(fs.existsSync(path.join(tmp, "privacy/index.html")));
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+  await test("form source: POST to the API, disabled until hydrated, one live region, inert trap", async () => {
+    const src = fs.readFileSync(path.join(ROOT, "components/AlertSignup.tsx"), "utf8");
+    assert.match(src, /method="post"/);
+    assert.match(src, /action="\/api\/alerts\/"/);
+    assert.match(src, /disabled=\{!ready \|\| state === "sending"\}/);
+    assert.match(src, /role="status"/);
+    assert.ok(!/role="alert"/.test(src), "no second live region");
+    assert.match(src, /inert/);
+    assert.match(src, /name="gp_hp"/);
+    assert.ok(!/name="website"/.test(src), "no autofill-prone trap name");
+    assert.match(src, /autoComplete="off"/);
   });
 
-  process.env.ALERTS_ENABLED = "1";
+  // ---- API gate: 503, nothing written, unless every switch is on ----
+  for (const k of ["ALERTS_ENABLED", "NEXT_PUBLIC_ALERTS_ENABLED", ...Object.keys(CONTROLLER)]) delete process.env[k];
+  handler.deps.doubleOptIn = true;
+  const gateCases = [
+    ["nothing set", {}],
+    ["ALERTS_ENABLED=0", { ALERTS_ENABLED: "0" }],
+    ["only ALERTS_ENABLED=1 (form flag off)", { ALERTS_ENABLED: "1" }],
+    ["both flags, no controller details", { ALERTS_ENABLED: "1", NEXT_PUBLIC_ALERTS_ENABLED: "1" }],
+    ["both flags, placeholder controller", { ALERTS_ENABLED: "1", NEXT_PUBLIC_ALERTS_ENABLED: "1", NEXT_PUBLIC_CONTROLLER_NAME: "[NAME]", NEXT_PUBLIC_CONTROLLER_ADDRESS: "[ADDRESS]", NEXT_PUBLIC_CONTROLLER_EMAIL: "[CONTACT EMAIL]" }],
+    ["form flag + controller, ALERTS_ENABLED unset", { NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER }],
+    ["ALERTS_ENABLED=true (not exactly 1)", { ALERTS_ENABLED: "true", NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER }],
+  ];
+  for (const [name, env] of gateCases)
+    await test(`gate: ${name} -> 503, no write`, async () => {
+      Object.assign(process.env, env);
+      try {
+        const r = await call({ body: good });
+        assert.equal(r.status, 503);
+        assert.equal(r.body.error, "disabled");
+        assert.equal(r.headers["cache-control"], "no-store");
+        assert.equal(puts.length, 0);
+      } finally {
+        for (const k of Object.keys(env)) delete process.env[k];
+      }
+    });
+  await test("gate: every switch on except double opt-in (the shipped default) -> 503, no write", async () => {
+    Object.assign(process.env, { ALERTS_ENABLED: "1", NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER });
+    handler.deps.doubleOptIn = undefined;
+    try {
+      assert.equal((await call({ body: good })).status, 503);
+      assert.equal(puts.length, 0);
+    } finally {
+      handler.deps.doubleOptIn = true;
+    }
+  });
+
+  // Everything below: all switches on (double opt-in forced on through the test seam).
+  Object.assign(process.env, { ALERTS_ENABLED: "1", NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER });
   delete process.env.VERCEL_ENV;
   delete process.env.VERCEL_URL;
   delete process.env.VERCEL_BRANCH_URL;
@@ -93,7 +208,9 @@ try {
       month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
     assert.match(
       pathname,
-      new RegExp(`^alerts/${month}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.json$`),
+      new RegExp(
+        `^alerts/${month}/${month.replace("-", "")}\\d{2}T\\d{6}Z-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.json$`,
+      ),
     );
     assert.deepEqual(opts, { access: "private", contentType: "application/json", addRandomSuffix: false });
     const rec = JSON.parse(body);
@@ -105,6 +222,10 @@ try {
     assert.equal(rec.lang, "de");
     assert.ok(!Number.isNaN(Date.parse(rec.createdAt)));
     assert.equal(rec.consentVersion, handler.CONSENT_VERSION);
+    // The time in the pathname is the record's createdAt to the second (the purge reads only pathnames).
+    const m = pathname.match(/\/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z-/);
+    assert.equal(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`, rec.createdAt.slice(0, 19));
+    assert.ok(!pathname.includes("rider"), "no email in the pathname");
     // Nothing from the request's network or browser headers ends up in the record.
     for (const bad of ["203.0.113.7", "Mozilla", "test-agent", "zugmonitor.de"]) assert.ok(!body.includes(bad), bad);
   });
@@ -254,6 +375,44 @@ try {
     delete process.env.VERCEL_ENV;
   });
 
+  await test("stream error while reading the body -> 400 body, message not echoed or logged", async () => {
+    const req = new Readable({
+      read() {
+        this.destroy(new Error("secret-ish detail /var/task/x"));
+      },
+    });
+    const err = console.error;
+    const logged = [];
+    console.error = (...a) => logged.push(a.join(" "));
+    try {
+      const r = await call({ req, raw: "", headers: { "content-length": undefined } });
+      assert.equal(r.status, 400);
+      assert.deepEqual(r.body, { ok: false, error: "body" });
+      assert.ok(!logged.join("\n").includes("secret"), "no message in logs");
+      assert.match(logged.join("\n"), /alerts: body read failed Error/);
+    } finally {
+      console.error = err;
+    }
+    assert.equal(puts.length, 0);
+  });
+  await test("platform body getter throws (Vercel 'Invalid JSON') -> 400 body, not its message", async () => {
+    const req = Readable.from([]);
+    Object.defineProperty(req, "body", {
+      get() {
+        throw new SyntaxError("Invalid JSON");
+      },
+    });
+    const err = console.error;
+    console.error = () => {};
+    try {
+      const r = await call({ req, raw: "" });
+      assert.equal(r.status, 400);
+      assert.deepEqual(r.body, { ok: false, error: "body" });
+    } finally {
+      console.error = err;
+    }
+  });
+
   await test("per-instance guard -> 429 after 20 writes a minute", async () => {
     for (let i = 0; i < 20; i++) assert.equal((await call({ body: good })).status, 200);
     const r = await call({ body: good });
@@ -261,10 +420,11 @@ try {
     assert.equal(puts.length, 20);
   });
 
-  await test("store error -> generic 500, no details", async () => {
+  await test("store error -> generic 500; the log names the error class, never its message", async () => {
     const real = handler.deps.put;
+    class BlobStoreSuspendedError extends Error {}
     handler.deps.put = async () => {
-      throw new Error("BlobError: secret details rider@example.de");
+      throw new BlobStoreSuspendedError("secret details rider@example.de /var/task");
     };
     const err = console.error;
     const logged = [];
@@ -274,6 +434,8 @@ try {
       assert.equal(r.status, 500);
       assert.deepEqual(r.body, { ok: false, error: "server" });
       assert.ok(!logged.join("\n").includes("rider@example.de"), "no email in logs");
+      assert.ok(!logged.join("\n").includes("secret"), "no message in logs");
+      assert.match(logged.join("\n"), /alerts: store write failed BlobStoreSuspendedError/);
     } finally {
       console.error = err;
       handler.deps.put = real;

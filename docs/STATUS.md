@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 5 December 2026 (waitlist branch). Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated: 5 December 2026 (waitlist branch, review round 1 fixes). Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -42,12 +42,16 @@ Analytics & edge protection (Nov 2026):
 - Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
 - Vercel Firewall (Hobby plan, 2 active custom rules): `Block scrapers and bots on /api/` (`403` on `/api/*` for the China Unicom `AS4837` / `Chrome/99.0.4844.51` / JA4 `t13d190900_9dc949149365_97f8aa674fd9` scraper and crawlers ignoring `robots.txt`), plus `Rate limit /api/live/ per IP` (`429` above 30 req/min/IP).
 
-Built but switched off (Dec 2026, `docs/notes/alerts.md`): a "tell me when this train is late" waitlist on every train page
-(`components/AlertSignup.tsx`, `api/alerts.js`, one private Vercel Blob per signup) and a draft privacy page
-(`/privacy/`, `/de/datenschutz/`). Off until the owner fills the controller details in `lib/privacy.ts`, creates a
-private Blob store and sets `NEXT_PUBLIC_ALERTS_ENABLED=1` + `ALERTS_ENABLED=1`; with the flags unset the form is not in
-the HTML, the privacy route renders the not-found page and the API answers 503 without writing. A third Firewall rule
-(rate limit `/api/alerts`) is suggested there, not added.
+Built but switched off (Dec 2026, `docs/notes/alerts.md`):
+- Privacy page (`/privacy/`, `/de/datenschutz/`, EN + DE: hosting and logs, Web Analytics, live times, device storage,
+  emails, rights). Publishes, with a footer link, as soon as the owner sets `NEXT_PUBLIC_CONTROLLER_NAME` / `_ADDRESS` /
+  `_EMAIL` in Vercel, independent of the waitlist (the site already processes personal data). Until then the routes
+  are removed from `out/` after the build (`scripts/postbuild.mjs`), so they are real 404s.
+- "Tell me when this train is late" waitlist on every train page (`components/AlertSignup.tsx`, `api/alerts.js`, one
+  private Vercel Blob per signup). Cannot be switched on yet: it needs the privacy page, a confirmation email at signup
+  (double opt-in; no email service exists, `DOUBLE_OPT_IN = false` in `lib/alerts-config.cjs` fails the build and
+  closes the API), a private Blob store in Frankfurt and a Firewall rate limit (Hobby has one rate-limit rule, used by
+  `/api/live`). With the flags off the form, its JS and its CSS are not in any page and the API answers 503.
 
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped. Switched-off voice search (`api/scribe-token.js`, `VoicePanel`, `lib/voice.ts`, `lib/spoken.ts`) was removed in Dec 2026.
 
@@ -66,7 +70,8 @@ The live-feed collector service (`docs/notes/live-and-international.md`) is stop
 | --- | --- |
 | `LIVE_ENABLED=1`, `DB_CLIENT_ID`, `DB_API_KEY` | DB Timetables API (DB API Marketplace, free plan, 60 calls/min) for all live features. Without them `/api/live/` answers `{ok:false,error:"disabled"}` and pages show no live parts. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL if a custom domain is added (build-time). |
-| `NEXT_PUBLIC_ALERTS_ENABLED=1` (build-time), `ALERTS_ENABLED=1` (run-time) | Delay-alert waitlist form and its API (`docs/notes/alerts.md`). Unset today. The build fails with the first set while `lib/privacy.ts` still has placeholders; `ALERTS_PRIVACY_DRAFT=1` is for a local draft build only, never in Vercel. |
+| `NEXT_PUBLIC_CONTROLLER_NAME`, `NEXT_PUBLIC_CONTROLLER_ADDRESS`, `NEXT_PUBLIC_CONTROLLER_EMAIL` (build-time) | Controller details for the privacy page (`docs/notes/alerts.md`). Unset today: the privacy routes are 404. Set all three (real values, no placeholders) to publish it. |
+| `NEXT_PUBLIC_ALERTS_ENABLED=1` (build- and run-time), `ALERTS_ENABLED=1` (run-time) | Delay-alert waitlist form and its API. Unset today. The build fails with the first set unless the controller details are set and double opt-in is built; the API needs both flags plus the same conditions. |
 | `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when the owner connects the private waitlist Blob store (not created yet). |
 
 For local live testing put the same names in `.env.local` (git-ignored) and start the test server with

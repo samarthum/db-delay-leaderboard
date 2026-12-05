@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { fontClasses } from "@/lib/fonts";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
+import { PRIVACY_PUBLISHED } from "@/lib/privacy";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { FOOTER_LINKS } from "./nav";
 import { DeployGuard, DesktopNav, HideOn, LangSwitch, PagesMenu, SearchSheet, TabBar } from "./ShellClient";
@@ -43,6 +44,13 @@ export function RootShell({ lang, children }: { lang: Lang; children: ReactNode 
                   </Link>
                 </li>
               ))}
+              {PRIVACY_PUBLISHED ? (
+                <li>
+                  <Link href={route(lang, "privacy")} prefetch={false}>
+                    {t("nav.privacy")}
+                  </Link>
+                </li>
+              ) : null}
               <li>
                 <LangSwitch lang={lang} />
               </li>

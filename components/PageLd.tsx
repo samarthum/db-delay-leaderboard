@@ -8,7 +8,16 @@ function Script({ data }: { data: object }) {
 }
 
 /** Structured data of one page: the page, its breadcrumb trail and (on a FAQ page) its visible questions. Renders nothing visible. */
-export function PageLd(p: { lang: Lang; path: string; meta: Metadata; name: string; trail?: Crumb[]; kind?: PageKind; faq?: Faq[] }) {
+export function PageLd(p: {
+  lang: Lang;
+  path: string;
+  meta: Metadata;
+  name: string;
+  trail?: Crumb[];
+  kind?: PageKind;
+  faq?: Faq[];
+  dateModified?: string;
+}) {
   return <Script data={pageLd(p)} />;
 }
 

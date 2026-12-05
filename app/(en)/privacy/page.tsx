@@ -1,8 +1,8 @@
 import { privacyMetadata } from "@/lib/seo";
 import { PrivacyPage } from "@/components/pages/PrivacyPage";
-import { privacyMode } from "@/lib/privacy";
+import { PRIVACY_PUBLISHED } from "@/lib/privacy";
 
-export const metadata = privacyMetadata("en", privacyMode() === "live");
+export const metadata = privacyMetadata("en", PRIVACY_PUBLISHED);
 
 export default function Page() {
   return <PrivacyPage lang="en" />;

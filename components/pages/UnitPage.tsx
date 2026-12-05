@@ -58,7 +58,7 @@ import { LastWeek } from "../LastWeek";
 import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
-import { AlertSignup } from "../AlertSignup";
+import { AlertSignup } from "@/components/AlertSignup";
 import { ALERTS_UI } from "@/lib/privacy";
 import cardStyles from "../search/SearchResult.module.css";
 

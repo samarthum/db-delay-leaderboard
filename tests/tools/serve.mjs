@@ -1,6 +1,6 @@
 // Local test server: serves out/ like Vercel (trailing slash, index.html) and runs the real api/live.js.
 // Live data is off unless LIVE_ENABLED=1, DB_CLIENT_ID and DB_API_KEY are set (e.g. from a local .env file).
-// api/alerts.js answers 503 unless ALERTS_ENABLED=1.
+// api/alerts.js answers 503 unless every waitlist switch is on (lib/alerts-config.cjs).
 //   node tests/tools/serve.mjs              # :4599, live off
 //   node --env-file=.env.local tests/tools/serve.mjs   # with LIVE_ENABLED=1 and DB keys: real live data
 import http from 'node:http';
@@ -16,7 +16,7 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', 
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/live')) return live(req, res);
-  if (u.pathname.startsWith('/api/alerts')) return alerts(req, res); // 503 unless ALERTS_ENABLED=1 (and then it needs a Blob store)
+  if (u.pathname.startsWith('/api/alerts')) return alerts(req, res); // 503 unless every waitlist switch is on (and then it needs a Blob store)
   if (u.pathname.startsWith('/api/')) { res.setHeader('content-type', 'application/json'); return res.end('{"ok":false}'); }
   if (u.pathname.startsWith('/_vercel/')) { res.setHeader('content-type', 'text/javascript'); return res.end(''); }
   let p = path.join(ROOT, 'out', decodeURIComponent(u.pathname));

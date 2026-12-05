@@ -85,11 +85,13 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
 2. **Notifications** ("your 08:14 is +20"). Needs a server that checks saved trains on a schedule plus push or email.
    Owner: wait until there is traffic (it costs money and upkeep).
-   First step built, switched off (Dec 2026, branch `late-alerts-signup`): an email waitlist on every train page
-   (`docs/notes/alerts.md`). To open it: fill the controller details in `lib/privacy.ts`, German + legal review of the
-   form and privacy text, create a private Blob store, set the two flags, add the `/api/alerts` Firewall rule. At launch:
-   double opt-in (one confirm email per address), then alerts only to confirmed addresses. Open: Impressum and a
-   site-wide footer link to the privacy page; an e2e suite for the form (Playwright was not available).
+   First step built, switched off (Dec 2026, branch `late-alerts-signup`): an email waitlist on every train page and a
+   privacy page (`docs/notes/alerts.md`). The privacy page can go live alone: set the three `NEXT_PUBLIC_CONTROLLER_*`
+   env vars after legal + German review. The waitlist, in this order: controller details -> private Blob store in
+   Frankfurt -> Firewall rate limit on `POST /api/alerts` (Hobby has one rate-limit rule, already used by `/api/live`:
+   Pro, or share that rule) -> choose an email service (free tier, owner's account) and build the confirmation email
+   at signup (double opt-in, separate task; then `DOUBLE_OPT_IN = true`) -> set the two flags. Open: Vercel DPA on
+   Hobby, Impressum, an e2e suite for the form (Playwright was not available).
 
 ## Data gaps found by the home redesign (story: "how has my train been doing lately?")
 - ~~Last 7 days per train~~: done (item 9), from piebro's raw files (updated every 6 h), not the stopped collector.

@@ -1,7 +1,10 @@
 // Vercel Function: the "tell me when this train is late" waitlist (docs/notes/alerts.md).
 // POST /api/alerts/ {email, train, on?, off?, lang, website} -> one private Vercel Blob per signup.
-// Off unless ALERTS_ENABLED=1 (503, nothing written). Never stores or logs IP address or user agent.
+// Off (503, nothing written) unless ALERTS_ENABLED=1, NEXT_PUBLIC_ALERTS_ENABLED=1, the privacy page's controller
+// details are set and double opt-in is built (lib/alerts-config.cjs), so it can never collect while the form or the
+// privacy page is off. Never stores or logs IP address, user agent or email.
 const crypto = require("crypto");
+const config = require("../lib/alerts-config.cjs");
 
 // Must equal PRIVACY_VERSION in lib/privacy.ts (tests/unit/alerts.mjs checks): the privacy text the visitor agreed to.
 const CONSENT_VERSION = "2026-12-05";
@@ -17,7 +20,8 @@ const WINDOW_MS = 60000,
   MAX_PER_WINDOW = 20;
 let recent = [];
 
-const deps = { put: null };
+// Test seams: a fake put(), and the double opt-in switch (lib/alerts-config.cjs keeps it false until it is built).
+const deps = { put: null, doubleOptIn: undefined };
 const getPut = () => deps.put || require("@vercel/blob").put;
 
 function send(res, status, body) {
@@ -51,6 +55,13 @@ function sameOrigin(req) {
   // Local dev (next dev, tests/tools/serve.mjs) outside production deployments.
   return process.env.VERCEL_ENV !== "production" && /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(from);
 }
+
+// A short, data-free label for the logs: the error's class name (BlobStoreNotFoundError, BlobAccessError,
+// BlobStoreSuspendedError, ...), never its message, which could carry request data.
+const kind = (e) => {
+  const n = e && e.constructor && e.constructor.name;
+  return typeof n === "string" && /^[A-Za-z]{1,60}$/.test(n) ? n : "unknown";
+};
 
 class HttpError extends Error {
   constructor(status, code) {
@@ -104,6 +115,14 @@ function validate(b) {
   return { value: { email, train, on, off, lang } };
 }
 
+// alerts/<yyyy-mm>/<yyyymmddThhmmssZ>-<uuid>.json (UTC). The signup time is in the pathname, so the retention purge
+// (scripts/alerts-export.mjs) works from list() alone and never reads a blob. No personal data in the path.
+function blobPath(at) {
+  const iso = at.toISOString(); // 2026-12-05T10:00:00.000Z
+  const stamp = `${iso.slice(0, 4)}${iso.slice(5, 7)}${iso.slice(8, 10)}T${iso.slice(11, 13)}${iso.slice(14, 16)}${iso.slice(17, 19)}Z`;
+  return `alerts/${iso.slice(0, 7)}/${stamp}-${crypto.randomUUID()}.json`;
+}
+
 function rateLimited(now) {
   recent = recent.filter((t) => now - t < WINDOW_MS);
   if (recent.length >= MAX_PER_WINDOW) return true;
@@ -112,7 +131,8 @@ function rateLimited(now) {
 }
 
 async function handler(req, res) {
-  if (process.env.ALERTS_ENABLED !== "1") return send(res, 503, { ok: false, error: "disabled" });
+  if (!config.apiOpen(process.env, deps.doubleOptIn ?? config.DOUBLE_OPT_IN))
+    return send(res, 503, { ok: false, error: "disabled" });
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return send(res, 405, { ok: false, error: "method" });
@@ -124,7 +144,10 @@ async function handler(req, res) {
   try {
     body = await readBody(req);
   } catch (e) {
-    return send(res, e instanceof HttpError ? e.status : 400, { ok: false, error: e.message || "body" });
+    if (e instanceof HttpError) return send(res, e.status, { ok: false, error: e.message });
+    // Anything else (a broken stream, the platform's own body parser) answers the documented code, never its message.
+    console.error("alerts: body read failed", kind(e));
+    return send(res, 400, { ok: false, error: "body" });
   }
   // Honeypot: a field people never see. Bots that fill it get a quiet success and nothing is written.
   if (body.website !== undefined && body.website !== "") return send(res, 200, { ok: true });
@@ -132,8 +155,7 @@ async function handler(req, res) {
   if (v.error) return send(res, 400, { ok: false, error: v.error });
   const now = Date.now();
   if (rateLimited(now)) return send(res, 429, { ok: false, error: "busy" });
-  const at = new Date(now),
-    month = `${at.getUTCFullYear()}-${String(at.getUTCMonth() + 1).padStart(2, "0")}`;
+  const at = new Date(now);
   const record = {
     email: v.value.email,
     train: v.value.train,
@@ -144,14 +166,15 @@ async function handler(req, res) {
     consentVersion: CONSENT_VERSION,
   };
   try {
-    await getPut()(`alerts/${month}/${crypto.randomUUID()}.json`, JSON.stringify(record), {
+    await getPut()(blobPath(at), JSON.stringify(record), {
       access: "private",
       contentType: "application/json",
       addRandomSuffix: false,
     });
   } catch (e) {
-    // No details: the error could carry request data. Name only.
-    console.error("alerts: store write failed", e && e.name);
+    // No message: it could carry request data. The class name tells "store not connected", "public store" and
+    // "quota exceeded / store suspended" apart.
+    console.error("alerts: store write failed", kind(e));
     return send(res, 500, { ok: false, error: "server" });
   }
   return send(res, 200, { ok: true });
@@ -160,6 +183,7 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.deps = deps;
 module.exports.CONSENT_VERSION = CONSENT_VERSION;
+module.exports.blobPath = blobPath;
 module.exports._reset = () => {
   recent = [];
 };

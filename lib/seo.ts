@@ -261,7 +261,7 @@ export function moreMetadata(lang: Lang): Metadata {
   });
 }
 
-/** Privacy page: noindex until the waitlist is on and the controller details are filled in (lib/privacy.ts). */
+/** Privacy page: noindex unless the controller details are filled in (lib/privacy.ts); unpublished, the route is also removed from out/. */
 export function privacyMetadata(lang: Lang, indexable: boolean): Metadata {
   const t = makeT(lang),
     title = t("seo.privacy.title");

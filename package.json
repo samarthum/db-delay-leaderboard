@@ -8,6 +8,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/og.mjs && node scripts/copy-search.mjs",
     "build": "next build",
+    "postbuild": "node scripts/postbuild.mjs",
     "typecheck": "tsc --noEmit",
     "data": "python scripts/compute.py",
     "check": "tsc --noEmit && node scripts/check-dict.mjs && node scripts/check-brand.mjs",

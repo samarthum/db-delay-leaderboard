@@ -1,18 +1,32 @@
 // Privacy page (/privacy/, /de/datenschutz/) and the delay-alert waitlist gate. See docs/notes/alerts.md.
-
-/** Build-time switch for the waitlist form on train pages and the privacy page. Off unless exactly "1". */
-export const ALERTS_UI = process.env.NEXT_PUBLIC_ALERTS_ENABLED === "1";
+// The rules live in lib/alerts-config.cjs, shared with next.config.mjs, scripts/postbuild.mjs and api/alerts.js.
+const config = require("./alerts-config.cjs") as {
+  missingController: (c: { name: string; address: string; email: string }) => string[];
+};
 
 /**
- * Who is responsible for the data. The owner fills these in before switching the waitlist on;
- * a build with NEXT_PUBLIC_ALERTS_ENABLED=1 fails while any of them is still a [PLACEHOLDER].
+ * Who is responsible for the data (GDPR controller), from the build's env vars NEXT_PUBLIC_CONTROLLER_NAME,
+ * _ADDRESS and _EMAIL. Nothing is committed: the owner sets them in Vercel. Literal names so Next can inline them.
  */
 export const CONTROLLER = {
-  name: "[NAME]",
-  address: "[ADDRESS]",
-  email: "[CONTACT EMAIL]",
+  name: (process.env.NEXT_PUBLIC_CONTROLLER_NAME ?? "").trim(),
+  address: (process.env.NEXT_PUBLIC_CONTROLLER_ADDRESS ?? "").trim(),
+  email: (process.env.NEXT_PUBLIC_CONTROLLER_EMAIL ?? "").trim(),
 };
-export const PRIVACY_READY = !Object.values(CONTROLLER).some((v) => /^\[.*\]$/.test(v.trim()));
+
+/**
+ * The privacy page is published when every controller value is filled in (empty or placeholder values do not
+ * count), whether or not the waitlist is on: hosting logs, Web Analytics and live times process personal data
+ * anyway. Unpublished, scripts/postbuild.mjs removes the route from out/, so it is a real 404.
+ */
+export const PRIVACY_PUBLISHED = config.missingController(CONTROLLER).length === 0;
+
+/**
+ * The waitlist form on train pages: NEXT_PUBLIC_ALERTS_ENABLED=1 and the published privacy page.
+ * next.config.mjs fails the build when the flag is on without them (or without double opt-in), and with the flag
+ * off swaps the form for a stub so its JS and CSS do not ship.
+ */
+export const ALERTS_UI = process.env.NEXT_PUBLIC_ALERTS_ENABLED === "1" && PRIVACY_PUBLISHED;
 
 /** Version of the privacy text a signup agreed to. Must equal CONSENT_VERSION in api/alerts.js (unit-tested). */
 export const PRIVACY_VERSION = "2026-12-05";
@@ -20,18 +34,5 @@ export const PRIVACY_VERSION = "2026-12-05";
 /** Months after which waitlist signups are deleted if alerts have not launched. */
 export const WAITLIST_MONTHS = 12;
 
-/**
- * What the privacy route does at build time:
- * - "off": waitlist flag off. The route renders the site's not-found page; nothing with placeholders ships.
- * - "draft": flag on, placeholders still there, ALERTS_PRIVACY_DRAFT=1 set for a local check. noindex + draft line.
- * - "live": flag on and every controller field filled.
- * Flag on with placeholders and no draft override throws, so production cannot ship them.
- */
-export function privacyMode(): "off" | "draft" | "live" {
-  if (!ALERTS_UI) return "off";
-  if (PRIVACY_READY) return "live";
-  if (process.env.ALERTS_PRIVACY_DRAFT === "1") return "draft";
-  throw new Error(
-    "NEXT_PUBLIC_ALERTS_ENABLED=1 but lib/privacy.ts still has [PLACEHOLDER] controller details. Fill them in first (docs/notes/alerts.md).",
-  );
-}
+/** Days after which an entry whose address was never confirmed is deleted. */
+export const UNCONFIRMED_DAYS = 30;
