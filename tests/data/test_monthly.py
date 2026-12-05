@@ -77,6 +77,11 @@ def edit(path, fn):
     Path(path).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
+def ice_only_pool(doc):
+    """A planted error: the "ICE+IC" pool holds ICE alone, with ICE's own figures, so it agrees with its member list."""
+    doc["groups"]["ICE+IC"] = {**json.loads(json.dumps(doc["types"]["ICE"])), "types": ["ICE"]}
+
+
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="gp-monthly-"))
     pq, pq4, old, new = tmp / "pq", tmp / "pq4", tmp / "old", tmp / "new"
@@ -186,6 +191,12 @@ def main():
 
         code, out = run("scripts/monthly.py", "gate", "--old", old, "--new", new)
         ok(code == 0 and "All" in out, "gate passes the refresh" + ("" if code == 0 else "\n" + out[-3000:]))
+        ok(
+            "ok   types.json agrees with compensation.json on measured runs and the 60+ share for FLX, IC, ICE" in out
+            and "ok   types.json: the one pool is ICE+IC = ICE and IC" in out
+            and "types.json ICE+IC: runs" in out,
+            "gate cross-checks types.json against compensation.json and prints its figures",
+        )
         code, out = run("scripts/monthly.py", "gate", "--old", old, "--new", old)
         ok(code == 1 and "FAIL window end moved forward" in out, "gate refuses a window that did not move")
         code, out = run("scripts/monthly.py", "gate", "--old", old, "--new", old, "--expect", "same")
@@ -251,6 +262,29 @@ def main():
                 ),
                 "FAIL route pages",
                 "gate refuses half the route pages gone",
+            ),
+            (
+                "typesum",
+                lambda d: edit(
+                    d / "types.json", lambda doc: doc["types"]["IC"].__setitem__("runs", doc["types"]["IC"]["runs"] - 1)
+                ),
+                "FAIL types.json: types add up",
+                "gate refuses types.json types that do not add up to the long-distance runs",
+            ),
+            (
+                "type60",
+                lambda d: edit(
+                    d / "types.json",
+                    lambda doc: doc["types"]["IC"].__setitem__("late60Pct", doc["types"]["IC"]["late60Pct"] + 0.1),
+                ),
+                "FAIL types.json agrees with compensation.json",
+                "gate refuses a types.json 60+ share that compensation.json does not reproduce",
+            ),
+            (
+                "typepool",
+                lambda d: edit(d / "types.json", ice_only_pool),
+                "FAIL types.json: the one pool is ICE+IC",
+                "gate refuses an ICE+IC pool that is not exactly ICE and IC (here ICE alone, self-consistent)",
             ),
             (
                 "backward",
@@ -363,6 +397,54 @@ def main():
         ok(
             code == 0 and "0 differences" in out.splitlines()[-1],
             "verify_monthly: new files agree with the Parquet" + ("" if code == 0 else "\n" + out[-3000:]),
+        )
+        ok("OK   types.json" in out, "verify_monthly checks types.json (per type and the ICE+IC pool)")
+        types = json.loads((new / "types.json").read_text())
+        ld = json.loads((new / "stats.json").read_text())["overall"]["longDistance"]
+        ok(
+            sorted(types["types"]) == ["FLX", "IC", "ICE"]
+            and sum(v["runs"] for v in types["types"].values()) == ld["runs"]
+            and types["groups"]["ICE+IC"]["types"] == ["ICE", "IC"]
+            and types["groups"]["ICE+IC"]["measured"]
+            == types["types"]["ICE"]["measured"] + types["types"]["IC"]["measured"]
+            < ld["measuredRuns"],
+            f"types.json: FLX, ICE and IC add up to the long-distance runs ({ld['runs']}); the ICE+IC pool is ICE and IC"
+            " only, fewer than all measured runs",
+        )
+        ok(
+            all(len(v["monthly"]) == 5 for v in types["types"].values()),
+            "types.json: a 5-month series per type",
+        )
+        code, out = run(
+            "tests/data/verify_monthly.py",
+            "--parquet",
+            pq,
+            "--data",
+            mutated(
+                "types",
+                lambda d: edit(
+                    d / "types.json",
+                    lambda doc: (
+                        doc["types"]["IC"].__setitem__("avgDelayMin", doc["types"]["IC"]["avgDelayMin"] + 0.2),
+                        doc["groups"]["ICE+IC"]["monthly"][2].__setitem__(
+                            "runs", doc["groups"]["ICE+IC"]["monthly"][2]["runs"] - 1
+                        ),
+                    ),
+                ),
+            ),
+        )
+        ok(
+            code == 1 and "DIFF types.json" in out and "IC avgDelayMin" in out and "ICE+IC 2026-08 runs" in out,
+            "verify_monthly catches a type average and a pooled month count in types.json",
+        )
+        pool_v = mutated("typepool-v", lambda d: edit(d / "types.json", ice_only_pool))
+        code, out = run("tests/data/verify_monthly.py", "--parquet", pq, "--data", pool_v)
+        ok(
+            code == 1
+            and "DIFF types.json" in out
+            and "groups: file {'ICE+IC': ['ICE']}" in out
+            and "ICE+IC runs" not in out,
+            "verify_monthly catches an ICE+IC pool that is ICE alone, though its figures match its own member list",
         )
         code, out = run("tests/data/verify_bins.py", env={"GP_PARQUET": str(pq), "GP_DATA": str(new)})
         ok(

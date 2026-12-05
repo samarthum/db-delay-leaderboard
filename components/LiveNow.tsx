@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LATE, liveColor } from "@/lib/colors";
 import { fmt1 } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
+import { FLIX_RIGHTS_ID, isFlixTrain } from "@/lib/flixtrain";
 import { publishLive } from "@/lib/liveShare";
 import { makeT } from "@/lib/t";
 import { WhatNow, whatNowTier } from "./WhatNow";
@@ -193,7 +194,12 @@ export function LiveNow({
     : null;
   const plat = run.plat && !run.canc && !run.platChanged ? t("live.plat", { p: run.plat }) : "";
   const othersHref = `${route(lang, "home")}?${new URLSearchParams({ q: `${clockOf(run.pd)} ${from} ${lang === "de" ? "nach" : "to"} ${to}`, r: "1" })}`;
-  const showDbClaim = !/^(FLX|WB)\s/i.test(train),
+  // Where to claim for a cancelled run: DB's guide for DB trains, the hub's Flix fold for FlixTrain, nothing for WESTbahn.
+  const claimHref = isFlixTrain(train)
+      ? `${route(lang, "flixtrain")}#${FLIX_RIGHTS_ID}`
+      : /^WB\s/i.test(train)
+        ? null
+        : route(lang, "compensation"),
     beyond = run.arrCanc
       ? t("live.arrCancNote", { to })
       : dest && dest !== to
@@ -248,8 +254,8 @@ export function LiveNow({
             <Link href={othersHref} prefetch={false}>
               {t("live.others", { from, to })}
             </Link>
-            {showDbClaim ? (
-              <Link href={route(lang, "compensation")} prefetch={false}>
+            {claimHref ? (
+              <Link href={claimHref} prefetch={false}>
                 {t("live.claim")}
               </Link>
             ) : null}
@@ -275,9 +281,11 @@ export function LiveNow({
           <Link href={othersHref} prefetch={false}>
             {t("live.others", { from, to })}
           </Link>
-          <Link href={route(lang, "compensation")} prefetch={false}>
-            {t("live.claim")}
-          </Link>
+          {claimHref ? (
+            <Link href={claimHref} prefetch={false}>
+              {t("live.claim")}
+            </Link>
+          ) : null}
         </p>
       ) : null}
       {vsText && !wn ? <p className="ln-vs">{vsText}</p> : null}

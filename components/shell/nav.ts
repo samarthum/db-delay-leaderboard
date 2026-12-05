@@ -51,6 +51,13 @@ export const FOOTER_LINKS: NavItem[] = [
     match: ["deutschlandticket"],
   },
   {
+    key: "flixtrain",
+    label: "flx.nav",
+    sub: "flx.nav.sub",
+    href: at("flixtrain"),
+    match: ["flixtrain"],
+  },
+  {
     key: "recap",
     label: "nav.recap",
     sub: "nav.recap.sub",
@@ -59,8 +66,8 @@ export const FOOTER_LINKS: NavItem[] = [
   },
   { key: "method", label: "nav.method", sub: "nav.method.sub", href: at("method"), match: ["method"] },
 ];
-// The Deutschlandticket page stays out of the desktop header, which has no room for a ninth item in German.
-export const DESKTOP: NavItem[] = [...TABS, ...FOOTER_LINKS.filter((i) => i.key !== "dticket")];
+// The Deutschlandticket and FlixTrain pages stay out of the desktop header, which has no room for a ninth item in German.
+export const DESKTOP: NavItem[] = [...TABS, ...FOOTER_LINKS.filter((i) => !["dticket", "flixtrain"].includes(i.key))];
 
 const GERMAN: Record<string, string> = {
   strecke: "route",

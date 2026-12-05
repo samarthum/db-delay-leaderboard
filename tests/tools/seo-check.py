@@ -96,6 +96,8 @@ KEY = [
     "/de/strecke/hamburg-hbf-berlin-hbf/",
     "/train/ice-1541/",
     "/de/zug/ice-1541/",
+    "/flixtrain/",
+    "/de/flixtrain/",
 ]
 for p in KEY:
     check_page(p)
@@ -122,6 +124,8 @@ for p, kind in (
     ("/de/zuege/", "CollectionPage"),
     ("/months/", "CollectionPage"),
     ("/de/monate/", "CollectionPage"),
+    ("/flixtrain/", "CollectionPage"),
+    ("/de/flixtrain/", "CollectionPage"),
 ):
     ks = [n.get("@type") for n in nodes(ld_blocks(check_page(p)[0]))]
     if kind not in ks:
@@ -192,6 +196,29 @@ for _p in _nolive:
     for _q, _rx in ((_p, r"\blive\b|\btoday\b"), (_de, r"\blive\b|\bheute\b")):
         if re.search(_rx, (_t := check_page(_q, strict=False)[1]) or "", re.I):
             problems.append(f"no-live page claims live: {_q} {_t!r}")
+
+# FlixTrain: the hub's titles, and every FLX train page names the brand and sends riders to Flix, never to DB's claim.
+for p, rx in (
+    ("/flixtrain/", r"^FlixTrain delays: "),
+    ("/de/flixtrain/", r"^FlixTrain Verspätung: "),
+):
+    if not re.search(rx, check_page(p)[1] or ""):
+        problems.append(f"{p}: unexpected title {check_page(p)[1]!r}")
+_flx = [d for d in sorted(os.listdir(os.path.join(out, "train"))) if d.startswith("flx-")]
+if not _flx:
+    problems.append("no FLX train pages built")
+for _d in _flx:
+    for _fp in (f"/train/{_d}/", f"/de/zug/{_d}/"):
+        _fs, _ft, *_ = check_page(_fp, strict=False)
+        _main = (re.search(r"<main\b[^>]*>(.*?)</main>", _fs, re.S) or [None, ""])[1]
+        if not (_ft or "").startswith("FlixTrain FLX "):
+            problems.append(f"{_fp}: title lacks FlixTrain: {_ft!r}")
+        if "FlixTrain FLX " not in (one(r"<h1[^>]*>(.*?)</h1>", _fs, re.S) or ""):
+            problems.append(f"{_fp}: h1 lacks FlixTrain")
+        if re.search(r'href="(/de/entschaedigung/|/compensation/)', _main) or "bahn.de" in _main:
+            problems.append(f"{_fp}: links to DB's compensation")
+        if ("/de/flixtrain/#compensation" if _fp.startswith("/de/") else '"/flixtrain/#compensation"') not in _main:
+            problems.append(f"{_fp}: no link to the FlixTrain compensation fold")
 
 line_dirs = [
     d for d in sorted(os.listdir(os.path.join(out, "line"))) if os.path.isdir(os.path.join(out, "line", d))

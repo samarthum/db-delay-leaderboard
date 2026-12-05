@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { softGo } from "@/lib/deploy";
+import { asksForFlixTrain } from "@/lib/flixtrain";
 import {
   SEARCH_INDEX,
   loadRouteTable,
@@ -85,7 +86,12 @@ interface DestItem {
   trains: number;
   text: string;
 }
-type Item = Suggestion | AtItem | RouteItem | DestItem;
+/** A whole page offered for a brand search ("flixtrain", "flix"): the FlixTrain hub. */
+interface PageItem {
+  kind: "page";
+  href: string;
+}
+type Item = Suggestion | AtItem | RouteItem | DestItem | PageItem;
 
 function readUrl(): Applied {
   const p = new URLSearchParams(window.location.search);
@@ -312,14 +318,19 @@ export function Search({
     return dests.filter((d) => shortStation(d.name) !== to);
   }, [dests, routeItem, stops]);
 
+  const hubItem = useMemo<PageItem | null>(
+    () => (asksForFlixTrain(text, true) ? { kind: "page", href: route(lang, "flixtrain") } : null),
+    [text, lang],
+  );
   const flat = useMemo<Item[]>(
     () => [
+      ...(hubItem ? [hubItem] : []),
       ...(atItem ? [atItem] : []),
       ...(routeItem ? [routeItem] : []),
       ...destsShown,
       ...(suggestions && dests.length === 0 && !routeItem ? flatten(suggestions) : []),
     ],
-    [atItem, routeItem, dests, destsShown, suggestions],
+    [hubItem, atItem, routeItem, dests, destsShown, suggestions],
   );
   const showList = open && text.trim().length > 0 && applied.q !== text.trim();
 
@@ -363,7 +374,8 @@ export function Search({
     window.clearTimeout(timer.current);
     setOpen(false);
     input.current?.blur();
-    if (s.kind === "at") {
+    if (s.kind === "page") softGo(router, s.href);
+    else if (s.kind === "at") {
       const name = `${s.hit.type} ${s.hit.num}`;
       setText(name);
       commit({ q: name, u: null, s: null, r: false }, "push");
@@ -387,6 +399,11 @@ export function Search({
     const raw = text.trim();
     if (!raw) return;
     if (active >= 0 && flat[active]) return pick(flat[active]);
+    if (asksForFlixTrain(raw)) {
+      setOpen(false);
+      input.current?.blur();
+      return softGo(router, route(lang, "flixtrain"));
+    }
     const value = splitLive(raw).text || raw;
     const partial = stops ? destinations(stops, value) : null;
     if (partial && !partial.prefix) {
@@ -493,6 +510,11 @@ export function Search({
   useEffect(() => {
     if (pageHref) softGo(router, pageHref, "replace");
   }, [pageHref, router]);
+  // An address like /?q=flixtrain (an old link, or the header search on another page) lands on the FlixTrain hub.
+  const hubTarget = !applied.s && asksForFlixTrain(applied.q) ? route(lang, "flixtrain") : null;
+  useEffect(() => {
+    if (hubTarget) softGo(router, hubTarget, "replace");
+  }, [hubTarget, router]);
   const noMatch = ready?.problem === "no-match" ? live.text : null;
   const station1 = useMemo(() => (noMatch && ta ? findStation(ta, noMatch) : null), [noMatch, ta]);
   useEffect(() => {
@@ -572,6 +594,7 @@ export function Search({
                       : { trains: [], lines: [], stations: [] }
                   }
                   route={routeItem}
+                  hub={hubItem}
                   at={atItem}
                   dests={destsShown}
                   stops={stops}
@@ -879,6 +902,7 @@ function RouteView({
 function Groups({
   suggestions,
   route: routeItem,
+  hub,
   at,
   dests,
   stops,
@@ -890,6 +914,7 @@ function Groups({
 }: {
   suggestions: NonNullable<ReturnType<typeof suggest>>;
   route: RouteItem | null;
+  hub: PageItem | null;
   at: AtItem | null;
   dests: DestItem[];
   stops: StopsIndex | null;
@@ -932,6 +957,7 @@ function Groups({
   ];
   return (
     <>
+      {hub ? grp(t("sug.page"), opt(hub, "hub", <span className={styles.optStation}>{t("flx.h1")}</span>)) : null}
       {at
         ? grp(
             t("sug.yourTrain"),

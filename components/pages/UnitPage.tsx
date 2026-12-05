@@ -58,13 +58,33 @@ import { LastWeek } from "../LastWeek";
 import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
+import { FLIX_RIGHTS_ID, brandedTrainName, isFlixTrain } from "@/lib/flixtrain";
 import cardStyles from "../search/SearchResult.module.css";
 
 const shareOf = (bins: HistBin[], from: number) =>
   bins.filter((b) => b.lo !== null && b.lo >= from).reduce((s, b) => s + b.share, 0);
 
+/** On a FlixTrain page, in place of DB's claim fold: the way to the hub's "Compensation from FlixTrain" fold. */
+const FlixRightsLink = ({ lang }: { lang: Lang }) => {
+  const tr = makeT(lang);
+  return (
+    <Link
+      href={`${route(lang, "flixtrain")}#${FLIX_RIGHTS_ID}`}
+      className="rowlink"
+      prefetch={false}
+      style={{ marginTop: 14, borderTop: "1px solid var(--rule)" }}
+    >
+      <span>
+        {tr("flx.unitLink")}
+        <small>{tr("flx.unitSub")}</small>
+      </span>
+    </Link>
+  );
+};
+
 function TrainRights({ train, endsAbroad, lang }: { train: string; endsAbroad: boolean; lang: Lang }) {
-  if (/^(FLX|WB)\s/i.test(train)) return null;
+  if (isFlixTrain(train)) return <FlixRightsLink lang={lang} />;
+  if (/^WB\s/i.test(train)) return null;
   const c = getTrainCompensation(train);
   if (!c || c[0] < 100 || c[1] < 2) return null;
   const [measured, n60, n120] = c,
@@ -163,11 +183,13 @@ function TrainHead({
     originShown = isLine ? origin : shownOrigin(name, origin);
   return (
     <>
-      <p className="basis" style={{ marginTop: 10, fontSize: 15, fontWeight: 600, color: "var(--ink-2)" }}>
-        {kindLine}
-      </p>
-      <div className="titlerow" style={{ marginTop: 2 }}>
-        <h1 className="h1">{name}</h1>
+      {kindLine ? (
+        <p className="basis" style={{ marginTop: 10, fontSize: 15, fontWeight: 600, color: "var(--ink-2)" }}>
+          {kindLine}
+        </p>
+      ) : null}
+      <div className="titlerow" style={{ marginTop: kindLine ? 2 : 10 }}>
+        <h1 className="h1">{brandedTrainName(name)}</h1>
         <div className="acts">
           <SaveButton
             lang={lang}
@@ -353,10 +375,16 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
         .routes.filter((r) => r.list.some((x) => `${x[0]} ${x[1]}` === t.name))
         .sort((a, b) => b.trips - a.trips)
         .slice(0, 5);
-  const kindLine =
-    t.rank.minutes !== null && !isLine
-      ? tr("unit.rankLine", { kind: unitKind(t), n: t.rank.minutes })
-      : unitKind(t);
+  // A FlixTrain page's heading already names the brand ("FlixTrain FLX 1237"), so its kind line keeps only the rank.
+  const flix = !isLine && isFlixTrain(t.name),
+    kindLine =
+      t.rank.minutes !== null && !isLine
+        ? flix
+          ? tr("unit.rankOnly", { n: t.rank.minutes })
+          : tr("unit.rankLine", { kind: unitKind(t), n: t.rank.minutes })
+        : flix
+          ? ""
+          : unitKind(t);
   const pc = lang === "de" ? "\u00a0%" : "%";
   const groups: { title: string; rows: [string, string][] }[] = [
     {
@@ -401,7 +429,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
         lang={lang}
         path={path}
         meta={unitMetadata(t, lang, latePct)}
-        name={t.name}
+        name={brandedTrainName(t.name)}
         trail={[{ name: tr("nav.ranking"), path: route(lang, "ranking") }]}
       />
       <RememberPage
@@ -468,6 +496,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             pct={latePct}
             pct6={t.late6Pct}
             lang={lang}
+            flix={flix}
             sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.unit")} />}
             basis={tr("home.networkBasis", { trips: fmtInt(t.measured, lang), span })}
           />
@@ -693,7 +722,13 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
 
   return (
     <main id="main" className="container page">
-      <PageLd lang={lang} path={path} meta={searchTrainMetadata(unit, slug, lang)} name={name} trail={[]} />
+      <PageLd
+        lang={lang}
+        path={path}
+        meta={searchTrainMetadata(unit, slug, lang)}
+        name={brandedTrainName(name)}
+        trail={[]}
+      />
       <RememberPage
         lang={lang}
         trackUrl="trip"
@@ -711,7 +746,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
         <div className="main">
           <TrainHead
             name={name}
-            kindLine={unitKind({ category: "longDistance", type: unit.type })}
+            kindLine={isFlixTrain(name) ? "" : unitKind({ category: "longDistance", type: unit.type })}
             path={path}
             sub={sub}
             shownAvg={shownAvg}
@@ -771,6 +806,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
                 pct={unit.late}
                 pct6={unit.late6}
                 lang={lang}
+                flix={isFlixTrain(name)}
                 sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.unit")} />}
                 basis={tr("home.networkBasis", { trips: fmtInt(unit.measured, lang), span })}
               />

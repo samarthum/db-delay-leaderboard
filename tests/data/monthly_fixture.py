@@ -193,6 +193,8 @@ def month_rows(month, rng):
                     extra=extra,
                     dup=dup,
                 )
+        # Corridor C: mostly ICE, every fifth train a FlixTrain, so the ICE+IC pool of types.json differs from the
+        # long-distance total (a wrong pool would otherwise go unnoticed).
         for k in range(30):
             dep = day + timedelta(hours=6, minutes=7 + k * 29)
             for west in (True, False):
@@ -201,7 +203,7 @@ def month_rows(month, rng):
                     rows,
                     rng,
                     trip,
-                    "ICE",
+                    "FLX" if k % 5 == 0 else "ICE",
                     str(901 + 2 * k if west else 900 + 2 * k),
                     None,
                     CORRIDOR_C if west else CORRIDOR_C[::-1],

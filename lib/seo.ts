@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
 import type { RouteEntry, UnitSummary } from "./types";
-import { getCompensation, getRoutes, getStats, hasLiveRoute, hasLiveTrain, isForeignStation } from "./data";
+import {
+  getCompensation,
+  getFlixHub,
+  getFlixTrains,
+  getRoutes,
+  getStats,
+  hasLiveRoute,
+  hasLiveTrain,
+  isForeignStation,
+} from "./data";
 import { canUseDestHeadline, getAbroadDestHistory } from "./abroad";
 import { fmt1, fmtInt, fmtMin, fmtPct, fmtShare1, monthLong, spanLabel } from "./format";
 import { OG_LOCALE, otherLangPath, route, type Lang } from "./i18n";
@@ -22,6 +31,7 @@ import { getCompGuideById, type CompGuideId } from "./compGuides";
 import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
 import { unitName, type SearchUnit } from "./searchCore";
+import { brandedTrainName } from "./flixtrain";
 
 const windowSpan = (lang: Lang) => {
   const w = getStats().window;
@@ -224,6 +234,43 @@ export function dticketIcMetadata(lang: Lang): Metadata {
     path: route(lang, "dticket", "ice-ic"),
   });
 }
+/** The FlixTrain hub. With data/types.json the description leads with FlixTrain's own average and 15+ share; until
+ *  the monthly job has written that file it uses the verified 60+ shares of compensation.json (FLX against ICE). */
+export function flixtrainMetadata(lang: Lang): Metadata {
+  const t = makeT(lang),
+    title = t("seo.flx.title"),
+    span = windowSpan(lang),
+    n = fmtInt(getFlixTrains().length, lang),
+    { full, lite } = getFlixHub();
+  // Only figures from the data, the same view as the page (getFlixHub): FlixTrain's own figures, else the 60+ shares
+  // of FLX and ICE, else the title alone. scripts/og.mjs draws the hub's own card from the same figures; without
+  // either, the hub keeps the generic home card and its alt.
+  let description = title,
+    imageAlt: string | undefined;
+  if (full) {
+    description = t("seo.flx.desc", {
+      avg: fmt1(full.flx.avgDelayMin!, lang),
+      late: fmtShare1(full.flx.latePct!, lang),
+      span,
+      n,
+    });
+    const avg = fmtInt(Math.max(0, Math.round(full.flx.avgDelayMin!)), lang);
+    imageAlt = `${avg}\u00a0${t("unit.min")} ${t("flx.fig").replace(/\*\*/g, "")}`;
+  } else if (lite) {
+    const p60 = fmtShare1(lite.flxP60, lang),
+      ice60 = fmtShare1(lite.iceP60, lang);
+    description = t("seo.flx.descLite", { p60, ice60, span, n });
+    imageAlt = t("flx.lite", { p60, ice60 }).replace(/\*\*/g, "");
+  }
+  return pageMetadata({
+    lang,
+    title: absTitle(title),
+    socialTitle: title,
+    description,
+    path: route(lang, "flixtrain"),
+    ...(imageAlt ? { image: "flixtrain", imageAlt } : {}),
+  });
+}
 export function trainsIndexMetadata(count: number, lang: Lang): Metadata {
   const t = makeT(lang),
     n = fmtInt(count, lang),
@@ -274,7 +321,7 @@ export function unitMetadata(
         : hasLiveTrain(u.name)
           ? "seo.unit.titleLive"
           : "seo.unit.title",
-      { name: u.name, route: routeOf(u), avg: fmtInt(Math.max(0, Math.round(u.minutes.avg)), lang) },
+      { name: brandedTrainName(u.name), route: routeOf(u), avg: fmtInt(Math.max(0, Math.round(u.minutes.avg)), lang) },
     );
   return pageMetadata({
     lang,
@@ -290,7 +337,7 @@ export function unitMetadata(
           : "seo.unit.desc",
       {
         rank: rank ? `${rank} ` : "",
-        name: u.name,
+        name: brandedTrainName(u.name),
         route: routeOf(u),
         avg: fmt1(u.minutes.avg, lang),
         rel: u.percent.avg === null ? "" : fmtPct(u.percent.avg, lang),
@@ -299,7 +346,7 @@ export function unitMetadata(
       },
     ),
     imageAlt: t(u.percent.avg === null ? "seo.unit.altNoPct" : "seo.unit.alt", {
-      name: u.name,
+      name: brandedTrainName(u.name),
       route: routeOf(u),
       avg: fmtMin(u.minutes.avg),
       rel: u.percent.avg === null ? "" : fmtPct(u.percent.avg, lang),
@@ -310,12 +357,13 @@ export function unitMetadata(
 export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Metadata {
   const t = makeT(lang),
     name = unitName(u),
+    shown = brandedTrainName(name),
     abroadDest = isForeignStation(u.dest) ? getAbroadDestHistory(name, u.dest) : null;
   const swap = abroadDest !== null && canUseDestHeadline(abroadDest, u),
     avg = swap ? abroadDest.avg : u.avg,
     measured = swap ? abroadDest.measured : u.measured;
   const title = t(hasLiveTrain(name) ? "seo.unit.titleLive" : "seo.unit.title", {
-    name,
+    name: shown,
     avg: fmtInt(Math.max(0, Math.round(avg)), lang),
   });
   const routeStr = `${shortStation(shownOrigin(name, u.origin))} → ${shortStation(u.dest)}`,
@@ -323,7 +371,7 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
   const description =
     avg < 0
       ? t("seo.unit.descEarly", {
-          name,
+          name: shown,
           route: routeStr,
           avg: fmt1(-avg, lang),
           span,
@@ -331,7 +379,7 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
         })
       : t(hasLiveTrain(name) ? "seo.unit.descLive" : "seo.unit.descNoPct", {
           rank: "",
-          name,
+          name: shown,
           route: routeStr,
           avg: fmt1(avg, lang),
           span,

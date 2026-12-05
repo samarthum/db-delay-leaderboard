@@ -109,11 +109,11 @@ function h(type, props, ...children) {
 }
 const d = (style, ...kids) => h("div", { style: { display: "flex", ...style } }, ...kids);
 
-function rich(text, size, color = C.ink, bold = 600) {
+function rich(text, size, color = C.ink, bold = 600, keepNbsp = false) {
   const words = [];
   text.split("**").forEach((part, i) =>
     part
-      .split(/\s+/)
+      .split(keepNbsp ? /[^\S\u00a0]+/ : /\s+/)
       .filter(Boolean)
       .forEach((w) => words.push({ w, b: i % 2 === 1 })),
   );
@@ -216,7 +216,7 @@ function ruleBar(label, small, value, text, o) {
     d(
       { flexDirection: "column", width: o.labelW, fontSize: o.fs, fontWeight: 600, lineHeight: 1.15 },
       d({}, label),
-      d({ fontSize: Math.round(o.fs * 0.82), fontWeight: 500, color: C.muted }, small),
+      small ? d({ fontSize: Math.round(o.fs * 0.82), fontWeight: 500, color: C.muted }, small) : null,
     ),
     d(
       { flexGrow: 1, height: o.barH, background: C.track, position: "relative" },
@@ -278,8 +278,10 @@ function figure(avg, pct, pct6, sentence, t, lang, o) {
     d(
       { flexDirection: "column", marginTop: o.barsTop },
       ruleBar(t("rule.ours"), t("rule.ours15"), pct, fmtShare(pct, lang), { ...o.bar, db: false }),
+      // FlixTrain (o.flix): the 6-minute bar is our count at DB's threshold, labelled "6+ min late" alone, never
+      // "DB's own rule" (as on the page, components/Figure.tsx).
       pct6 !== null && pct6 !== undefined
-        ? ruleBar(t("rule.db"), t("rule.db6"), pct6, fmtShare(pct6, lang), {
+        ? ruleBar(o.flix ? t("rule.db6") : t("rule.db"), o.flix ? null : t("rule.db6"), pct6, fmtShare(pct6, lang), {
             ...o.bar,
             db: true,
             colorFrom: pct,
@@ -404,6 +406,72 @@ function homeCard(stats, t, lang) {
   );
 }
 
+/** The FlixTrain hub's card (/flixtrain/), from the same figures and window rules as the page (lib/data.ts
+ *  getFlixHub): FlixTrain's own figure from types.json, or until that file exists the verified 60+ shares of
+ *  compensation.json (FLX against ICE). Null when neither is there for the site's window: the hub then keeps the
+ *  home card. */
+function flixHub(stats, comp, types) {
+  const w = stats.window,
+    same = (x) => x?.window?.firstMonth === w.firstMonth && x?.window?.lastMonth === w.lastMonth;
+  const flx = same(types) ? types.types?.FLX : null,
+    db = same(types) ? types.groups?.["ICE+IC"] : null;
+  if (
+    flx &&
+    db &&
+    [...(db.types ?? [])].sort().join() === "IC,ICE" &&
+    flx.avgDelayMin != null &&
+    flx.latePct != null &&
+    db.avgDelayMin != null
+  )
+    return { full: flx };
+  const cf = comp?.types?.FLX,
+    ci = comp?.types?.ICE;
+  return same(comp) && cf?.p60 != null && ci?.p60 != null
+    ? { lite: { flxP60: cf.p60, iceP60: ci.p60, measured: cf.measured } }
+    : null;
+}
+
+function flixCard(hub, stats, t, lang) {
+  const w = stats.window,
+    span = spanLabel(w.firstMonth, w.lastMonth, lang),
+    measured = hub.full ? hub.full.measured : hub.lite.measured;
+  const left = d(
+    { flexDirection: "column", width: 480 },
+    d({ fontFamily: COND, fontWeight: 800, fontSize: 92, lineHeight: 0.98 }, t("flx.h1")),
+    d(
+      { fontSize: 24, color: C.ink2, marginTop: 22, lineHeight: 1.3 },
+      t("home.networkBasis", { trips: fmtInt(measured, lang), span }),
+    ),
+  );
+  if (hub.full)
+    return wideSheet(
+      span,
+      t,
+      left,
+      figure(hub.full.avgDelayMin, hub.full.latePct, hub.full.late6Pct, t("flx.fig"), t, lang, {
+        ...WIDE_FIG,
+        flix: true,
+      }),
+    );
+  // The page's own sentence: "**16.0%** of FlixTrain trips reached their last stop 60+ minutes late. ICE trains: 7.2%."
+  // The bold share at the start becomes the card's big number, the rest its sentence.
+  const text = t("flx.lite", { p60: fmtShare1(hub.lite.flxP60, lang), ice60: fmtShare1(hub.lite.iceP60, lang) }),
+    parts = text.split("**");
+  const right =
+    parts.length === 3 && parts[0].trim() === ""
+      ? d(
+          { flexDirection: "column", width: WIDE_FIG.width },
+          d(
+            { fontFamily: COND, fontWeight: 800, fontSize: 170, lineHeight: 0.8, letterSpacing: -4, color: C.ink },
+            parts[1],
+          ),
+          // keepNbsp: "7,2 %" stays on one line.
+          d({ marginTop: 26 }, rich(parts[2].trim(), 32, C.ink, 600, true)),
+        )
+      : d({ width: WIDE_FIG.width }, rich(text, 36, C.ink, 600, true));
+  return wideSheet(span, t, left, right);
+}
+
 function unitKind(u, t) {
   const kind = u.category === "longDistance" ? t("res.kind.0") : t("res.kind.1");
   return {
@@ -443,7 +511,7 @@ function unitCard(u, late, span, t, lang) {
         t("home.networkBasis", { trips: fmtInt(u.measured, lang), span }).replace(/,.*$/, ""),
       ),
     ),
-    figure(u.minutes.avg, late, u.late6Pct, t("fig.unit"), t, lang, WIDE_FIG),
+    figure(u.minutes.avg, late, u.late6Pct, t("fig.unit"), t, lang, { ...WIDE_FIG, flix: u.type === "FLX" }),
   );
 }
 
@@ -510,6 +578,7 @@ function unitPortrait(u, late, span, t, lang) {
       { marginTop: 30 },
       figure(u.minutes.avg, late, u.late6Pct, t("fig.unit"), t, lang, {
         ...TALL_FIG,
+        flix: u.type === "FLX",
         big: 290,
         sentence: 40,
         barsTop: 30,
@@ -1109,6 +1178,7 @@ const SAMPLE_UNITS = new Set([
   "re-49-friedrichsfeld-niederrhein-wuppertal-hbf",
   "re-25-muenchen-hbf-furth-im-wald",
   "ic-306",
+  "flx-1807",
 ]);
 const SAMPLE_ROUTES = new Set([
   "koeln-hbf-berlin-hbf",
@@ -1126,6 +1196,12 @@ async function main() {
   if (!stats.recap?.longDistance) throw new Error("stats.json recap is missing");
   const units = [...(await readUnits("trains")), ...(await readUnits("lines"))],
     shards = await readSearchShards();
+  const typesFile = path.join(DATA_DIR, "types.json");
+  const flix = flixHub(
+    stats,
+    await readJson(path.join(DATA_DIR, "compensation.json")),
+    await fs.readFile(typesFile, "utf8").then(JSON.parse, () => null),
+  );
   const late = new Map(shards.filter((r) => typeof r[12] === "string").map((r) => [r[12], r[6]]));
   const fonts = await Promise.all(
     FONTS.map(async ({ file, name, weight }) => ({
@@ -1174,6 +1250,7 @@ async function main() {
         facts = { span, ld: stats.recap.longDistance, reg: stats.recap.regional };
       const jobs = [
         ["home", homeCard(stats, t, lang), W, H],
+        ...(flix ? [["flixtrain", flixCard(flix, stats, t, lang), W, H]] : []),
         ["recap", recapWide(facts, t, lang), W, H],
         ["recap-tall", recapTall(facts, t, lang), 1080, 1920],
         ...units

@@ -17,12 +17,14 @@ OUTPUTS = [
     "connection-pairs.json",
     "connections-daypart.json",
     "compensation.json",
+    "types.json",
 ]
 OUTPUT_DIRS = ["trains", "lines", "search"]
 MAPS = {
     "connection-pairs.json": [(), ("*", "s")],
     "connections-daypart.json": [(), ("*",), ("*", "*")],
     "compensation.json": [("routes",), ("types",), ("trains",)],
+    "types.json": [("types",), ("groups",)],
     "search/index.json": [("shards",), ("types",)],
 }
 RECOMPUTE_MAX_AVG_MOVE, RECOMPUTE_MAX_MEASURED_MOVE = 2.0, 0.05
@@ -36,6 +38,7 @@ SIZE_CAP = {
     "connections.json": 5e5,
     "stations.json": 1e6,
     "compensation.json": 2e5,
+    "types.json": 1e5,
     "search": 9e6,
 }
 
@@ -188,7 +191,7 @@ def gate(args):
         check(wn["months"] == wo["months"], f"window unchanged: {wo['firstMonth']}..{wo['lastMonth']}")
 
     w3 = {k: wn[k] for k in ("firstMonth", "lastMonth", "monthCount")}
-    for name in ["monthly.json", "stops.json", "routes.json", "connections.json", "compensation.json"]:
+    for name in ["monthly.json", "stops.json", "routes.json", "connections.json", "compensation.json", "types.json"]:
         doc = load(new, name)
         check(
             ({k: doc["window"][k] for k in w3} if doc and "window" in doc else None) == w3,
@@ -368,6 +371,42 @@ def gate(args):
         f"compensation.json monthly ends {comp['monthly'][-1]['month']}",
     )
 
+    types = load(new, "types.json")
+    ld_all = sn["overall"]["longDistance"]
+    sums = (
+        (sum(v["runs"] for v in types["types"].values()), sum(v["measured"] for v in types["types"].values()))
+        if types
+        else None
+    )
+    check(
+        sums == (ld_all["runs"], ld_all["measuredRuns"]),
+        f"types.json: types add up to the long-distance runs and measured runs {sums} = {(ld_all['runs'], ld_all['measuredRuns'])}",
+    )
+    check(
+        bool(types) and all(len(v["monthly"]) == len(months) for v in [*types["types"].values(), *types["groups"].values()]),
+        "types.json: a month series per type and group over the whole window",
+    )
+    # The FlixTrain page labels the one pool "ICE and IC": exactly those two types, whatever compute.py's TYPE_GROUPS says.
+    groups = {g: sorted(v.get("types", [])) for g, v in (types or {}).get("groups", {}).items()}
+    check(groups == {"ICE+IC": ["IC", "ICE"]}, f"types.json: the one pool is ICE+IC = ICE and IC ({groups})")
+    # compensation.py counts the same runs with its own code: each type it lists (500+ measured runs) must have the
+    # same measured runs and, to the rounding of types.json (one decimal), the same 60+ share.
+    tt, ct = (types or {}).get("types", {}), comp.get("types", {})
+    both = sorted(set(tt) & set(ct))
+    off = [
+        t
+        for t in both
+        if tt[t]["measured"] != ct[t]["measured"]
+        or tt[t]["late60Pct"] is None
+        or ct[t]["p60"] is None
+        or abs(tt[t]["late60Pct"] - ct[t]["p60"]) > 0.0501
+    ]
+    check(
+        bool(both) and not off,
+        f"types.json agrees with compensation.json on measured runs and the 60+ share for {', '.join(both) or 'no type'}"
+        + (f" (differ: {', '.join(off)})" if off else ""),
+    )
+
     still_listed = {p["month"] for p in wn.get("published", [])}
     slid = all(s["month"] not in still_listed for s in wo.get("skipped", []))
     for name in OUTPUTS + ["search/index.json"]:
@@ -445,6 +484,14 @@ def diff_summary(old, new, ro, rn, so, sn):
             {p.stem for p in (Path(new) / folder).glob("*.json")},
         )
         out.append(f"    {folder} pages {len(a)} -> {len(b)}: gone {sorted(a - b)}, new {sorted(b - a)}")
+    tn = load(new, "types.json")
+    if tn:
+        # The figures of the FlixTrain hub, for a reader of the job summary (types.json is new in Dec 2026).
+        for key, v in [*((t, tn["types"][t]) for t in ("FLX", "ICE", "IC") if t in tn["types"]), *tn["groups"].items()]:
+            out.append(
+                f"    types.json {key}: runs {v['runs']:,}, measured {v['measured']:,}, avg {v['avgDelayMin']} min, "
+                f"15+ {v['latePct']}%, 60+ {v['late60Pct']}%, cancelled {v['fullCancelPct']}%"
+            )
     for line in out:
         summary(line)
 

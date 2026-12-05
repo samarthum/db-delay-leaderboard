@@ -73,12 +73,23 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     action line, the next trains between the same stations, one guide link and the rules in a closed fold; a static
     per-train fold with how often it ran 60+/120+ min late (new `trains` field in `data/compensation.json`); a new
     "Train cancelled" / "Zug ausgefallen" guide. Rights research + review rounds per `docs/notes/compensation.md`.
-
 25. Deutschlandticket pages (5 Dec 2026, branch `deutschlandticket-pages`): hub `/deutschlandticket/`, the IC/ICE
     sections with every tracked train number at `/deutschlandticket/ice-ic/`, and a line on the train pages where the
     ticket counts. Picked from the "Beyond delays" research (D-Ticket searches ~165k/month; the open gap is "which
     ICE/IC trains", cancel/buy terms are owned by sellers). No affiliate: DB's Awin programme excludes the D-Ticket
     and TicketPlus+ pays about €1 per new customer. Research, sources and review rounds: `docs/notes/deutschlandticket.md`.
+26. FlixTrain hub (5 Dec 2026, branch `flixtrain-hub`): `/flixtrain/` + `/de/flixtrain/` with FlixTrain against DB's
+    ICE and IC, every FLX train, and a closed "Compensation from FlixTrain" fold (claim with Flix, not DB); FLX train
+    pages carry the brand and point to that fold, also from the live box; search "flixtrain"/"flix" opens it; in the
+    phone Menu and footer next to the Deutschlandticket. New `data/types.json` (per-type figures from `compute.py`,
+    recounted by `verify_monthly.py`, cross-checked against `compensation.json` by the gate, committed by `monthly.yml`).
+    Rights + German review round 2 (5 Dec 2026): no must-fix in either, polish applied. Own share card from the same
+    figures as the page. **Left before the merge:** produce `types.json` from real data (`gh workflow run monthly.yml
+    --ref flixtrain-hub -f recompute=true`, a dry run on a branch; commit only `data/types.json` from its
+    `monthly-data` artifact), then build the full view and do a browser pass of the hub (both states) and an FLX train
+    page at 390/320/1280. Without it the hub's only figure is the 60+ share, against the headline rule: the owner's
+    explicit yes is needed to ship that lite view first. Optional: a round 3 read of the changed strings. Later: a
+    FlixTrain route view if FLX-only route figures are ever computed.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

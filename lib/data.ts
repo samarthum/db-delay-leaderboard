@@ -8,6 +8,8 @@ import type {
   RoutesFile,
   Stats,
   StationsFile,
+  TypeStats,
+  TypesFile,
   UnitDetail,
 } from "./types";
 import { shortStation } from "./routeSlug";
@@ -27,6 +29,44 @@ export const getMonthly = memo(() => readJson<Monthly>("monthly.json"));
 export const getStations = memo(() => readJson<StationsFile>("stations.json"));
 export const getCompensation = memo(() => readJson<CompensationFile>("compensation.json"));
 export const getRoutes = memo(() => readJson<RoutesFile>("routes.json"));
+/** Per-train-type figures (data/types.json), or null until the monthly job has written the file. Only a file whose
+ *  window equals the site's window counts, so a page never mixes two windows. */
+const loadTypes = memo((): TypesFile | false => {
+  if (!fs.existsSync(path.join(DATA_DIR, "types.json"))) return false;
+  const doc = readJson<TypesFile>("types.json"),
+    w = getStats().window;
+  return doc.window.firstMonth === w.firstMonth && doc.window.lastMonth === w.lastMonth ? doc : false;
+});
+export const getTypes = (): TypesFile | null => loadTypes() || null;
+export interface FlixHubFigures {
+  /** From types.json: FlixTrain's own figures and DB's ICE+IC pool (exactly ICE and IC). */
+  full: { flx: TypeStats; db: TypeStats } | null;
+  /** Until then, from compensation.json: the 60+ shares of FLX and ICE (and FLX's measured trips). */
+  lite: { flxP60: number; iceP60: number; measured: number } | null;
+}
+/** What the FlixTrain hub can show, decided once for the page, its meta description and the llms files, so all three
+ *  describe the same view. Only files whose window is the site's window count (the page prints that window): a
+ *  compensation.json committed apart from stats.json gives no figure at all. */
+export const getFlixHub = memo((): FlixHubFigures => {
+  const t = getTypes(),
+    flx = t?.types.FLX,
+    db = t?.groups["ICE+IC"],
+    isIceIc = db !== undefined && [...db.types].sort().join() === "IC,ICE";
+  if (flx && db && isIceIc && flx.avgDelayMin !== null && flx.latePct !== null && db.avgDelayMin !== null)
+    return { full: { flx, db }, lite: null };
+  const c = getCompensation(),
+    w = getStats().window,
+    cf = c.types.FLX,
+    ci = c.types.ICE;
+  const sameWindow = c.window.firstMonth === w.firstMonth && c.window.lastMonth === w.lastMonth;
+  return {
+    full: null,
+    lite:
+      sameWindow && cf?.p60 != null && ci?.p60 != null
+        ? { flxP60: cf.p60, iceP60: ci.p60, measured: cf.measured }
+        : null,
+  };
+});
 export const getSearchParams = memo(
   () =>
     readJson<{
@@ -284,6 +324,9 @@ export const getAllLongDistanceTrains = memo(() => {
     (a, b) => a.type.localeCompare(b.type) || Number(a.num) - Number(b.num) || a.num.localeCompare(b.num),
   );
 });
+
+/** Every FlixTrain (type FLX) train in the directory, by number: the list on the FlixTrain hub. */
+export const getFlixTrains = memo(() => getAllLongDistanceTrains().filter((t) => t.type === "FLX"));
 
 const trainsByStation = memo(() => {
   const map = new Map<string, TrainDirectoryRow[]>(),

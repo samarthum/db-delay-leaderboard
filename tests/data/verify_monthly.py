@@ -588,6 +588,81 @@ def main():
                 exact=True,
             )
 
+    # types.json: per (type, month) integer sums re-added in Python, so the per-type totals and the pooled groups are
+    # rebuilt from cells rather than by the pipeline's one grouped query per pool.
+    tpath = data / "types.json"
+    if tpath.exists():
+        tdoc = json.loads(tpath.read_text())
+        cells = q(
+            con,
+            f"""select tt, month, count(*) runs, count(*) filter (where ok) m, sum(delay) filter (where ok) dsum,
+              count(*) filter (where ok and delay >= {late}) l15, count(*) filter (where ok and delay >= 6) l6,
+              count(*) filter (where ok and delay >= 60) l60, count(*) filter (where all_canc) canc
+            from ld_ride group by tt, month""",
+        )
+        fields = ("runs", "m", "dsum", "l15", "l6", "l60", "canc")
+
+        def pool(types, month=None):
+            acc = dict.fromkeys(fields, 0)
+            for c in cells:
+                if c["tt"] in types and (month is None or c["month"] == month):
+                    for f in fields:
+                        acc[f] += c[f] or 0
+            return acc
+
+        share = lambda a, k: 100.0 * a[k] / a["m"] if a["m"] else None
+        rep.same(
+            "types.json",
+            "window",
+            [tdoc["window"][k] for k in ("firstMonth", "lastMonth", "monthCount")],
+            [months[0], months[-1], len(months)],
+            exact=True,
+        )
+        rep.same(
+            "types.json",
+            "type list",
+            sorted(tdoc["types"]),
+            sorted({c["tt"] for c in cells if c["runs"]}),
+            exact=True,
+        )
+        # The page labels the one pool "ICE and IC": it must hold exactly those two types (recounting from the file's own
+        # member list alone would accept any pool, e.g. one that also took in EC or lost IC).
+        rep.same(
+            "types.json",
+            "groups",
+            {g: sorted(v.get("types", [])) for g, v in tdoc.get("groups", {}).items()},
+            {"ICE+IC": ["IC", "ICE"]},
+            exact=True,
+        )
+        pools = [(t, [t], v) for t, v in tdoc["types"].items()] + [
+            (g, v["types"], v) for g, v in tdoc.get("groups", {}).items()
+        ]
+        for name, members, v in pools:
+            a = pool(members)
+            for fk, mine in (
+                ("runs", a["runs"]),
+                ("measured", a["m"]),
+                ("avgDelayMin", a["dsum"] / a["m"] if a["m"] else None),
+                ("latePct", share(a, "l15")),
+                ("late6Pct", share(a, "l6")),
+                ("late60Pct", share(a, "l60")),
+                ("fullCancelPct", 100.0 * a["canc"] / a["runs"] if a["runs"] else None),
+            ):
+                rep.same("types.json", f"{name} {fk}", v[fk], mine)
+            if [m["month"] for m in v["monthly"]] != months:
+                rep.fail("types.json", f"{name}: months {[m['month'] for m in v['monthly']]} != window")
+                continue
+            for m in v["monthly"]:
+                a = pool(members, m["month"])
+                for fk, mine in (
+                    ("runs", a["runs"]),
+                    ("measured", a["m"]),
+                    ("avgDelayMin", a["dsum"] / a["m"] if a["m"] else None),
+                    ("latePct", share(a, "l15")),
+                    ("fullCancelPct", 100.0 * a["canc"] / a["runs"] if a["runs"] else None),
+                ):
+                    rep.same("types.json", f"{name} {m['month']} {fk}", m[fk], mine)
+
     sys.exit(1 if rep.done() else 0)
 
 

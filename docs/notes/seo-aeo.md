@@ -61,3 +61,17 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   from the static fold (`TrainRights.tsx`, in the HTML though closed); the live block links the guide of its tier.
 - The per-train fold summary carries the train's own 60+ share, so the ~3,000 pages do not repeat one boilerplate line;
   the rule sentence inside the fold is the same everywhere and kept to one sentence.
+
+## FlixTrain hub (Dec 2026)
+- `/flixtrain/` + `/de/flixtrain/`: "FlixTrain delays: how late FlixTrain runs" / "FlixTrain Verspätung: Wie
+  pünktlich ist FlixTrain?", H1 "FlixTrain delays" / "FlixTrain Verspätung" (the searched words). `CollectionPage`, not
+  `FAQPage`: the page lists trains and has one rights fold, not a set of questions. FLX train pages are titled
+  "FlixTrain FLX 1237 delays: …" (`brandedTrainName` in `lib/flixtrain.ts`), so a search for the brand plus a number
+  finds them. In the sitemap with the archive pages (its figures change monthly). The hub has its own share card
+  (`flixtrain.png` from `scripts/og.mjs`, alt = the card's sentence) drawn from the same figures as the page
+  (`getFlixHub` in `lib/data.ts`; the 60+ shares until `data/types.json` exists); with neither it keeps the home card
+  and its alt. Meta description and the llms line describe the same view (ICE+IC with `types.json`, ICE alone without).
+  Search opens the hub for the brand with the words people add ("flixtrain pünktlich", "zu spät", "fahrgastrechte",
+  "ausfall", "zugausfälle", "entschädigung bei flixtrain", "live", a year next to such a word: "Pünktlichkeit 2026")
+  and offers it while the next word is typed ("flixtrain v…"); the word list is `HUB_EXTRA` in `lib/flixtrain.ts`,
+  and `tests/unit/flixtrain.mjs` checks that no station name or FLX number opens it.

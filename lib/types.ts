@@ -211,6 +211,31 @@ export interface CompensationFile {
   routes: Record<string, [number, number | null, number | null]>;
   trains?: Record<string, [number, number, number]>;
 }
+/** One train type (or a pool of types) over the window: data/types.json, written by scripts/compute.py. */
+export interface TypeStats {
+  runs: number;
+  measured: number;
+  avgDelayMin: number | null;
+  latePct: number | null;
+  late6Pct: number | null;
+  late60Pct: number | null;
+  fullCancelPct: number | null;
+  monthly: {
+    month: string;
+    runs: number;
+    measured: number;
+    avgDelayMin: number | null;
+    latePct: number | null;
+    fullCancelPct: number | null;
+  }[];
+}
+export interface TypesFile {
+  generatedAt: string;
+  window: Pick<WindowInfo, "firstMonth" | "lastMonth" | "monthCount">;
+  lateMinutes: number;
+  types: Record<string, TypeStats>;
+  groups: Record<string, TypeStats & { types: string[] }>;
+}
 export interface RoutesFile {
   generatedAt: string;
   window: WindowInfo;

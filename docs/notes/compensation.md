@@ -103,3 +103,37 @@ Owner brief: DB makes this bureaucratic; explain with diagrams and visuals, not 
   "another DB train", not any train; FlixTrain out of the next-trains list; a cancelled last stop is its own tier; the
   guide lead overstated a cancellation); German r1 20 findings, 3 wrong (the per-train fold sentences); rights r2 1
   must-fix ("ask staff first" in the night line); German r2 0 wrong, polish applied; round 3 (both) no must-fix.
+
+## FlixTrain fold (5 Dec 2026, `/flixtrain/#compensation`)
+- Written only from a rights research JSON of 5 Dec 2026 (kept outside the repo; same procedure as above): same EU
+  rates (Art. 19), EUR 4 floor (FlixTrain T&Cs 15.3), claim with Flix within three months (Art. 28(2)), not DB, paid
+  within one month of the claim, money on request (Art. 19(7)); DB tickets, BahnCard and Deutschlandticket not valid
+  on FlixTrain (T&Cs 3.1.1); DB and FlixTrain tickets are separate contracts; that this also holds when both are booked
+  together on bahn.de (sales from 7 Dec 2026) comes only from a DB spokesperson via dpa (25 Nov 2026), so the fold
+  attributes it to DB and says the booking must tell you before you pay (Art. 12(3)-(6): otherwise a single-transaction
+  booking carries missed-connection liability); self-rerouting after 100 min counted from the delayed or cancelled
+  train or the missed connection (Art. 18(3)); Schlichtungsstelle Reise & Verkehr (no "e.V.", as elsewhere on the site).
+- Links only to official pages from that research: flixtrain.com/passenger-rights, flixtrain.de/fahrgastrechte,
+  flixtrain.com/terms-and-conditions, EUR-Lex. Never publish an e-mail address or postal address for claims (found only
+  on a third-party site), the claim form's fields (help.flixtrain.com is JavaScript-rendered and unread), or whether
+  Flix pays money or vouchers by default (official pages do not say; the fold only states the legal right to money).
+- FLX train pages never link DB's compensation pages or form (static fold, live box, "What now?" excluded); they link
+  the hub fold, which opens on arrival (`OpenOnHash`). `seo-check.py` checks every FLX page for this.
+- Review round 1 (5 Dec 2026, files outside the repo): rights 7 must-fix (strike sentence ambiguous in EN; the 100
+  minutes also from a missed connection; bahn.de claim attributed to DB with the pre-purchase condition; sources: T&Cs
+  3.1.1, DB via dpa, flixtrain.de/fahrgastrechte in EN), German 2 must-fix for FlixTrain (strike sentence states the
+  right outright; capital after the colon in the title), all applied with the notes (month anchored to the claim,
+  "money instead of a voucher" as in DB copy, NBSP after "Art."). "money instead of a voucher" rests on Art. 19(7), not
+  on Flix's pages, which do not say whether Flix pays vouchers by default.
+- Review round 2 (5 Dec 2026, fresh readers on the rewritten strings, files outside the repo): rights and German both
+  came back with no must-fix (ok to publish). Optional polish applied with identical meaning in both languages: r4 "you
+  must be told so before you pay" / "darauf musst du vor dem Kauf hingewiesen werden" (closer to Art. 12(5), which
+  speaks of the passenger being told, not of "the booking") and "not compensated as one through journey" / "nicht wie
+  eine durchgehende Reise entschädigt"; sources "information from Deutsche Bahn to dpa" / "Auskunft der DB gegenüber
+  der dpa" (no generic masculine); r3 DE "am Ziel" to mirror "arrive". Not taken up (optional, not required): spelling
+  out that the two tickets may count as one if you were not told; Flix's silence as a second reason for the
+  Schlichtungsstelle. The rights reviewer also flagged the "DB's own rule" label on FLX train pages (a metric, not a
+  rights statement): FLX pages and the hub now label that bar "6+ min late" only. The polish wording is the
+  reviewers' own, but nobody has read it in place yet: a short round 3 on only the changed strings (r3 DE, r4, r.src,
+  and the non-rights `flx.trains`, `flx.trains.sub`, `seo.flx.desc`/`descLite`, the llms lite line) is cheap.
+

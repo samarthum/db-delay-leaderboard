@@ -10,7 +10,7 @@ import { absoluteUrl, unitHref } from "@/lib/site";
 export const dynamic = "force-static";
 
 const FRESH_PAGES: RouteKey[] = ["home", "ranking", "routes", "trains"];
-const ARCHIVE_PAGES: RouteKey[] = ["change", "network", "method", "recap", "months", "compensation", "dticket"];
+const ARCHIVE_PAGES: RouteKey[] = ["change", "network", "method", "recap", "months", "compensation", "dticket", "flixtrain"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const archiveDate = getStats().generatedAt;

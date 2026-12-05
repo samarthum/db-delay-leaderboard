@@ -62,6 +62,13 @@ export function TrainsPage({ lang }: { lang: Lang }) {
             <h2 id={`h-${ty.toLowerCase()}`}>
               {ty} ({fmtInt(list.length, lang)})
             </h2>
+            {ty === "FLX" ? (
+              <p className="basis" style={{ marginBottom: 8 }}>
+                <Link href={route(lang, "flixtrain")} className="tl" prefetch={false}>
+                  {t("flx.dirLink")}
+                </Link>
+              </p>
+            ) : null}
             <table className="tt">
               <colgroup>
                 <col style={{ width: 92 }} />

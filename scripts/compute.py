@@ -351,6 +351,71 @@ def overall_and_monthly(con, months, pool_sizes):
     return overall, series
 
 
+# Train types pooled for a comparison on type pages (the FlixTrain hub compares FLX with DB's ICE and IC trains).
+TYPE_GROUPS = {"ICE+IC": ["ICE", "IC"]}
+
+
+def type_stats(con, months, p):
+    """types.json: each long-distance train type (and each TYPE_GROUPS pool) over the window, with the headline's own
+    measures (runs, measured runs, average delay, 15+/6+/60+ shares, full cancellations) and a month series. Same `r`
+    table and `valid` rule as stats.json, so the types add up to stats.json's long-distance figures."""
+    late = p["lateMinutes"]
+    agg = f"""count(*) runs, count(*) filter (where valid) measured, avg(delay) filter (where valid) avg_min,
+      100.0 * count(*) filter (where valid and delay >= {late}) / nullif(count(*) filter (where valid), 0) late,
+      100.0 * count(*) filter (where valid and delay >= 6) / nullif(count(*) filter (where valid), 0) late6,
+      100.0 * count(*) filter (where valid and delay >= 60) / nullif(count(*) filter (where valid), 0) late60,
+      100 * avg(all_canc::int) full_canc"""
+    pools = [(t, [t]) for t in p["longDistanceTypes"]] + list(TYPE_GROUPS.items())
+    totals, by_month = {}, {}
+    for key, members in pools:
+        cond = f"cat = 'longDistance' and tt in {sql_in(members)}"
+        totals[key] = rows(con, f"select {agg} from r where {cond}")[0]
+        for m in rows(con, f"select month, {agg} from r where {cond} group by month"):
+            by_month[(key, m["month"])] = m
+
+    def stat(o):
+        return {
+            "runs": o["runs"],
+            "measured": o["measured"],
+            "avgDelayMin": rnd(o["avg_min"]),
+            "latePct": rnd(o["late"]),
+            "late6Pct": rnd(o["late6"]),
+            "late60Pct": rnd(o["late60"]),
+            "fullCancelPct": rnd(o["full_canc"]),
+        }
+
+    def series(key):
+        out = []
+        for mo in months:
+            m = by_month.get((key, mo))
+            out.append(
+                {
+                    "month": mo,
+                    "runs": m["runs"] if m else 0,
+                    "measured": m["measured"] if m else 0,
+                    "avgDelayMin": rnd(m["avg_min"]) if m else None,
+                    "latePct": rnd(m["late"]) if m else None,
+                    "fullCancelPct": rnd(m["full_canc"]) if m else None,
+                }
+            )
+        return out
+
+    present = sorted(
+        (t for t in p["longDistanceTypes"] if totals[t]["runs"]), key=lambda t: (-totals[t]["measured"], t)
+    )
+    doc = {
+        "lateMinutes": late,
+        "types": {t: {**stat(totals[t]), "monthly": series(t)} for t in present},
+        "groups": {
+            g: {"types": members, **stat(totals[g]), "monthly": series(g)}
+            for g, members in TYPE_GROUPS.items()
+            if totals[g]["runs"]
+        },
+    }
+    log("types: " + ", ".join(f"{t} {doc['types'][t]['measured']}" for t in present))
+    return doc
+
+
 def headline(con, months, p):
     recent = months[-p["headlineMonths"] :]
     bands = ", ".join(f"count(*) filter (where valid and band = {i}) b{i}" for i in range(len(BAND_BINS)))
@@ -931,6 +996,13 @@ def compute(args):
     for name, doc in [
         ("stations.json", {"stations": station_stats(con, p)}),
         ("monthly.json", {"window": window, "series": series}),
+        (
+            "types.json",
+            {
+                "window": {k: window[k] for k in ("firstMonth", "lastMonth", "monthCount")},
+                **type_stats(con, months, p),
+            },
+        ),
         (
             "stats.json",
             {

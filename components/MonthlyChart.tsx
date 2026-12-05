@@ -8,34 +8,62 @@ import type { Category, MonthPoint } from "@/lib/types";
 import { Columns } from "./charts";
 import { categoryCopy } from "./pageFormat";
 
-export function MonthlyChart({ series, lang }: { series: Record<Category, MonthPoint[]>; lang: Lang }) {
+type Point = Pick<MonthPoint, "month" | "runs"> & { avgDelayMin: number | null; fullCancelPct: number | null };
+/** One series the chart can show: its tab label and the plural used in its sentences ("long-distance trains"). */
+export interface ChartTab {
+  key: string;
+  tab: string;
+  plural: string;
+}
+
+/** Average delay per month. By default long-distance and regional with a toggle (Network page); `tabs` picks other
+ *  series (one tab hides the toggle), `reference` adds a dashed comparison line with its one-line note. */
+export function MonthlyChart({
+  series,
+  lang,
+  tabs,
+  reference,
+}: {
+  series: Record<string, Point[]>;
+  lang: Lang;
+  tabs?: ChartTab[];
+  reference?: { values: (number | null)[]; note: string };
+}) {
   const t = makeT(lang),
-    [category, setCategory] = useState<Category>("longDistance"),
-    months = series[category];
-  if (!months.length) return null;
-  let worst = 0,
-    best = 0;
-  months.forEach((m, i) => {
-    if (m.avgDelayMin > months[worst].avgDelayMin) worst = i;
-    if (m.avgDelayMin < months[best].avgDelayMin) best = i;
-  });
-  const copy = categoryCopy(lang, category);
+    shown: ChartTab[] =
+      tabs ??
+      (["longDistance", "regional"] as Category[]).map((c) => ({
+        key: c,
+        tab: categoryCopy(lang, c).tab,
+        plural: categoryCopy(lang, c).plural,
+      })),
+    [key, setKey] = useState(shown[0].key),
+    copy = shown.find((s) => s.key === key) ?? shown[0],
+    months = series[copy.key] ?? [];
+  const known = months
+    .map((m, i) => ({ v: m.avgDelayMin, i }))
+    .filter((x): x is { v: number; i: number } => x.v !== null);
+  if (!known.length) return null;
+  const worst = known.reduce((a, b) => (b.v > a.v ? b : a)).i,
+    best = known.reduce((a, b) => (b.v < a.v ? b : a)).i;
   return (
     <div>
-      <div className="seg c2 tight" role="group" aria-label={t("network.monthly.show")}>
-        {(["longDistance", "regional"] as Category[]).map((c) => (
-          <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
-            {categoryCopy(lang, c).tab}
-          </button>
-        ))}
-      </div>
+      {shown.length > 1 ? (
+        <div className="seg c2 tight" role="group" aria-label={t("network.monthly.show")}>
+          {shown.map((c) => (
+            <button key={c.key} type="button" aria-pressed={key === c.key} onClick={() => setKey(c.key)}>
+              {c.tab}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <p className="net-find">
         {t("network.monthly.summary", {
           plural: copy.plural,
           worstMonth: monthLabel(months[worst].month, lang),
-          worstVal: fmt1(months[worst].avgDelayMin, lang),
+          worstVal: fmt1(months[worst].avgDelayMin!, lang),
           bestMonth: monthLabel(months[best].month, lang),
-          bestVal: fmt1(months[best].avgDelayMin, lang),
+          bestVal: fmt1(months[best].avgDelayMin!, lang),
         })}
       </p>
       <Columns
@@ -46,10 +74,12 @@ export function MonthlyChart({ series, lang }: { series: Record<Category, MonthP
         }))}
         lang={lang}
         unit="min"
+        reference={reference?.values}
         height={210}
         gap={5}
         label={t("network.monthly.aria", { plural: copy.plural })}
       />
+      {reference ? <p className="basis">{reference.note}</p> : null}
       <details className="disc">
         <summary>{t("network.monthly.tableCaption", { cat: copy.tab })}</summary>
         <table className="bt">
@@ -73,8 +103,8 @@ export function MonthlyChart({ series, lang }: { series: Record<Category, MonthP
                 <th scope="row" style={{ fontWeight: 600 }}>
                   {monthLabel(m.month, lang)}
                 </th>
-                <td className="v">{fmt1(m.avgDelayMin, lang)}</td>
-                <td className="v">{fmtShare1(m.fullCancelPct, lang)}</td>
+                <td className="v">{m.avgDelayMin === null ? "–" : fmt1(m.avgDelayMin, lang)}</td>
+                <td className="v">{m.fullCancelPct === null ? "–" : fmtShare1(m.fullCancelPct, lang)}</td>
                 <td className="v">{fmtInt(m.runs, lang)}</td>
               </tr>
             ))}

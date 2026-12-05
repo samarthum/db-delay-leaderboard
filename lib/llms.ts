@@ -1,6 +1,6 @@
 import { COMP_GUIDES } from "./compGuides";
 import { getCrossBorderRoutes } from "./crossBorderRoutes";
-import { getAllTrainSlugs, getCompensation, getLast7AsOf, getRoutes, getStats } from "./data";
+import { getAllTrainSlugs, getCompensation, getFlixHub, getLast7AsOf, getRoutes, getStats } from "./data";
 import { fmt1, fmtInt, fmtShare1, monthLong, spanLabel } from "./format";
 import { route, type Lang, type RouteKey } from "./i18n";
 import { plainText } from "./jsonld";
@@ -42,6 +42,14 @@ const PAGES: [RouteKey, string, string, string, string, string?][] = [
     "Alle Fernzüge",
     "Directory of all regular ICE, IC, EC, RJX, FLX and TGV trains with live status, 7-day history and 12-month averages.",
     "Verzeichnis aller regelmäßigen ICE-, IC-, EC-, RJX-, FLX- und TGV-Züge mit Live-Stand, 7-Tage-Verlauf und 12-Monats-Schnitt.",
+  ],
+  [
+    "flixtrain",
+    "FlixTrain delays",
+    "FlixTrain Verspätung",
+    // The comparison is filled in by pagesNow(), from the view the hub shows (getFlixHub).
+    "How late FlixTrain (FLX) trains run{vs}, FlixTrain's regular trains, and how to claim compensation from Flix rather than DB.",
+    "Wie pünktlich FlixTrain-Züge (FLX){vs} sind, die regelmäßigen FlixTrain-Züge und wie du Entschädigung bei Flix statt bei der DB beantragst.",
   ],
   [
     "change",
@@ -101,6 +109,16 @@ const PAGES: [RouteKey, string, string, string, string, string?][] = [
     "Woher die Daten kommen, wie Verspätung gezählt wird und was nicht in den Zahlen steckt.",
   ],
 ];
+/** PAGES with the FlixTrain line matching what the hub shows: against DB's ICE and IC with types.json, against ICE
+ *  trains alone while only the 60+ shares exist, no comparison without either. */
+const pagesNow = () => {
+  const { full, lite } = getFlixHub(),
+    en = full ? " compared with DB's ICE and IC" : lite ? " compared with DB's ICE trains" : "",
+    de = full ? " im Vergleich zu ICE und IC der DB" : lite ? " im Vergleich zu ICE-Zügen der DB" : "";
+  return PAGES.map((row): (typeof PAGES)[number] =>
+    row[0] === "flixtrain" ? [row[0], row[1], row[2], row[3].replace("{vs}", en), row[4].replace("{vs}", de), row[5]] : row,
+  );
+};
 
 function facts(lang: Lang = "en") {
   const stats = getStats(),
@@ -188,7 +206,7 @@ export function llmsTxt(): string {
     "",
     "## Pages",
     "",
-    ...PAGES.map(([k, en, , about, , sub]) => `- [${en}](${url("en", k, sub)}): ${about}`),
+    ...pagesNow().map(([k, en, , about, , sub]) => `- [${en}](${url("en", k, sub)}): ${about}`),
     "",
     "## Passenger rights guides",
     "",
@@ -197,7 +215,7 @@ export function llmsTxt(): string {
     "## Deutsch",
     "",
     `- [Deutsche Übersicht (de/llms.txt)](${absoluteUrl("/de/llms.txt")}): deutsche Fassung dieser Übersicht inklusive Methodik-FAQ.`,
-    ...PAGES.map(([k, , de, , , sub]) => `- [${de}](${url("de", k, sub)})`),
+    ...pagesNow().map(([k, , de, , , sub]) => `- [${de}](${url("de", k, sub)})`),
     "",
     ...latestMonthLines("en"),
     "",
@@ -240,7 +258,7 @@ export function llmsDeTxt(): string {
     "",
     "## Seiten",
     "",
-    ...PAGES.map(([k, , de, , aboutDe, sub]) => `- [${de}](${url("de", k, sub)}): ${aboutDe}`),
+    ...pagesNow().map(([k, , de, , aboutDe, sub]) => `- [${de}](${url("de", k, sub)}): ${aboutDe}`),
     "",
     ...latestMonthLines("de"),
     "",
@@ -303,7 +321,7 @@ export function llmsFullTxt(): string {
     "",
     "## Pages",
     "",
-    ...PAGES.map(([k, en, , about, , sub]) => `- [${en}](${url("en", k, sub)}) · [Deutsch](${url("de", k, sub)}): ${about}`),
+    ...pagesNow().map(([k, en, , about, , sub]) => `- [${en}](${url("en", k, sub)}) · [Deutsch](${url("de", k, sub)}): ${about}`),
     "",
     ...latestMonthLines("en"),
     "",

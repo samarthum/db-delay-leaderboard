@@ -19,7 +19,7 @@ const TRAIN_KIND: Record<string, string> = {
   ECE: "EuroCity Express",
   RJ: "Railjet",
   RJX: "Railjet Express",
-  FLX: "Flixtrain",
+  FLX: "FlixTrain",
   TGV: "TGV",
   WB: "WESTbahn",
 };

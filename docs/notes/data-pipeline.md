@@ -204,3 +204,27 @@ measured runs (relaxed from 5 in Dec 2026 so a multi-day upstream fetch outage d
   measured runs and 15-minute share reproduce. First added by merging only the new field into the committed file (all
   other fields were byte-identical to a fresh run); `verify_monthly.py` recounts it. Locally `verify_monthly.py` needs
   `TMPDIR` on disk (/tmp is a 13 GB tmpfs and the regional step spills more).
+
+## Per-type figures (5 Dec 2026, data/types.json)
+- `scripts/compute.py` (`type_stats`) writes `data/types.json` from the same DuckDB table `r` as `stats.json`, with the
+  headline's definitions by construction: runs = every long-distance run of the type, measured = a valid delay at the
+  last stop (-10..600 min), late = measured with 15+ (also 6+ and 60+), avg = mean of measured delays, cancelled =
+  whole run cancelled / runs. Per type (`types`, only types with runs) and per pool (`groups`, today `ICE+IC`), each with
+  a month series over the window. `stats.json` is untouched, so the merge-only rule for committed files holds.
+- Verify: `tests/data/verify_monthly.py` recounts it from its own ride extraction (integer sums per type and month,
+  re-summed in Python per type and per pool) and fails on any difference; `monthly.py gate` checks that the types add
+  up to `stats.json`'s long-distance runs and measured runs, that every series covers the window, and that each type
+  `compensation.json` lists has the same measured runs and (to one decimal) the same 60+ share, since
+  `compensation.py` counts the same runs with its own code. Both the verifier and the gate also require the one pool to
+  be exactly `{"ICE+IC": ["ICE", "IC"]}` (the page labels it "ICE and IC"; recounting from the file's own member list
+  alone would accept any pool). The fixture runs some FLX trains, so the pool differs from the long-distance total, and
+  `test_monthly.py` plants an ICE-only pool with self-consistent figures. The gate's job summary prints the FLX, ICE,
+  IC and ICE+IC lines of the new file.
+- Producing it on a branch: a manual `monthly.yml` run on any branch other than `main` is a dry run like a pull request
+  (`gh workflow run monthly.yml --ref <branch> -f recompute=true`): same pipeline, verifiers and gate, the diff summary
+  and the `monthly-data` artifact, never committed. Take only the new file from the artifact (merge-only rule). Dry
+  runs queue per ref (`monthly-refresh-<ref>`); runs on `main` keep the group `monthly-refresh`, so a dry run never
+  replaces a scheduled main run waiting in the queue.
+- Only the FlixTrain hub reads it (`getTypes()` in `lib/data.ts`, ignored unless its window equals `stats.json`'s). Until
+  the first run writes it, the hub falls back to `compensation.json` `types` (FLX/ICE 60+), which `verify_monthly.py`
+  already recounts, and only while that file's window equals `stats.json`'s (`getFlixHub`). Train-level search records are no substitute: they cover 5,859 of FLX's 6,048 measured runs.

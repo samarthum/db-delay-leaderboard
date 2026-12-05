@@ -142,6 +142,8 @@ try {
     ok((await p.locator('section.livenow').count()) === 1, 'FLX 1234: live box shows');
     ok((await p.locator('[data-testid=whatnow]').count()) === 0, 'FLX 1234: no what-now block');
     ok((await p.locator('[data-testid=train-rights]').count()) === 0, 'FLX 1234: no static fold');
+    ok((await p.locator('main a[href="/flixtrain/#compensation"]').count()) >= 1, 'FLX 1234: links the FlixTrain compensation fold');
+    ok((await p.locator('main a[href^="/compensation/"]').count()) === 0, 'FLX 1234: no link to DB compensation pages');
     await close(p); }
 
   // Static fold: in the HTML (indexable), closed, numbers equal data/compensation.json.

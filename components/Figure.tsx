@@ -11,14 +11,15 @@ const RuleBar = ({
   db = false,
 }: {
   label: string;
-  small: string;
+  small?: string;
   value: number;
   text: string;
   db?: boolean;
 }) => (
   <div className="rb">
     <span className="rb-l">
-      {label} <small>{small}</small>
+      {label}
+      {small ? <> <small>{small}</small></> : null}
     </span>
     <span className="rb-t" aria-hidden="true">
       <i className={db ? "db" : ""} style={{ width: `${Math.max(0.8, Math.min(100, value))}%` }} />
@@ -35,6 +36,7 @@ export function Figure({
   basis,
   lang,
   decimals = false,
+  flix = false,
 }: {
   avg: number;
   pct: number;
@@ -43,6 +45,9 @@ export function Figure({
   basis: string;
   lang: Lang;
   decimals?: boolean;
+  /** FlixTrain: the 6-minute bar is only our count at DB's threshold, so it is labelled "6+ min late" alone, never
+   *  "DB's own rule" (that would read as if DB rated FlixTrain). */
+  flix?: boolean;
 }) {
   const t = makeT(lang),
     show = (v: number) => (decimals ? fmtShare1(v, lang) : fmtShare(v, lang));
@@ -58,7 +63,11 @@ export function Figure({
       <div className="rules">
         <RuleBar label={t("rule.ours")} small={t("rule.ours15")} value={pct} text={show(pct)} />
         {pct6 !== null ? (
-          <RuleBar label={t("rule.db")} small={t("rule.db6")} value={pct6} text={show(pct6)} db />
+          flix ? (
+            <RuleBar label={t("rule.db6")} value={pct6} text={show(pct6)} db />
+          ) : (
+            <RuleBar label={t("rule.db")} small={t("rule.db6")} value={pct6} text={show(pct6)} db />
+          )
         ) : null}
       </div>
       <p className="basis" style={{ marginTop: 10 }}>
