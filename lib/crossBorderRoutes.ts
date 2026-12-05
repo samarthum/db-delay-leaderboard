@@ -3,6 +3,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { getRoutes, getTrainSlugMap } from "./data";
 import { routeSlug, shortStation } from "./routeSlug";
+import { railDayOrder } from "./upcomingWindow";
 
 const require = createRequire(import.meta.url);
 const { stationKey, tripStops } = require("./tripStops.cjs") as {
@@ -247,7 +248,7 @@ function build(): CrossBorderRoute[] {
   const prelim: CrossBorderRoute[] = [];
   for (const acc of pairs.values()) {
     const trains = [...acc.trains.values()].sort(
-      (x, y) => x.dep - y.dep || x.name.localeCompare(y.name, "de"),
+      (x, y) => railDayOrder(x.dep) - railDayOrder(y.dep) || x.name.localeCompare(y.name, "de"),
     );
     if (trains.length < 3) continue;
     const withHist = trains.filter((t) => t.avg !== null && t.late !== null && t.measured > 0);

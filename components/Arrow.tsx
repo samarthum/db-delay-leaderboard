@@ -1,4 +1,4 @@
-export function Arrow({ back = false }: { back?: boolean }) {
+export function Arrow({ back = false, up = false }: { back?: boolean; up?: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -9,7 +9,7 @@ export function Arrow({ back = false }: { back?: boolean }) {
         width: "0.82em",
         height: "0.82em",
         verticalAlign: "-0.04em",
-        transform: back ? "rotate(180deg)" : undefined,
+        transform: up ? "rotate(-90deg)" : back ? "rotate(180deg)" : undefined,
       }}
     >
       <path

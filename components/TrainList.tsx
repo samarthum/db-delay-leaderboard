@@ -3,13 +3,16 @@
 import { pageview } from "@vercel/analytics";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import type { CrossBorderTrainRow } from "@/lib/crossBorderRoutes";
 import type { RouteTrain } from "@/lib/types";
 import { delayColor, LATE, lateShareColor, liveColor } from "@/lib/colors";
-import { fmt1, fmtShare } from "@/lib/format";
+import { fmt1, fmtDuration, fmtShare } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { parseTimeParam, timeParam } from "@/lib/routePage";
 import { clock, clockGap } from "@/lib/routeSearch";
 import { makeT } from "@/lib/t";
+import { localMinutes, upcomingWindow } from "@/lib/upcomingWindow";
+import { Arrow } from "./Arrow";
 import { useSharedBoard } from "./LiveBoard";
 import { clockAfter, clockOf, useLiveAnswer } from "./LiveNow";
 
@@ -161,13 +164,17 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
   const t = makeT(lang),
     [best, setBest] = useState(false),
     [hydrated, setHydrated] = useState(false),
+    [nowMin, setNowMin] = useState<number | null>(null),
+    [earlierClicks, setEarlierClicks] = useState(0),
     [timeVal, setTimeVal] = useState("");
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     setHydrated(true);
+    setNowMin(localMinutes());
     const sync = () => {
       const m = parseTimeParam(new URLSearchParams(window.location.search).get("t"));
       setTimeVal(m !== null ? clock(m) : "");
+      setEarlierClicks(0);
     };
     sync();
     window.addEventListener("popstate", sync);
@@ -197,8 +204,20 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
           a.t[2] - b.t[2],
       )
     : rows;
-  const shown = list.slice(0, 10),
-    rest = list.slice(10);
+  const parsedTime = parseTimeParam(timeVal),
+    anchorMin = parsedTime ?? nowMin,
+    winSlice =
+      hydrated && !best && anchorMin !== null
+        ? upcomingWindow(
+            rows.map((r) => r.t[2]),
+            anchorMin,
+            6,
+            earlierClicks,
+          )
+        : { baseStart: 0, start: 0, hiddenEarlier: 0, nextStep: 0, allPassed: false };
+  const end = Math.min(list.length, winSlice.baseStart + 10),
+    shown = list.slice(winSlice.start, end),
+    rest = list.slice(end);
   return (
     <>
       <div className="rt-bar">
@@ -241,13 +260,126 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
           </button>
         </div>
       </div>
+      {winSlice.hiddenEarlier > 0 ? (
+        <button
+          type="button"
+          className="rt-earlier"
+          aria-label={t("rt.earlierAria", { n: winSlice.hiddenEarlier })}
+          onClick={() => setEarlierClicks((c) => c + 1)}
+        >
+          <Arrow up />
+          <span>{t("rt.earlier", { n: winSlice.hiddenEarlier })}</span>
+        </button>
+      ) : null}
       <Table rows={shown} lang={lang} head hydrated={hydrated} />
       {rest.length > 0 ? (
         <details className="disc" key={best ? "b" : "t"}>
-          <summary>{t("route.trains.more", { n: rows.length })}</summary>
+          <summary>
+            {winSlice.hiddenEarlier > 0
+              ? t("rt.later", { n: rest.length })
+              : t("route.trains.more", { n: rows.length })}
+          </summary>
           <Table rows={rest} lang={lang} hydrated={hydrated} />
         </details>
       ) : null}
+    </>
+  );
+}
+
+export function CrossBorderTrainList({
+  trains,
+  fromFull,
+  toFull,
+  lang,
+}: {
+  trains: CrossBorderTrainRow[];
+  fromFull: string;
+  toFull: string;
+  lang: Lang;
+}) {
+  const t = makeT(lang),
+    [nowMin, setNowMin] = useState<number | null>(null),
+    [earlierClicks, setEarlierClicks] = useState(0);
+  useEffect(() => {
+    setNowMin(localMinutes());
+  }, []);
+  const winSlice =
+    nowMin !== null
+      ? upcomingWindow(
+          trains.map((tr) => tr.dep),
+          nowMin,
+          4,
+          earlierClicks,
+        )
+      : { baseStart: 0, start: 0, hiddenEarlier: 0, nextStep: 0, allPassed: false };
+  const shown = trains.slice(winSlice.start);
+  return (
+    <>
+      {winSlice.hiddenEarlier > 0 ? (
+        <button
+          type="button"
+          className="rt-earlier"
+          aria-label={t("rt.earlierAria", { n: winSlice.hiddenEarlier })}
+          onClick={() => setEarlierClicks((c) => c + 1)}
+        >
+          <Arrow up />
+          <span>{t("rt.earlier", { n: winSlice.hiddenEarlier })}</span>
+        </button>
+      ) : null}
+      <table className="bt tt">
+        <colgroup>
+          <col style={{ width: 78 }} />
+          <col />
+          <col style={{ width: 92 }} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{t("route.th.dep")}</th>
+            <th scope="col">{t("route.th.train")}</th>
+            <th scope="col" className="r">
+              {t("route.th.late")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((tr) => {
+            const qs = new URLSearchParams(
+              tr.slug ? { on: fromFull, off: toFull } : { q: tr.name, on: fromFull, off: toFull },
+            );
+            const href = `${tr.slug ? route(lang, "train", tr.slug) : route(lang, "home")}?${qs}`;
+            return (
+              <tr key={tr.name} className="tap">
+                <td className="time">
+                  <Link href={href} className="tt-cell" prefetch={false}>
+                    {clock(tr.dep)}
+                    <span>{clock(tr.arr)}</span>
+                  </Link>
+                </td>
+                <td className="tn">
+                  <Link href={href} className="tt-cell tt-train" prefetch={false}>
+                    <b>{tr.name}</b>
+                    <span className="tt-sub">{fmtDuration(tr.durMin, lang)}</span>
+                  </Link>
+                </td>
+                <td className="v">
+                  <Link
+                    href={href}
+                    className="tt-cell"
+                    style={{ color: tr.avg !== null ? delayColor(tr.avg) : undefined }}
+                    prefetch={false}
+                  >
+                    {tr.avg !== null ? (
+                      t("list.avg", { x: fmt1(Math.max(0, tr.avg), lang) })
+                    ) : (
+                      <small>–</small>
+                    )}
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </>
   );
 }

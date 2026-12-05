@@ -11,13 +11,11 @@ import {
   hasTrainStopsPair,
 } from "@/lib/data";
 import { getStationBySlug, getStationSlugMap } from "@/lib/stations";
-import { delayColor } from "@/lib/colors";
 import { fmt1, fmtDuration, fmtInt, fmtShare1, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { absoluteUrl, routeImagePath } from "@/lib/site";
 import { makeT } from "@/lib/t";
 import { tripQuery } from "@/lib/trip";
-import { clock } from "@/lib/routeSearch";
 import { bookingUrl } from "@/lib/booking";
 import { crossBorderRouteMetadata, routeMetadata } from "@/lib/seo";
 import { Arrow, RouteName } from "../Arrow";
@@ -27,7 +25,7 @@ import { Rich } from "../Rich";
 import { ShareButton } from "../ShareButton";
 import { LiveBoard } from "../LiveBoard";
 import { StopLine } from "../charts";
-import { NearTime, OutLink, TrainList } from "../TrainList";
+import { CrossBorderTrainList, NearTime, OutLink, TrainList } from "../TrainList";
 import { RememberPage, SaveButton, StickyTitle } from "../PageTools";
 import { PageLd } from "../PageLd";
 
@@ -357,63 +355,12 @@ export function CrossBorderRoutePage({ r, lang }: { r: CrossBorderRoute; lang: L
             <p className="basis" style={{ marginTop: 4, marginBottom: 10 }}>
               {t("cb.trainsSub", { from: r.from, to: r.to })}
             </p>
-            <table className="tt">
-              <colgroup>
-                <col style={{ width: 96 }} />
-                <col />
-                <col style={{ width: 78 }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">{t("route.th.dep")}</th>
-                  <th scope="col">{t("route.th.train")}</th>
-                  <th scope="col" className="num" style={{ textAlign: "right" }}>
-                    {t("route.th.late")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.trains.map((tr) => {
-                  const qs = new URLSearchParams(
-                    tr.slug
-                      ? { on: r.fromFull, off: r.toFull }
-                      : { q: tr.name, on: r.fromFull, off: r.toFull },
-                  );
-                  const href = `${tr.slug ? route(lang, "train", tr.slug) : route(lang, "home")}?${qs}`;
-                  return (
-                    <tr key={tr.name} className="tap">
-                      <td className="num">
-                        <Link href={href} prefetch={false}>
-                          <b>{clock(tr.dep)}</b>
-                          <span className="tt-sub">{clock(tr.arr)}</span>
-                        </Link>
-                      </td>
-                      <td>
-                        <Link href={href} prefetch={false}>
-                          <b>{tr.name}</b>
-                          <span className="tt-sub">{fmtDuration(tr.durMin, lang)}</span>
-                        </Link>
-                      </td>
-                      <td
-                        className="num"
-                        style={{
-                          textAlign: "right",
-                          color: tr.avg !== null ? delayColor(tr.avg) : undefined,
-                        }}
-                      >
-                        <Link href={href} prefetch={false}>
-                          {tr.avg !== null ? (
-                            <b>{t("list.avg", { x: fmt1(Math.max(0, tr.avg), lang) })}</b>
-                          ) : (
-                            <span className="tt-sub">–</span>
-                          )}
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <CrossBorderTrainList
+              trains={r.trains}
+              fromFull={r.fromFull}
+              toFull={r.toFull}
+              lang={lang}
+            />
           </section>
         </div>
         <div className="aside">

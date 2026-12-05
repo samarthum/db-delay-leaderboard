@@ -45,6 +45,7 @@ import { route, type Lang } from "@/lib/i18n";
 import { makeT, type Key } from "@/lib/t";
 import { unitHref } from "@/lib/site";
 import { tripFromUrl, tripQuery, type TripParams } from "@/lib/trip";
+import { localMinutes, partitionUpcoming } from "@/lib/upcomingWindow";
 import { countryName } from "../TripEnds";
 import { Arrow } from "../Arrow";
 import { SearchResult, kindLabel, routeText } from "./SearchResult";
@@ -699,11 +700,18 @@ function RouteView({
     diag = useMemo(() => diagnoseRoute(idx, q), [idx, q]);
   const query = diag && "query" in diag ? diag.query : null,
     found = useMemo(() => (query ? findTrains(idx, query) : []), [idx, query]);
-  const [all, setAll] = useState(false),
+  const [allLater, setAllLater] = useState(false),
+    [earlierClicks, setEarlierClicks] = useState(0),
+    [nowMin, setNowMin] = useState<number | null>(null),
     [table, setTable] = useState<RouteTable | null>(null);
   useEffect(() => {
+    setNowMin(localMinutes());
     loadRouteTable().then(setTable);
   }, []);
+  useEffect(() => {
+    setEarlierClicks(0);
+    setAllLater(false);
+  }, [q]);
   const heading = query ? routeHeading(idx, query) : null;
   const pageSlug =
     heading && query?.to.length && query.from.length ? routeSlug(heading[0], heading[1]) : null;
@@ -736,7 +744,17 @@ function RouteView({
     );
   const [from, to] = routeHeading(idx, query),
     abroad = query.to.length === 0,
-    shown = all ? hits : hits.slice(0, 8),
+    sliced =
+      nowMin !== null && query.time === null
+        ? partitionUpcoming(hits, (h) => h.dep, nowMin, 4, earlierClicks, 8, allLater)
+        : {
+            visible: allLater ? hits : hits.slice(0, 8),
+            hiddenLater: allLater ? 0 : Math.max(0, hits.length - 8),
+            hiddenEarlier: 0,
+            allPassed: false,
+          },
+    shown = sliced.visible,
+    hiddenLater = sliced.hiddenLater,
     win = idx.raw.window;
   return (
     <section className={styles.station} aria-labelledby="route-name">
@@ -773,6 +791,17 @@ function RouteView({
         </div>
       ) : (
         <>
+          {sliced.hiddenEarlier > 0 ? (
+            <button
+              type="button"
+              className={styles.earlier}
+              aria-label={t("rt.earlierAria", { n: sliced.hiddenEarlier })}
+              onClick={() => setEarlierClicks((c) => c + 1)}
+            >
+              <Arrow up />
+              <span>{t("rt.earlier", { n: sliced.hiddenEarlier })}</span>
+            </button>
+          ) : null}
           <div className={styles.rows}>
             {shown.map((h) => (
               <div key={`${h.type}${h.num}`} className={styles.row}>
@@ -821,9 +850,11 @@ function RouteView({
               </div>
             ))}
           </div>
-          {hits.length > 8 && !all ? (
-            <button type="button" className={styles.showAll} onClick={() => setAll(true)}>
-              {t("rt.showAll", { n: hits.length })}
+          {hiddenLater > 0 ? (
+            <button type="button" className={styles.showAll} onClick={() => setAllLater(true)}>
+              {sliced.hiddenEarlier > 0
+                ? t("rt.later", { n: hiddenLater })
+                : t("rt.showAll", { n: hits.length })}
             </button>
           ) : null}
           {abroad ? <p className={styles.fine}>{t("rt.border")}</p> : null}

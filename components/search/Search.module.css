@@ -429,16 +429,27 @@
 .row {
   border-bottom: 1px solid var(--rule);
 }
-.showAll {
+.showAll,
+.earlier {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   justify-self: start;
-  min-height: 48px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
+  color: var(--ink);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+.earlier {
+  color: var(--ink-2);
+}
+.earlier:hover {
+  color: var(--ink);
 }
 .arrow {
   color: var(--ink);
