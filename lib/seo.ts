@@ -261,6 +261,20 @@ export function moreMetadata(lang: Lang): Metadata {
   });
 }
 
+/** Privacy page: noindex until the waitlist is on and the controller details are filled in (lib/privacy.ts). */
+export function privacyMetadata(lang: Lang, indexable: boolean): Metadata {
+  const t = makeT(lang),
+    title = t("seo.privacy.title");
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description: t("seo.privacy.desc"),
+    path: route(lang, "privacy"),
+    noindex: !indexable,
+  });
+}
+
 export function unitMetadata(
   u: UnitSummary & { histogram?: { lo: number | null; share: number }[] },
   lang: Lang,

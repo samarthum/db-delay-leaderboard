@@ -58,6 +58,8 @@ import { LastWeek } from "../LastWeek";
 import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
+import { AlertSignup } from "../AlertSignup";
+import { ALERTS_UI } from "@/lib/privacy";
 import cardStyles from "../search/SearchResult.module.css";
 
 const shareOf = (bins: HistBin[], from: number) =>
@@ -512,6 +514,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
           </dl>
           {!isLine ? <TrainRights train={t.name} endsAbroad={endsAbroad} lang={lang} /> : null}
           {!isLine ? <ChangeLink name={t.name} lang={lang} /> : null}
+          {ALERTS_UI && !isLine ? <AlertSignup train={t.name} slug={slug} lang={lang} /> : null}
         </div>
         <div className="aside">
           <section className="blk" aria-labelledby="distribution">
@@ -834,6 +837,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           ) : null}
           <TrainRights train={name} endsAbroad={endsAbroad} lang={lang} />
           <ChangeLink name={name} lang={lang} />
+          {ALERTS_UI ? <AlertSignup train={name} slug={slug} lang={lang} /> : null}
         </div>
         <div className="aside">
           <WeekdayBars values={unit.weekday} minRuns={params.searchMinWeekdayRuns} lang={lang} />

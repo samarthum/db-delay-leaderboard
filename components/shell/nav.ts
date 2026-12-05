@@ -77,6 +77,7 @@ const GERMAN: Record<string, string> = {
   umsteigen: "change",
   mehr: "more",
   entschaedigung: "compensation",
+  datenschutz: "privacy",
 };
 export function isActive(item: NavItem, pathname: string): boolean {
   const parts = pathname.split("/").filter(Boolean),

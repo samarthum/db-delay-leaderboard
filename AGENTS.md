@@ -15,7 +15,7 @@ Read these before changing anything:
 2. `docs/ROADMAP.md`: what is next, open decisions, ideas.
 3. `docs/RULES.md`: the owner's product, design, data and publishing rules (they override habits).
 4. `docs/notes/<topic>.md` before touching that area: data-pipeline, live-status, live-and-international,
-   change-trains, compensation, german-copy, seo-aeo, share-cards-and-pages, product-and-ui, release, review-process.
+   change-trains, compensation, german-copy, seo-aeo, share-cards-and-pages, product-and-ui, release, review-process, alerts.
 
 Checks before any push: `npm run check` (`tsc --noEmit`, `check-dict.mjs`, `check-brand.mjs`), `npm run build`,
 `python3 -I tests/tools/seo-check.py out --all`, `python3 tests/tools/secretscan.py`, and
