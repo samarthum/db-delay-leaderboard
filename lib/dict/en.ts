@@ -319,7 +319,7 @@ export const EN = {
   "dt.n3.t": "1st class",
   "dt.n3.b": "Some regions sell an upgrade that works only there.",
   "dt.n4.t": "Bikes, dogs, other people",
-  "dt.n4.b": "Children under 6 ride free. Bikes and dogs follow the local rules.",
+  "dt.n4.b": "No one else rides on your ticket; children under 6 ride free. Bikes and dogs follow the local rules.",
   "dt.sec.title": "ICE and IC sections",
   "dt.sec.all": "Trains seen on these sections",
   "dt.types.icIce": "IC and ICE",

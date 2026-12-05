@@ -25,7 +25,7 @@ list every intermediate stop in the data, so a stretch is never cut short. On a 
 the stretch sits inside the route the page shows: by position in the list, with call counts at the section of the same
 order as at the route's ends, and no route end on the section that the train is never seen at. Otherwise
 (`otherRuns`: IC 2604, 2260 on its Hamburg–Rostock page, 2572, 2579 …) the page shows no line, and the ICE/IC page
-still lists the train. Unit tests pin ICE 1520/1521, IC 2270/2271, ICE 1036, IC 1734, 2385, 2150 and the otherRuns
+still lists the train. Two more guards: neither route end in the list (IC 2845), or a stretch that stops at the edge of the list where the route goes on in Germany (IC 2863, data lost past Norden), also mean no line. `branchEnds` adds Emden Außenhafen, which DB names as an end of Bremen–Norddeich but stops.json lacks. Unit tests pin ICE 1520/1521, IC 2270/2271, ICE 1036, IC 1734, 2385, 2150 and the otherRuns
 cases. Erfurt–Gera is in the tariff terms (V16 and the plain-language version) but not on DB's Nahverkehrsfreigabe
 page; re-check both each time. Types follow DB's pages (IC only, except IC+ICE on
 Rostock–Stralsund and ICE 1520/1521 on Rostock–Hamburg until 12 Dec 2026).

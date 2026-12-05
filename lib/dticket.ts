@@ -24,6 +24,9 @@ export interface DtSection {
   stations: readonly string[];
   /** A train must call at one of these too (stops a section from matching trains that only touch one end). */
   must?: readonly string[];
+  /** Branch ends missing from data/stops.json that trains on the section start or end at (shown when the train page's
+   * route ends there). */
+  branchEnds?: readonly string[];
   /** Last day it is known to apply (inclusive, Berlin date). */
   until: string;
   /** True when `until` is an announced end. Otherwise it is only the end of the tariff terms that confirm it
@@ -68,6 +71,7 @@ export const DT_SECTIONS: readonly DtSection[] = [
       "Norddeich",
       "Norddeich Mole",
     ],
+    branchEnds: ["Emden Außenhafen"],
     until: "2026-12-31",
   },
   {
@@ -191,8 +195,11 @@ export function sectionStretch(
   // Direction: the page's route when both its ends are on the section, else the order of the calls in the data.
   let forward = at(a) <= at(b);
   if (route && secIdx(route.origin) >= 0 && secIdx(route.dest) >= 0) forward = secIdx(route.origin) <= secIdx(route.dest);
-  const [from, to] = forward ? [a, b] : [b, a];
+  let [from, to] = forward ? [a, b] : [b, a];
   if (!route) return { from, to, otherRuns: false };
+  // A route that starts or ends at a branch end runs the section to there (Emden Hbf on to Emden Außenhafen).
+  if (sec.branchEnds?.includes(route.origin)) from = route.origin;
+  if (sec.branchEnds?.includes(route.dest)) to = route.dest;
   // A route end missing from the list (or abroad) is taken as the list's own start or end.
   const last = stations.length - 1,
     pos = (st: string, fallback: number) => {
@@ -208,7 +215,23 @@ export function sectionStretch(
     secRuns = Math.max(...idx.map((i) => runs[i])),
     // A route end on the section that the train is not seen calling at leaves the stretch unclear.
     endOnSecUnseen = [route.origin, route.dest].some((st) => secIdx(st) >= 0 && at(st) < 0),
+    // Neither route end in the list: nothing ties the section calls to this route (IC 2845, Hannover–Köln).
+    endsKnown = [route.origin, route.dest].some((st) => stations.includes(st) || isForeignStation(st) || sec.branchEnds?.includes(st)),
+    // A stretch end that is the list's first or last stop, but neither a route end nor a section end, means the data
+    // lost the rest of the run, so "only between" would be wrong (IC 2863 ending at Norden).
+    terminal = [sec.stations[0], sec.stations[sec.stations.length - 1]],
+    // A route end abroad or at a branch end is missing from the list by design, so a list edge there is fine.
+    edgeOk = [route.origin, route.dest].some(
+      (st) => isForeignStation(st) || DT_ABROAD.some((c) => c.stations.includes(st)) || sec.branchEnds?.includes(st),
+    ),
+    cutShort =
+      !edgeOk &&
+      [Math.min(...idx), Math.max(...idx)].some(
+        (i) => (i === 0 || i === last) && ![route.origin, route.dest, ...terminal].includes(stations[i]),
+      ),
     inside =
+      endsKnown &&
+      !cutShort &&
       !endOnSecUnseen &&
       idx.every((i) => Math.min(o, d) <= i && i <= Math.max(o, d)) &&
       (endRuns.length === 0 || secRuns * 2 >= Math.max(...endRuns));

@@ -79,7 +79,8 @@ for (const [n, o, d, from, to] of [
   ["IC 2270", "Chemnitz Hbf", "Rostock Hbf", "Chemnitz Hbf", "Dresden Hbf"],
   ["IC 2271", "Rostock Hbf", "Chemnitz Hbf", "Dresden Hbf", "Chemnitz Hbf"],
   ["ICE 1036", "Köln Hbf", "Ostseebad Binz", "Rostock Hbf", "Stralsund Hbf"],
-  ["IC 1734", "Bremen Hbf", "Emden Außenhafen", "Bremen Hbf", "Emden Hbf"],
+  ["IC 1734", "Bremen Hbf", "Emden Außenhafen", "Bremen Hbf", "Emden Außenhafen"],
+  ["IC 2431", "Emden Außenhafen", "Cottbus Hbf", "Emden Außenhafen", "Bremen Hbf"],
   ["IC 2385", "Stuttgart Hbf", "Konstanz", "Stuttgart Hbf", "Konstanz"],
   ["IC 2150", "Gera Hbf", "Kassel-Wilhelmshöhe", "Gera Hbf", "Erfurt Hbf"],
 ]) {
@@ -92,6 +93,8 @@ for (const [n, o, d] of [
   ["IC 2579", "Rostock Hbf", "Dresden Hbf"],
   ["IC 2260", "Hamburg Hbf", "Rostock Hbf"],
   ["IC 2572", "Dresden Hbf", "Berlin-Lichtenberg"],
+  ["IC 2845", "Hannover Hbf", "Köln Hbf"],
+  ["IC 2863", "Norddeich Mole", "Köln Hbf"],
 ]) {
   const r = route(n, o, d);
   ok(r.length > 0 && r.every((x) => x.otherRuns), `${n} (${o}–${d} page): otherRuns, no line (${JSON.stringify(r.map((x) => x.otherRuns))})`);
