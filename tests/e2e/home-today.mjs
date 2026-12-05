@@ -176,10 +176,13 @@ try {
     await p.locator('.near .tr-act').click();
     await p.waitForTimeout(300);
     ok(await p.locator('.near').count() === 0 && !/\?t=/.test(p.url()), 'route: Show all clears ?t=');
-    await p.locator('#rt-time-in').fill('14:30');
-    await p.locator('#rt-time-in').press('Enter');
+    await p.locator('#rt-time-in').click();
+    ok(await p.locator('.tp[role="dialog"] .tp-min').count() > 5, 'route: time picker opens with the route departures');
+    const pick = p.locator('.tp .tp-min[aria-label^="14:"]').first();
+    const pickLabel = await pick.getAttribute('aria-label');
+    await pick.click();
     await p.waitForTimeout(450);
-    ok(/\?t=14:30/.test(p.url()) && await p.locator('.near .near-hit').count() === 1, 'route: inline time picker sets ?t= and shows NearTime');
+    ok(p.url().includes('?t=' + pickLabel) && await p.locator('.near .near-hit').count() === 1 && await p.locator('.tp').count() === 0, 'route: picking a departure sets ?t=, closes the picker and shows NearTime: ' + pickLabel);
     ok(p.ov <= 0.5 && p.errs.length === 0, 'route ?t: no overflow, clean console');
     await close(p); }
 } finally {
