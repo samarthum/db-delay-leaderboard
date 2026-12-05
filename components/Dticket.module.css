@@ -33,3 +33,13 @@
 .trains a:hover {
   text-decoration: underline;
 }
+
+/* The hub's section list reuses .guideList, whose `span` rule makes every
+   span a block; keep the two station names on one line. */
+.secName :global(.nobr) {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}

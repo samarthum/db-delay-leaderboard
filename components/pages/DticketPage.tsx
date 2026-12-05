@@ -188,7 +188,7 @@ export function DticketPage({ lang }: { lang: Lang }) {
               {secs.map((sec) => (
                 <li key={sec.id}>
                   <Link href={`${icPath}#${sec.id}`} prefetch={false}>
-                    <b>
+                    <b className={d.secName}>
                       <SectionName sec={sec} />
                     </b>
                     <span>{sectionMeta(sec, lang, t)}</span>
