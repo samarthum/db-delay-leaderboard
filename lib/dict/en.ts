@@ -1168,7 +1168,7 @@ export const EN = {
   "tr.rule": "Compensation depends on your delay at your ticket's destination: 25% of the fare from 60 min, 50% from 120.",
   "flx.h1": "FlixTrain delays",
   "seo.flx.title": "FlixTrain delays: how late FlixTrain runs",
-  "seo.flx.desc": "FlixTrain trains arrived {avg} min late on average, {late} of trips 15+ min late ({span}). Compared with DB's ICE and IC, its {n} regular trains, and how to claim from Flix.",
+  "seo.flx.desc": "FlixTrain trains arrived {avg} min late on average, {late} of trips 15+ min late ({span}). Compared with DB's ICE and IC, the {n} regular FlixTrain trains, and how to claim from Flix.",
   "seo.flx.descLite": "{p60} of FlixTrain trips arrived 60+ min late, against {ice60} for ICE ({span}). {n} regular FlixTrain trains, and how to claim from Flix.",
   "flx.fig": "**average delay** of FlixTrain trains at their last stop.",
   "flx.vsDb": "DB's ICE and IC trains: {avg} min on average, {late} 15+ min late.",
