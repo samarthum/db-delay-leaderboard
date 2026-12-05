@@ -1,30 +1,27 @@
 import type { Lang } from "./i18n";
 import { migrateTrainHref } from "./saved";
 
-/** A page the visitor looked at, kept on this device only (localStorage), newest first. */
 export interface Recent {
   href: string;
   title: string;
   sub?: string;
   value?: string;
-  /** "ICE 1541" for long-distance trains that have a live lookup (the home page shows today's run). */
   live?: string;
 }
 
-const KEY = "gp-recent-v1";
-const MAX = 5;
-
-const pathOf = (href: string) => href.split("?")[0];
+const KEY = "gp-recent-v1",
+  pathOf = (href: string) => href.split("?")[0];
 
 function normalize(items: Recent[], lang: Lang): Recent[] {
-  const seen = new Set<string>();
-  const out: Recent[] = [];
+  const seen = new Set<string>(),
+    out: Recent[] = [];
   for (const r of items) {
-    const href = migrateTrainHref(r.href, lang);
-    const key = pathOf(href);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(href === r.href ? r : { ...r, href });
+    const href = migrateTrainHref(r.href, lang),
+      k = pathOf(href);
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(href === r.href ? r : { ...r, href });
+    }
   }
   return out;
 }
@@ -41,23 +38,16 @@ function all(): Record<Lang, Recent[]> {
   }
 }
 
-export function readRecent(lang: Lang): Recent[] {
-  if (typeof window === "undefined") return [];
-  return all()[lang].slice(0, MAX);
-}
+export const readRecent = (lang: Lang): Recent[] =>
+  typeof window === "undefined" ? [] : all()[lang].slice(0, 5);
 
 export function remember(lang: Lang, item: Recent) {
   try {
-    const a = all();
-    const key = pathOf(item.href);
-    a[lang] = [item, ...a[lang].filter((r) => pathOf(r.href) !== key)].slice(0, MAX);
+    const a = all(),
+      k = pathOf(item.href);
+    a[lang] = [item, ...a[lang].filter((r) => pathOf(r.href) !== k)].slice(0, 5);
     window.localStorage.setItem(KEY, JSON.stringify(a));
-  } catch {
-    // private mode or storage full: nothing to remember
-  }
+  } catch {}
 }
 
-/** "/" and "/de/" are the search page itself. */
-export function isHome(pathname: string): boolean {
-  return pathname === "/" || pathname === "/de" || pathname === "/de/";
-}
+export const isHome = (pathname: string) => pathname === "/" || pathname === "/de" || pathname === "/de/";

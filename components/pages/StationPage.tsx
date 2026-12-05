@@ -12,16 +12,13 @@ import { PageLd } from "../PageLd";
 import { RememberPage, StickyTitle } from "../PageTools";
 import { Rich } from "../Rich";
 import { RouteList } from "../RouteList";
-import { StationLiveBoard } from "../StationLiveBoard";
-
-const INITIAL_ROUTES = 10;
+import { StationLiveBoard } from "../LiveBoard";
 
 function StationRoutes({ rows, lang, t }: { rows: RouteEntry[]; lang: Lang; t: ReturnType<typeof makeT> }) {
-  const head = rows.slice(0, INITIAL_ROUTES);
-  const rest = rows.slice(INITIAL_ROUTES);
+  const rest = rows.slice(10);
   return (
     <>
-      <RouteList rows={head} lang={lang} />
+      <RouteList rows={rows.slice(0, 10)} lang={lang} />
       {rest.length > 0 ? (
         <details className="fold" style={{ marginTop: 10 }}>
           <summary>
@@ -36,31 +33,41 @@ function StationRoutes({ rows, lang, t }: { rows: RouteEntry[]; lang: Lang; t: R
   );
 }
 
-/** Static hub page for a major German rail station: arrival delay average, live long-distance departures, routes and connections. */
 export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
-  const t = makeT(lang);
-  const w = getStats().window;
-  const span = spanLabel(w.firstMonth, w.lastMonth, lang);
-  const path = route(lang, "station", st.slug);
-  const stationTrains = getTrainsForStation(st.name, 12);
-  const cbRoutes = getCrossBorderRoutesForStation(st.name);
-  const allTrainCount = getAllTrainSlugs().length;
-
+  const t = makeT(lang),
+    w = getStats().window,
+    span = spanLabel(w.firstMonth, w.lastMonth, lang),
+    path = route(lang, "station", st.slug);
+  const stationTrains = getTrainsForStation(st.name, 12),
+    cbRoutes = getCrossBorderRoutesForStation(st.name),
+    allTrainCount = getAllTrainSlugs().length;
   return (
     <main id="main" className="container page">
-      <PageLd lang={lang} path={path} meta={stationMetadata(st, lang)} name={st.name} trail={[{ name: t("nav.network"), path: route(lang, "network") }]} />
-      <RememberPage lang={lang} item={{ href: path, title: st.name, sub: t("station.kicker"), value: t("list.avg", { x: fmt1(st.avg, lang) }) }} />
+      <PageLd
+        lang={lang}
+        path={path}
+        meta={stationMetadata(st, lang)}
+        name={st.name}
+        trail={[{ name: t("nav.network"), path: route(lang, "network") }]}
+      />
+      <RememberPage
+        lang={lang}
+        item={{
+          href: path,
+          title: st.name,
+          sub: t("station.kicker"),
+          value: t("list.avg", { x: fmt1(st.avg, lang) }),
+        }}
+      />
       <StickyTitle title={st.name} value={t("list.avg", { x: fmt1(st.avg, lang) })} />
       <Link href={route(lang, "network")} className="back" prefetch={false}>
         <Arrow back /> {t("station.back")}
       </Link>
-
       <div className="two-col">
         <div className="main">
           <div className="titlerow">
             <h1 className="h1">{st.name}</h1>
           </div>
-
           <div className="fig">
             <div className="figrow">
               <span className="big num">
@@ -75,9 +82,7 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
               {t("station.basis", { arrivals: fmtInt(st.arrivals, lang), span })}
             </p>
           </div>
-
           {st.hasLive ? <StationLiveBoard station={st.name} lang={lang} /> : null}
-
           {st.fromRoutes.length > 0 ? (
             <section className="blk" aria-labelledby="station-from">
               <h2 id="station-from">{t("station.from.title", { name: st.name })}</h2>
@@ -85,7 +90,6 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
             </section>
           ) : null}
         </div>
-
         <div className="aside">
           {st.toRoutes.length > 0 ? (
             <section className="blk" aria-labelledby="station-to">
@@ -93,7 +97,6 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
               <StationRoutes rows={st.toRoutes} lang={lang} t={t} />
             </section>
           ) : null}
-
           {cbRoutes.length > 0 ? (
             <section className="blk" aria-labelledby="station-cb">
               <h2 id="station-cb">{t("station.cb.title", { name: st.name })}</h2>
@@ -112,14 +115,15 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
                           </b>
                         </Link>
                       </td>
-                      <td className="v">{r.avg !== null ? t("list.avg", { x: fmt1(r.avg, lang) }) : `${r.trains.length}`}</td>
+                      <td className="v">
+                        {r.avg !== null ? t("list.avg", { x: fmt1(r.avg, lang) }) : `${r.trains.length}`}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </section>
           ) : null}
-
           {stationTrains.length > 0 ? (
             <section className="blk" aria-labelledby="station-trains">
               <h2 id="station-trains">{t("station.trains.title", { name: st.name })}</h2>
@@ -149,10 +153,13 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
               </Link>
             </section>
           ) : null}
-
           <div className="folds" style={{ marginTop: 18 }}>
             {st.connName ? (
-              <Link href={`${route(lang, "change")}?s=${encodeURIComponent(st.connName)}#typical`} className="rowlink" prefetch={false}>
+              <Link
+                href={`${route(lang, "change")}?s=${encodeURIComponent(st.connName)}#typical`}
+                className="rowlink"
+                prefetch={false}
+              >
                 <span>{t("station.change", { name: st.name })}</span>
               </Link>
             ) : null}

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { getCrossBorderRoute, getCrossBorderRoutes } from "@/lib/crossBorderRoutes";
 import { getRoute, getRoutes } from "@/lib/data";
 import { crossBorderRouteMetadata, routeMetadata } from "@/lib/seo";
-import { CrossBorderRoutePage } from "@/components/pages/CrossBorderRoutePage";
-import { RoutePage } from "@/components/pages/RoutePage";
+import { CrossBorderRoutePage, RoutePage } from "@/components/pages/RoutePage";
 
 type Params = { slug: string };
 

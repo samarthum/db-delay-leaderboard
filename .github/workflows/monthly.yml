@@ -32,9 +32,6 @@ on:
       - scripts/check_headline.py
       - tests/data/verify_monthly.py
       - tests/data/verify_bins.py
-      - tests/data/compare_routes.py
-      - tests/data/probe_direction.py
-      - tests/data/compare_last_stop.py
       - tests/data/monthly_fixture.py
       - tests/data/test_monthly.py
       - scripts/abroad_history.py
@@ -112,24 +109,6 @@ jobs:
           python scripts/abroad_history.py --cache "$RUNNER_TEMP/abroad"
           python tests/data/verify_abroad_history.py --cache "$RUNNER_TEMP/abroad"
           python scripts/abroad_history.py --cache "$RUNNER_TEMP/abroad" --check
-
-      # Pull requests only: the route-direction fix on the COMMITTED window (same months, so only the fix differs).
-      - name: Route fix on the committed window (rows running the other way, figures they fed)
-        if: github.event_name == 'pull_request' && !cancelled()
-        run: |
-          python scripts/routes.py --data-dir "$PQ" --stats "$OLD/stats.json" --out "$RUNNER_TEMP/routes-same-window.json"
-          python tests/data/compare_routes.py --old "$OLD/routes.json" --new "$RUNNER_TEMP/routes-same-window.json" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      # The last-stop fix (Nov 2026): both rules side by side on the committed window, and what changed in the files.
-      - name: Before/after of the last-stop rule (diagnostic)
-        if: (github.event_name == 'pull_request' || steps.plan.outputs.recompute == 'true') && !cancelled()
-        continue-on-error: true
-        run: python tests/data/compare_last_stop.py --parquet "$PQ" --old "$OLD" --new data | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Why the route figures move (stop numbers vs planned times; diagnostic)
-        if: github.event_name == 'pull_request' && !cancelled()
-        continue-on-error: true
-        run: python tests/data/probe_direction.py --parquet "$PQ" --stats "$OLD/stats.json"
 
       - name: Sanity gate (window, row counts, families, fields, sizes) and what changes
         if: steps.plan.outputs.act == 'true' || github.event_name == 'pull_request'

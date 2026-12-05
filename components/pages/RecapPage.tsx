@@ -5,26 +5,31 @@ import { route, type Lang } from "@/lib/i18n";
 import { getMonthly } from "@/lib/data";
 import { getLatestMonthSlug, getMonthReport } from "@/lib/months";
 import { absoluteUrl, ogImagePath } from "@/lib/site";
+import { recapMetadata } from "@/lib/seo";
 import { makeT } from "@/lib/t";
 import { Arrow } from "../Arrow";
 import { Figure } from "../Figure";
 import { Rich } from "../Rich";
 import { ShareButton } from "../ShareButton";
 import { PageLd } from "../PageLd";
-import { recapMetadata } from "@/lib/seo";
 
 export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
-  const t = makeT(lang);
-  const { recap, window: w } = stats;
-  const ld = recap.longDistance;
-  const reg = recap.regional;
-  const span = spanLabel(w.firstMonth, w.lastMonth, lang);
-  const shareText = t("recap.shareText", { span, avg: fmt1(ld.avgDelayMin, lang), late: fmtShare1(ld.latePct, lang), canc: fmtShare1(ld.cancelledPct, lang) });
-  const latestMonth = getMonthReport(getLatestMonthSlug());
-  const series = getMonthly().series.longDistance.filter((m) => w.months.includes(m.month));
-  const worstM = series.reduce((a, b) => (b.avgDelayMin > a.avgDelayMin ? b : a));
-  const bestM = series.reduce((a, b) => (b.avgDelayMin < a.avgDelayMin ? b : a));
-
+  const t = makeT(lang),
+    {
+      recap: { longDistance: ld, regional: reg },
+      window: w,
+    } = stats,
+    span = spanLabel(w.firstMonth, w.lastMonth, lang);
+  const latestMonth = getMonthReport(getLatestMonthSlug()),
+    series = getMonthly().series.longDistance.filter((m) => w.months.includes(m.month));
+  const worstM = series.reduce((a, b) => (b.avgDelayMin > a.avgDelayMin ? b : a)),
+    bestM = series.reduce((a, b) => (b.avgDelayMin < a.avgDelayMin ? b : a));
+  const shareText = t("recap.shareText", {
+    span,
+    avg: fmt1(ld.avgDelayMin, lang),
+    late: fmtShare1(ld.latePct, lang),
+    canc: fmtShare1(ld.cancelledPct, lang),
+  });
   return (
     <main id="main" className="container page">
       <PageLd lang={lang} path={route(lang, "recap")} meta={recapMetadata(lang)} name={t("recap.title")} />
@@ -37,10 +42,16 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
       <p className="lead" style={{ marginTop: 8, fontSize: 16 }}>
         {t("recap.lede", { measured: fmtInt(ld.measured, lang), runs: fmtInt(ld.runs, lang) })}
       </p>
-
       <div className="two-col">
         <div className="main">
-          <Figure avg={ld.avgDelayMin} pct={ld.latePct} pct6={ld.late6Pct} lang={lang} sentence={<Rich text={t("fig.home")} />} basis={t("home.basis", { trips: fmtInt(ld.measured, lang), span })} />
+          <Figure
+            avg={ld.avgDelayMin}
+            pct={ld.latePct}
+            pct6={ld.late6Pct}
+            lang={lang}
+            sentence={<Rich text={t("fig.home")} />}
+            basis={t("home.basis", { trips: fmtInt(ld.measured, lang), span })}
+          />
         </div>
         <div className="aside">
           <section className="sec" aria-labelledby="facts">
@@ -74,17 +85,32 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
               </div>
             </dl>
             <p className="note" style={{ marginTop: 12 }}>
-              {t("recap.regional", { avg: fmt1(reg.avgDelayMin, lang), late: fmtShare1(reg.latePct, lang), canc: fmtShare1(reg.cancelledPct, lang) })}
+              {t("recap.regional", {
+                avg: fmt1(reg.avgDelayMin, lang),
+                late: fmtShare1(reg.latePct, lang),
+                canc: fmtShare1(reg.cancelledPct, lang),
+              })}
             </p>
           </section>
         </div>
       </div>
-
       <div className="actions">
-        <ShareButton lang={lang} title={`Zugmonitor: ${span}`} text={shareText} url={absoluteUrl(route(lang, "recap"))} label={t("recap.share")} image={ogImagePath(w.lastMonth, "recap-tall", lang)} filename="zugmonitor-recap" />
+        <ShareButton
+          lang={lang}
+          title={`Zugmonitor: ${span}`}
+          text={shareText}
+          url={absoluteUrl(route(lang, "recap"))}
+          label={t("recap.share")}
+          image={ogImagePath(w.lastMonth, "recap-tall", lang)}
+          filename="zugmonitor-recap"
+        />
       </div>
-
-      <Link href={route(lang, "month", latestMonth.month)} className="rowlink" prefetch={false} style={{ marginTop: 18, borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}>
+      <Link
+        href={route(lang, "month", latestMonth.month)}
+        className="rowlink"
+        prefetch={false}
+        style={{ marginTop: 18, borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}
+      >
         <span>
           {t("month.latestLink", { month: monthLong(latestMonth.month, lang) })}
           <small>
@@ -95,12 +121,18 @@ export function RecapPage({ stats, lang }: { stats: Stats; lang: Lang }) {
           </small>
         </span>
       </Link>
-
       <section className="sec" aria-labelledby="how">
         <h2 id="how">{t("recap.how")}</h2>
-        <p className="sec-sub">{t("recap.howText", { n: w.monthCount, span, late: stats.params.lateMinutes })}</p>
         <p className="sec-sub">
-          <Rich text={t("recap.links", { home: absoluteUrl(route(lang, "home")), ranking: absoluteUrl(route(lang, "ranking")) })} />
+          {t("recap.howText", { n: w.monthCount, span, late: stats.params.lateMinutes })}
+        </p>
+        <p className="sec-sub">
+          <Rich
+            text={t("recap.links", {
+              home: absoluteUrl(route(lang, "home")),
+              ranking: absoluteUrl(route(lang, "ranking")),
+            })}
+          />
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 20px", marginTop: 12 }}>
           <Link href={route(lang, "months")} className="more" prefetch={false}>

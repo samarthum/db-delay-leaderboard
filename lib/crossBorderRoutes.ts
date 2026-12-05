@@ -12,17 +12,55 @@ const { stationKey, tripStops } = require("./tripStops.cjs") as {
     foreign: ForeignStopsFile,
     train: string,
     tr?: RawStopTrain,
-  ) => { name: string; dep: number | null; arr: number | null; off: number; cc: string | null; de: RawDeStop | null }[] | null;
+  ) =>
+    | {
+        name: string;
+        dep: number | null;
+        arr: number | null;
+        off: number;
+        cc: string | null;
+        de: number | null;
+      }[]
+    | null;
 };
 
-type RawDeStop = [number, number | null, number | null, number, number, number | null, number | null, number, number];
+type RawDeStop = [
+  number,
+  number | null,
+  number | null,
+  number,
+  number,
+  number | null,
+  number | null,
+  number,
+  number,
+];
 type RawStopTrain = [string, string, RawDeStop[], number?, number?];
 type StopsFile = { stations: string[]; foreign: string[]; trains: RawStopTrain[] };
-type ForeignStopsFile = { stations: Record<string, [string, string]>; trains: Record<string, { at: string; t: number; aid: string; s: [string, number | null, number | null][] }> };
+type ForeignStopsFile = {
+  stations: Record<string, [string, string]>;
+  trains: Record<string, { at: string; t: number; aid: string; s: [string, number | null, number | null][] }>;
+};
 type AbroadHistoryFile = {
   window?: { firstMonth: string; lastMonth: string };
   sources: Record<string, { name: string; url: string; licence: string; months: string[] }>;
-  trains: Record<string, Record<string, [string, number, number, number | null, number | null, number, number | null, number | null, number | null]>>;
+  trains: Record<
+    string,
+    Record<
+      string,
+      [
+        string,
+        number,
+        number,
+        number | null,
+        number | null,
+        number,
+        number | null,
+        number | null,
+        number | null,
+      ]
+    >
+  >;
 };
 
 export interface CrossBorderTrainRow {
@@ -33,13 +71,11 @@ export interface CrossBorderTrainRow {
   dep: number;
   arr: number;
   durMin: number;
-  /** Arrival average delay at `to`, or null when country has no archive or too few runs. */
   avg: number | null;
   late: number | null;
   measured: number;
   cancelled: number | null;
 }
-
 export interface CrossBorderRoute {
   slug: string;
   reverseSlug: string | null;
@@ -49,7 +85,6 @@ export interface CrossBorderRoute {
   toFull: string;
   fromCc: string | null;
   toCc: string | null;
-  /** Weighted arrival average delay across trains with history at `to`, or null if no archive yet. */
   avg: number | null;
   late: number | null;
   measured: number;
@@ -84,7 +119,6 @@ const MAJOR_DE = new Set([
   "Osnabrück Hbf",
   "Münster Hbf",
 ]);
-
 const MAJOR_FOREIGN = new Set([
   "Amsterdam Centraal",
   "Utrecht Centraal",
@@ -103,71 +137,68 @@ const MAJOR_FOREIGN = new Set([
   "København H",
 ]);
 
-const MIN_TRAINS = 3;
-
 let cachedList: CrossBorderRoute[] | null = null;
 let cachedBySlug: Map<string, CrossBorderRoute> | null = null;
 
 function build(): CrossBorderRoute[] {
   if (cachedList) return cachedList;
-  const dataDir = path.join(process.cwd(), "data");
-  const stops = JSON.parse(fs.readFileSync(path.join(dataDir, "stops.json"), "utf8")) as StopsFile;
-  const foreign = JSON.parse(fs.readFileSync(path.join(dataDir, "foreign-stops.json"), "utf8")) as ForeignStopsFile;
-  const abroad = JSON.parse(fs.readFileSync(path.join(dataDir, "abroad-history.json"), "utf8")) as AbroadHistoryFile;
-  const existingSlugs = new Set(getRoutes().routes.map((r) => r.slug));
-  const trainSlugs = getTrainSlugMap();
-
-  type Acc = {
-    slug: string;
-    from: string;
-    to: string;
-    fromFull: string;
-    toFull: string;
-    fromCc: string | null;
-    toCc: string | null;
-    trains: Map<string, CrossBorderTrainRow>;
-    sourceName: string | null;
-  };
-  const pairs = new Map<string, Acc>();
+  const read = <T>(f: string) =>
+    JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", f), "utf8")) as T;
+  const stops = read<StopsFile>("stops.json"),
+    foreign = read<ForeignStopsFile>("foreign-stops.json"),
+    abroad = read<AbroadHistoryFile>("abroad-history.json");
+  const existingSlugs = new Set(getRoutes().routes.map((r) => r.slug)),
+    trainSlugs = getTrainSlugMap();
+  const pairs = new Map<
+    string,
+    {
+      slug: string;
+      from: string;
+      to: string;
+      fromFull: string;
+      toFull: string;
+      fromCc: string | null;
+      toCc: string | null;
+      trains: Map<string, CrossBorderTrainRow>;
+      sourceName: string | null;
+    }
+  >();
   const dwell = (dep: number | null, arr: number | null) =>
-    dep !== null && arr !== null && ((dep - arr + 1440) % 1440) < 60 ? (dep - arr + 1440) % 1440 : 0;
+    dep !== null && arr !== null && (dep - arr + 1440) % 1440 < 60 ? (dep - arr + 1440) % 1440 : 0;
 
   for (const tr of stops.trains) {
     const name = `${tr[0]} ${tr[1]}`;
-    if (!foreign.trains[name]) continue;
-    const merged = tripStops(stops, foreign, name, tr);
+    const merged = foreign.trains[name] ? tripStops(stops, foreign, name, tr) : null;
     if (!merged) continue;
     const abMap = new Map(Object.entries(abroad.trains[name] ?? {}).map(([k, v]) => [stationKey(k), v]));
-
     for (let i = 0; i < merged.length; i++) {
       const a = merged[i];
       if (a.dep === null) continue;
       for (let j = i + 1; j < merged.length; j++) {
         const b = merged[j];
-        if (b.arr === null) continue;
-        if ((a.cc === null) === (b.cc === null)) continue;
-        const from = a.cc === null ? shortStation(a.name) : a.name;
-        const to = b.cc === null ? shortStation(b.name) : b.name;
-        if (a.cc === null && (!MAJOR_DE.has(from) || !MAJOR_FOREIGN.has(to))) continue;
-        if (b.cc === null && (!MAJOR_DE.has(to) || !MAJOR_FOREIGN.has(from))) continue;
-        const slug = routeSlug(from, to);
-        if (existingSlugs.has(slug)) continue;
+        if (b.arr === null || (a.cc === null) === (b.cc === null)) continue;
+        const from = a.cc === null ? shortStation(a.name) : a.name,
+          to = b.cc === null ? shortStation(b.name) : b.name;
+        if (
+          (a.cc === null && (!MAJOR_DE.has(from) || !MAJOR_FOREIGN.has(to))) ||
+          (b.cc === null && (!MAJOR_DE.has(to) || !MAJOR_FOREIGN.has(from)))
+        )
+          continue;
+        const slug = routeSlug(from, to),
+          durMin = b.off - (a.off + dwell(a.dep, a.arr));
+        if (existingSlugs.has(slug) || durMin <= 15 || durMin > 1200) continue;
 
-        const depOff = a.off + dwell(a.dep, a.arr);
-        const durMin = b.off - depOff;
-        if (durMin <= 15 || durMin > 1200) continue;
-
-        let avg: number | null = null;
-        let late: number | null = null;
-        let measured = 0;
-        let cancelled: number | null = null;
-        let srcName: string | null = null;
-        if (b.cc === null && b.de) {
-          measured = b.de[4];
-          late = b.de[5];
-          avg = b.de[6];
-          cancelled = b.de[7];
-          srcName = "Deutsche Bahn";
+        let avg: number | null = null,
+          late: number | null = null,
+          measured = 0,
+          cancelled: number | null = null,
+          srcName: string | null = null;
+        if (b.cc === null && b.de !== null) {
+          const de = tr[2][b.de];
+          if (de) {
+            [, , , , measured, late, avg, cancelled] = de;
+            srcName = "Deutsche Bahn";
+          }
         } else if (b.cc !== null) {
           const hit = abMap.get(stationKey(b.name));
           if (hit && hit[4] !== null && hit[3] !== null) {
@@ -178,15 +209,24 @@ function build(): CrossBorderRoute[] {
             srcName = abroad.sources[hit[0]]?.name ?? null;
           }
         }
-
         let acc = pairs.get(slug);
-        if (!acc) {
-          acc = { slug, from, to, fromFull: a.name, toFull: b.name, fromCc: a.cc, toCc: b.cc, trains: new Map(), sourceName: srcName };
-          pairs.set(slug, acc);
-        } else if (!acc.sourceName && srcName) {
-          acc.sourceName = srcName;
-        }
-        if (!acc.trains.has(name)) {
+        if (!acc)
+          pairs.set(
+            slug,
+            (acc = {
+              slug,
+              from,
+              to,
+              fromFull: a.name,
+              toFull: b.name,
+              fromCc: a.cc,
+              toCc: b.cc,
+              trains: new Map(),
+              sourceName: srcName,
+            }),
+          );
+        else if (!acc.sourceName && srcName) acc.sourceName = srcName;
+        if (!acc.trains.has(name))
           acc.trains.set(name, {
             type: tr[0],
             num: tr[1],
@@ -200,19 +240,26 @@ function build(): CrossBorderRoute[] {
             measured,
             cancelled,
           });
-        }
       }
     }
   }
 
   const prelim: CrossBorderRoute[] = [];
   for (const acc of pairs.values()) {
-    const trains = [...acc.trains.values()].sort((x, y) => x.dep - y.dep || x.name.localeCompare(y.name, "de"));
-    if (trains.length < MIN_TRAINS) continue;
+    const trains = [...acc.trains.values()].sort(
+      (x, y) => x.dep - y.dep || x.name.localeCompare(y.name, "de"),
+    );
+    if (trains.length < 3) continue;
     const withHist = trains.filter((t) => t.avg !== null && t.late !== null && t.measured > 0);
     const totalM = withHist.reduce((s, t) => s + t.measured, 0);
-    const avg = totalM > 0 ? Math.round((withHist.reduce((s, t) => s + (t.avg as number) * t.measured, 0) / totalM) * 10) / 10 : null;
-    const late = totalM > 0 ? Math.round((withHist.reduce((s, t) => s + (t.late as number) * t.measured, 0) / totalM) * 10) / 10 : null;
+    const avg =
+      totalM > 0
+        ? Math.round((withHist.reduce((s, t) => s + (t.avg as number) * t.measured, 0) / totalM) * 10) / 10
+        : null;
+    const late =
+      totalM > 0
+        ? Math.round((withHist.reduce((s, t) => s + (t.late as number) * t.measured, 0) / totalM) * 10) / 10
+        : null;
     prelim.push({
       slug: acc.slug,
       reverseSlug: null,
@@ -226,32 +273,30 @@ function build(): CrossBorderRoute[] {
       late,
       measured: totalM,
       sourceName: totalM > 0 ? acc.sourceName : null,
-      sourceSpan: totalM > 0 && acc.toCc !== null ? abroad.window ?? null : null,
+      sourceSpan: totalM > 0 && acc.toCc !== null ? (abroad.window ?? null) : null,
       trains,
     });
   }
-
   const slugSet = new Set(prelim.map((r) => r.slug));
   for (const r of prelim) {
     const rev = routeSlug(r.to, r.from);
     r.reverseSlug = slugSet.has(rev) ? rev : null;
   }
-
-  prelim.sort((a, b) => b.trains.length - a.trains.length || a.from.localeCompare(b.from, "de") || a.to.localeCompare(b.to, "de"));
+  prelim.sort(
+    (a, b) =>
+      b.trains.length - a.trains.length ||
+      a.from.localeCompare(b.from, "de") ||
+      a.to.localeCompare(b.to, "de"),
+  );
   cachedList = prelim;
   cachedBySlug = new Map(prelim.map((r) => [r.slug, r]));
   return cachedList;
 }
 
-export function getCrossBorderRoutes(): CrossBorderRoute[] {
-  return build();
-}
-
-export function getCrossBorderRoute(slug: string): CrossBorderRoute | null {
-  build();
-  return cachedBySlug!.get(slug) ?? null;
-}
-
-export function getCrossBorderRoutesForStation(stationShortName: string): CrossBorderRoute[] {
-  return build().filter((r) => r.from === stationShortName || r.to === stationShortName);
-}
+export const getCrossBorderRoutes = (): CrossBorderRoute[] => build();
+export const getCrossBorderRoute = (slug: string): CrossBorderRoute | null => (
+  build(),
+  cachedBySlug!.get(slug) ?? null
+);
+export const getCrossBorderRoutesForStation = (s: string): CrossBorderRoute[] =>
+  build().filter((r) => r.from === s || r.to === s);

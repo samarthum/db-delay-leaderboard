@@ -7,28 +7,43 @@ import { weekdayExtremes } from "@/lib/searchCore";
 import { makeT, type Key } from "@/lib/t";
 import styles from "./search/SearchResult.module.css";
 
-function berlinWeekday(): number {
-  const wd = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short" }).format(new Date());
-  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(wd);
-}
+const berlinWeekday = () =>
+  ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short" }).format(new Date()),
+  );
 
-/** Weekday delay breakdown for a train page: SSR-safe bars, with Berlin's current weekday highlighted on the client. */
-export function WeekdayBars({ values, minRuns, lang }: { values: (number | null)[]; minRuns: number; lang: Lang }) {
-  const t = makeT(lang);
-  const [today, setToday] = useState(-1);
+export function WeekdayBars({
+  values,
+  minRuns,
+  lang,
+  card = false,
+}: {
+  values: (number | null)[];
+  minRuns: number;
+  lang: Lang;
+  card?: boolean;
+}) {
+  const t = makeT(lang),
+    [today, setToday] = useState(-1);
   useEffect(() => setToday(berlinWeekday()), []);
-  const ext = weekdayExtremes(values);
-  const top = Math.max(1, ...values.map((v) => v ?? 0));
-  const lateText = (v: number) => (v < 0 ? t("res.early", { x: fmt1(-v, lang) }) : t("res.late", { x: fmt1(v, lang) }));
-  const wd = (i: number) => t(`wd.${i}` as Key);
-  const described = values.map((v, i) => `${wd(i)} ${v === null ? t("res.daysNoData") : lateText(v)}`).join(", ");
-
-  const hasBlank = values.some((v) => v === null);
-
+  const ext = weekdayExtremes(values),
+    top = Math.max(1, ...values.map((v) => v ?? 0));
+  const described = values
+    .map(
+      (v, i) =>
+        `${t(`wd.${i}` as Key)} ${v === null ? t("res.daysNoData") : t(v < 0 ? "res.early" : "res.late", { x: fmt1(Math.abs(v), lang) })}`,
+    )
+    .join(", ");
   return (
-    <section className="blk" aria-labelledby="days-title">
-      <h2 id="days-title">{t("res.days")}</h2>
-      {!ext ? <p className="sec-sub">{t("res.daysTooFew")}</p> : null}
+    <section className={card ? styles.days : "blk"} aria-labelledby="days-title">
+      {card ? (
+        <h4 id="days-title" className={styles.h}>
+          {t("res.days")}
+        </h4>
+      ) : (
+        <h2 id="days-title">{t("res.days")}</h2>
+      )}
+      {!ext ? <p className={card ? styles.text : "sec-sub"}>{t("res.daysTooFew")}</p> : null}
       <div className={styles.bars} role="img" aria-label={t("res.daysAria", { list: described })}>
         {values.map((v, i) => (
           <div key={i} className={styles.day} aria-hidden="true">
@@ -36,15 +51,19 @@ export function WeekdayBars({ values, minRuns, lang }: { values: (number | null)
             <span className={styles.dayTrack}>
               <span
                 className={`${styles.dayBar} ${ext && ext.worst === i ? styles.dayWorst : ""}`}
-                style={{ height: v === null ? 0 : `${Math.max(4, Math.round((Math.max(v, 0) / top) * 100))}%` }}
+                style={{
+                  height: v === null ? 0 : `${Math.max(4, Math.round((Math.max(v, 0) / top) * 100))}%`,
+                }}
               />
             </span>
-            <span className={`${styles.dayName} ${i === today ? styles.dayToday : ""}`}>{t(`wds.${i}` as Key)}</span>
+            <span className={`${styles.dayName} ${i === today ? styles.dayToday : ""}`}>
+              {t(`wds.${i}` as Key)}
+            </span>
           </div>
         ))}
       </div>
-      {hasBlank ? (
-        <p className="basis" style={{ marginTop: 8 }}>
+      {values.some((v) => v === null) ? (
+        <p className={card ? styles.fine : "basis"} style={card ? undefined : { marginTop: 8 }}>
           {t("res.daysFine", { n: minRuns })}
         </p>
       ) : null}

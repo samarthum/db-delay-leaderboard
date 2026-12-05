@@ -3,11 +3,9 @@
   margin-top: 20px;
   border-top: 2px solid var(--ink);
 }
-
 .item {
   border-bottom: 1px solid var(--rule);
 }
-
 .summary {
   display: flex;
   align-items: center;
@@ -22,18 +20,15 @@
   cursor: pointer;
   list-style: none;
 }
-
 .summary::-webkit-details-marker {
   display: none;
 }
-
 .icon {
   position: relative;
   flex: none;
   width: 20px;
   height: 20px;
 }
-
 .icon::before,
 .icon::after {
   content: "";
@@ -45,41 +40,33 @@
   background: var(--ink);
   transform: translate(-50%, -50%);
 }
-
 .icon::after {
   transform: translate(-50%, -50%) rotate(90deg);
   transition: transform 0.15s ease;
 }
-
 .item[open] .icon::after {
   transform: translate(-50%, -50%) rotate(0deg);
 }
-
 .body {
   padding: 0 0 18px;
   color: var(--ink-2);
   max-width: 64ch;
 }
-
 .body p + p,
 .body p + ul {
   margin-top: 10px;
 }
-
 .body a {
   text-underline-offset: 3px;
 }
-
 .bullets {
   display: grid;
   gap: 8px;
 }
-
 .bullets li {
   position: relative;
   padding-left: 18px;
 }
-
 .bullets li::before {
   content: "";
   position: absolute;

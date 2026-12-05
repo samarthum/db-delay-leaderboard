@@ -10,31 +10,17 @@ import { PageLd } from "../PageLd";
 
 const TYPE_ORDER = ["ICE", "IC", "EC", "ECE", "RJX", "RJ", "FLX", "TGV", "WB"];
 
-/**
- * Complete directory of every regular long-distance train page (~1,766 trains), grouped by train type.
- * Gives every train page a clean, crawlable internal link path from the site architecture.
- */
 export function TrainsPage({ lang }: { lang: Lang }) {
-  const t = makeT(lang);
-  const w = getStats().window;
-  const span = spanLabel(w.firstMonth, w.lastMonth, lang);
-  const all = getAllLongDistanceTrains();
-  const grouped = new Map<string, TrainDirectoryRow[]>();
-  for (const row of all) {
-    let list = grouped.get(row.type);
-    if (!list) {
-      list = [];
-      grouped.set(row.type, list);
-    }
-    list.push(row);
-  }
-  const types = [...grouped.keys()].sort((a, b) => {
-    const ia = TYPE_ORDER.indexOf(a);
-    const ib = TYPE_ORDER.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
-  });
+  const t = makeT(lang),
+    w = getStats().window,
+    all = getAllLongDistanceTrains(),
+    grouped = new Map<string, TrainDirectoryRow[]>();
+  for (const row of all)
+    (grouped.get(row.type) ?? (grouped.set(row.type, []), grouped.get(row.type)!)).push(row);
+  const types = [...grouped.keys()].sort(
+    (a, b) => (TYPE_ORDER.indexOf(a) + 1 || 99) - (TYPE_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b),
+  );
   const countStr = fmtInt(all.length, lang);
-
   return (
     <main id="main" className="container page">
       <PageLd
@@ -52,21 +38,27 @@ export function TrainsPage({ lang }: { lang: Lang }) {
         {t("trains.title", { n: countStr })}
       </h1>
       <p className="lead" style={{ marginTop: 8 }}>
-        {t("trains.sub", { span })}
+        {t("trains.sub", { span: spanLabel(w.firstMonth, w.lastMonth, lang) })}
       </p>
-
-      <nav aria-label={t("route.th.train")} style={{ display: "flex", flexWrap: "wrap", gap: "8px 14px", marginTop: 14, fontSize: 14 }}>
+      <nav
+        aria-label={t("route.th.train")}
+        style={{ display: "flex", flexWrap: "wrap", gap: "8px 14px", marginTop: 14, fontSize: 14 }}
+      >
         {types.map((ty) => (
           <a key={ty} href={`#t-${ty.toLowerCase()}`} className="tl">
             {ty} ({fmtInt(grouped.get(ty)!.length, lang)})
           </a>
         ))}
       </nav>
-
       {types.map((ty) => {
         const list = grouped.get(ty)!;
         return (
-          <section key={ty} className="sec" id={`t-${ty.toLowerCase()}`} aria-labelledby={`h-${ty.toLowerCase()}`}>
+          <section
+            key={ty}
+            className="sec"
+            id={`t-${ty.toLowerCase()}`}
+            aria-labelledby={`h-${ty.toLowerCase()}`}
+          >
             <h2 id={`h-${ty.toLowerCase()}`}>
               {ty} ({fmtInt(list.length, lang)})
             </h2>
@@ -77,25 +69,28 @@ export function TrainsPage({ lang }: { lang: Lang }) {
                 <col style={{ width: 72 }} />
               </colgroup>
               <tbody>
-                {list.map((row) => (
-                  <tr key={row.slug} className="tap">
-                    <td>
-                      <Link href={route(lang, "train", row.slug)} prefetch={false}>
-                        <b>{row.name}</b>
-                      </Link>
-                    </td>
-                    <td>
-                      <Link href={route(lang, "train", row.slug)} prefetch={false}>
-                        {row.origin} → {row.dest}
-                      </Link>
-                    </td>
-                    <td className="num" style={{ textAlign: "right", color: delayColor(row.avg) }}>
-                      <Link href={route(lang, "train", row.slug)} prefetch={false}>
-                        <b>{t("list.avg", { x: fmt1(Math.max(0, row.avg), lang) })}</b>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                {list.map((row) => {
+                  const href = route(lang, "train", row.slug);
+                  return (
+                    <tr key={row.slug} className="tap">
+                      <td>
+                        <Link href={href} prefetch={false}>
+                          <b>{row.name}</b>
+                        </Link>
+                      </td>
+                      <td>
+                        <Link href={href} prefetch={false}>
+                          {row.origin} → {row.dest}
+                        </Link>
+                      </td>
+                      <td className="num" style={{ textAlign: "right", color: delayColor(row.avg) }}>
+                        <Link href={href} prefetch={false}>
+                          <b>{t("list.avg", { x: fmt1(Math.max(0, row.avg), lang) })}</b>
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </section>

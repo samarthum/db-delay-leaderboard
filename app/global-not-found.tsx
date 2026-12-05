@@ -5,7 +5,6 @@ import { makeT } from "@/lib/t";
 import { NotFoundSearch } from "@/components/NotFoundSearch";
 import { BrandMark } from "@/components/brand/BrandMark";
 import "./globals.css";
-import "./ui.css";
 import styles from "./not-found.module.css";
 
 export const metadata = { title: "Page not found · Seite nicht gefunden" };

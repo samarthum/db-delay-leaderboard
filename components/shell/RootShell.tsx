@@ -1,16 +1,15 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { fontClasses } from "@/lib/fonts";
-import type { Lang } from "@/lib/i18n";
+import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
-import { SiteHeader } from "./SiteHeader";
-import { SiteFooter } from "./SiteFooter";
-import { TabBar } from "./TabBar";
-import { DeployGuard } from "./DeployGuard";
+import { BrandMark } from "@/components/brand/BrandMark";
+import { FOOTER_LINKS } from "./nav";
+import { DeployGuard, DesktopNav, HideOn, LangSwitch, PagesMenu, SearchSheet, TabBar } from "./ShellClient";
+import styles from "./Shell.module.css";
 import "@/app/globals.css";
-import "@/app/ui.css";
 
-/** The <html> document for one language: skip link, header, page, a row of footer links and the bottom tab bar on phones. */
 export function RootShell({ lang, children }: { lang: Lang; children: ReactNode }) {
   const t = makeT(lang);
   return (
@@ -19,9 +18,37 @@ export function RootShell({ lang, children }: { lang: Lang; children: ReactNode 
         <a href="#main" className="skip">
           {t("skip")}
         </a>
-        <SiteHeader lang={lang} />
+        <div className={styles.headerWrap}>
+          <header className={`container ${styles.header}`}>
+            <Link href={route(lang, "home")} className={styles.brand}>
+              <BrandMark className={styles.mark} />
+              <span className={styles.brandName}>{t("brand")}</span>
+            </Link>
+            <DesktopNav lang={lang} />
+            <div className={styles.headerEnd}>
+              <SearchSheet lang={lang} />
+              <PagesMenu lang={lang} />
+              <LangSwitch lang={lang} />
+            </div>
+          </header>
+        </div>
         {children}
-        <SiteFooter lang={lang} />
+        <HideOn paths={["/change/", "/de/umsteigen/"]}>
+          <nav className={styles.footer} aria-label={t("nav.other")}>
+            <ul className={`container ${styles.footerList}`}>
+              {FOOTER_LINKS.map((item) => (
+                <li key={item.key}>
+                  <Link href={item.href(lang)} prefetch={false}>
+                    {t(item.label)}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <LangSwitch lang={lang} />
+              </li>
+            </ul>
+          </nav>
+        </HideOn>
         <TabBar lang={lang} />
         <DeployGuard />
         <Analytics />

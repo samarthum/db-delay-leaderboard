@@ -4,17 +4,14 @@
   flex-wrap: wrap;
   gap: 8px 16px;
 }
-
 .status {
   font-size: 14px;
   color: var(--ink-2);
   word-break: break-all;
 }
-
 .status:empty {
   display: none;
 }
-
 .iconWrap {
   position: relative;
 }

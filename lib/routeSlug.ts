@@ -1,7 +1,3 @@
-/**
- * Route page addresses: "Köln Hbf" + "Berlin Hauptbahnhof" -> "koeln-hbf-berlin-hbf". The same rule as
- * scripts/routes.py (slugify + short), so a search result can link to the page without asking the server.
- */
 export function shortStation(name: string): string {
   let n = name.replace("Hauptbahnhof", "Hbf");
   if (n === "Frankfurt am Main Flughafen Fernbahnhof") return "Frankfurt Flughafen";
@@ -10,8 +6,8 @@ export function shortStation(name: string): string {
   return n;
 }
 
-export function slugify(s: string): string {
-  return s
+export const slugify = (s: string) =>
+  s
     .toLowerCase()
     .replace(/ä/g, "ae")
     .replace(/ö/g, "oe")
@@ -24,8 +20,6 @@ export function slugify(s: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-}
 
-export function routeSlug(from: string, to: string): string {
-  return `${slugify(shortStation(from))}-${slugify(shortStation(to))}`;
-}
+export const routeSlug = (from: string, to: string) =>
+  `${slugify(shortStation(from))}-${slugify(shortStation(to))}`;

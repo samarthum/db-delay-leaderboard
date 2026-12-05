@@ -1,5 +1,3 @@
-/* "What now?" under a live status (WhatNow.tsx) and the per-train compensation line (TrainRights.tsx). Printed
-   timetable: hairlines, type weight, no boxes; colour only on the live delay squares. */
 .wn {
   margin-top: 12px;
   padding-top: 10px;

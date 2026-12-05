@@ -85,7 +85,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
   Left open: per-stop 7-day data for riders getting on/off mid-route (~10x the file; the block says "whole run");
   check the first real runs' logs for the fchg reach-back and file sizes (data-pipeline notes).
 - ~~Latest month on the search result card~~: done & live (Nov 2026, PR #5): search record field 17 (`s-*.json`) is populated (`2026-08`..`2026-10`) and verified by `verify_monthly.py`.
-- ~~Route lists include trains running the other way~~: fixed in `scripts/routes.py` and committed `data/routes.json` now has 0 backward rows (23,245/23,245 forward). **Left:** remove the now-redundant `runsThisWay` filter (`lib/routePage.ts`, `components/pages/RoutePage.tsx`).
+- ~~Route lists include trains running the other way~~: fixed in `scripts/routes.py`, committed `data/routes.json` has 0 backward rows, and the temporary `runsThisWay` filter was removed.
 - ~~A run's last stop by planned time~~: done (Nov 2026, owner's yes; PR #6): every first/last and previous/next stop is
   picked by planned time, then stop number; a station listed twice at the same planned times counts once. Published by
   a recompute of the same window (`monthly.yml`, input `recompute`): `docs/notes/monthly-log.md`. **Left:**
@@ -110,7 +110,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 
 ## Smaller ideas and open decisions
 - Delete or redirect `/more/` (unlinked).
-- Voice search: decide whether to fix or remove (switched off, owner found it buggy).
+- ~~Voice search: decide whether to fix or remove~~: removed (switched off, unused).
 - ~~Live: compare today's delay with the usual ("+12 now; usually +7 at this point").~~ (done in `LiveNow`, item 18)
 - Fill the remaining trains from abroad faster (run `scripts/foreign_origins.mjs` on a weekday and a weekend day).
 - ~~Refresh history data monthly~~: done (`.github/workflows/monthly.yml`, Nov 2026). Open: also refresh

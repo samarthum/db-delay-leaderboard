@@ -19,7 +19,6 @@ on:
       - scripts/abroad_history.py
       - tests/data/verify_abroad_history.py
       - tests/data/test_abroad_history.py
-      - tests/data/probe_abroad.py
       - .github/workflows/abroad.yml
 
 permissions:
@@ -145,19 +144,3 @@ jobs:
             sleep $((i * 10))
           done
           exit 1
-
-  # Diagnostic of every source (layouts, licences, archives): run by hand from the Actions tab.
-  probe:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4.2.2
-      - uses: actions/setup-python@v5.6.0
-        with:
-          python-version: "3.12"
-      - name: Probe sources (diagnostic)
-        continue-on-error: true
-        run: python tests/data/probe_abroad.py --part round4

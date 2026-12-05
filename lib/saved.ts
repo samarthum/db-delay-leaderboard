@@ -2,45 +2,44 @@ import { route, type Lang } from "./i18n";
 
 const LD_TRAIN_Q = /^(ICE|IC|EC|ECE|RJ|RJX|TGV|FLX|WB|EN|NJ)\s+(\d+[a-z]?)$/i;
 
-/** Migrate legacy saved/recent query URLs ("/?q=ICE+1103") to canonical static train page URLs ("/train/ice-1103/"). */
 export function migrateTrainHref(href: string, lang: Lang): string {
   try {
     const u = new URL(href, "https://zugmonitor.de");
-    const home = route(lang, "home");
-    if (u.pathname !== home || u.searchParams.has("u") || u.searchParams.has("s") || u.searchParams.get("r") === "1") return href;
-    const q = (u.searchParams.get("q") ?? "").trim();
-    const m = LD_TRAIN_Q.exec(q);
-    if (!m) return href;
-    return route(lang, "train", `${m[1]}-${m[2]}`.toLowerCase());
+    if (
+      u.pathname !== route(lang, "home") ||
+      u.searchParams.has("u") ||
+      u.searchParams.has("s") ||
+      u.searchParams.get("r") === "1"
+    )
+      return href;
+    const m = LD_TRAIN_Q.exec((u.searchParams.get("q") ?? "").trim());
+    return m ? route(lang, "train", `${m[1]}-${m[2]}`.toLowerCase()) : href;
   } catch {
     return href;
   }
 }
 
-/** A train or route the visitor starred. Kept on this device only (localStorage); no account. */
 export interface Saved {
   kind: "train" | "route";
   href: string;
   title: string;
   sub: string;
-  /** Average minutes late, as the page showed it when saved. */
   avg: number;
-  /** "ICE 1541" for trains that have a live lookup. */
   live?: string;
 }
 
-const KEY = "gp-saved-v1";
-const MAX = 8;
-const EVENT = "gp:saved";
+const KEY = "gp-saved-v1",
+  EVENT = "gp:saved";
 
 function normalize(items: Saved[], lang: Lang): Saved[] {
-  const seen = new Set<string>();
-  const out: Saved[] = [];
+  const seen = new Set<string>(),
+    out: Saved[] = [];
   for (const s of items) {
     const href = s.kind === "train" ? migrateTrainHref(s.href, lang) : s.href;
-    if (seen.has(href)) continue;
-    seen.add(href);
-    out.push(href === s.href ? s : { ...s, href });
+    if (!seen.has(href)) {
+      seen.add(href);
+      out.push(href === s.href ? s : { ...s, href });
+    }
   }
   return out;
 }
@@ -57,24 +56,16 @@ function all(): Record<Lang, Saved[]> {
   }
 }
 
-export function readSaved(lang: Lang): Saved[] {
-  if (typeof window === "undefined") return [];
-  return all()[lang];
-}
-
-export function isSaved(lang: Lang, href: string): boolean {
-  return readSaved(lang).some((s) => s.href === href);
-}
+export const readSaved = (lang: Lang): Saved[] => (typeof window === "undefined" ? [] : all()[lang]);
+export const isSaved = (lang: Lang, href: string) => readSaved(lang).some((s) => s.href === href);
 
 export function toggleSaved(lang: Lang, item: Saved): boolean {
-  const a = all();
-  const on = a[lang].some((s) => s.href === item.href);
-  a[lang] = on ? a[lang].filter((s) => s.href !== item.href) : [item, ...a[lang]].slice(0, MAX);
+  const a = all(),
+    on = a[lang].some((s) => s.href === item.href);
+  a[lang] = on ? a[lang].filter((s) => s.href !== item.href) : [item, ...a[lang]].slice(0, 8);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(a));
-  } catch {
-    // private mode: nothing kept
-  }
+  } catch {}
   window.dispatchEvent(new Event(EVENT));
   return !on;
 }

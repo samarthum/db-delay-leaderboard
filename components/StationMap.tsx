@@ -8,14 +8,11 @@ import { makeT } from "@/lib/t";
 import germany from "@/lib/germany.json";
 import styles from "./StationMap.module.css";
 
-/** Equirectangular projection with a cos(latitude) correction, framed on Germany. */
-const BOX = { west: 5.7, east: 15.2, south: 47.1, north: 55.2 };
-const KX = Math.cos((51.2 * Math.PI) / 180);
-const H = 1000;
-const SCALE = H / (BOX.north - BOX.south);
-const W = Math.round((BOX.east - BOX.west) * KX * SCALE);
-const LIST_SIZE = 5;
-
+const BOX = { west: 5.7, east: 15.2, south: 47.1, north: 55.2 },
+  KX = Math.cos((51.2 * Math.PI) / 180),
+  H = 1000,
+  SCALE = H / (BOX.north - BOX.south),
+  W = Math.round((BOX.east - BOX.west) * KX * SCALE);
 const CITIES: [string, number, number][] = [
   ["Hamburg", 10.007, 53.553],
   ["Berlin", 13.369, 52.525],
@@ -29,58 +26,68 @@ const CITIES: [string, number, number][] = [
   ["Stuttgart", 9.182, 48.784],
   ["München", 11.558, 48.14],
 ];
+const project = (lon: number, lat: number): [number, number] => [
+  (lon - BOX.west) * KX * SCALE,
+  (BOX.north - lat) * SCALE,
+];
+const OUTLINE = germany.rings
+  .map(
+    (ring) =>
+      `M${ring
+        .map(([lon, lat]) =>
+          project(lon, lat)
+            .map((v) => v.toFixed(1))
+            .join(","),
+        )
+        .join("L")}Z`,
+  )
+  .join("");
 
-/** "under 2" / "2 to 4" / "8+ min" from the scale's English label, in the page language. */
 function scaleLabel(label: string, t: ReturnType<typeof makeT>): string {
-  const under = /^under (\d+)$/.exec(label);
-  if (under) return t("scale.under", { n: under[1] });
-  const range = /^(\d+) to (\d+)$/.exec(label);
-  if (range) return t("scale.range", { a: range[1], b: range[2] });
-  const plus = /^(\d+)\+ min$/.exec(label);
-  if (plus) return t("scale.plus", { n: plus[1] });
+  const m1 = /^under (\d+)$/.exec(label);
+  if (m1) return t("scale.under", { n: m1[1] });
+  const m2 = /^(\d+) to (\d+)$/.exec(label);
+  if (m2) return t("scale.range", { a: m2[1], b: m2[2] });
+  const m3 = /^(\d+)\+ min$/.exec(label);
+  if (m3) return t("scale.plus", { n: m3[1] });
   return label;
 }
 
-function project(lon: number, lat: number): [number, number] {
-  return [(lon - BOX.west) * KX * SCALE, (BOX.north - lat) * SCALE];
-}
-
-const OUTLINE = germany.rings
-  .map((ring) => `M${ring.map(([lon, lat]) => project(lon, lat).map((v) => v.toFixed(1)).join(",")).join("L")}Z`)
-  .join("");
-
-/**
- * One path per (size, colour): each dot is a zero-length segment drawn with a round cap.
- * Small stations go first so big ones sit on top; within a size, later colours draw over earlier ones.
- */
 function dotPaths(stations: Station[], bigMin: number) {
   const groups = new Map<string, { big: boolean; bucket: number; d: string[] }>();
-  for (const big of [false, true]) {
+  for (const big of [false, true])
     STATION_SCALE.forEach((_, bucket) => groups.set(`${big}-${bucket}`, { big, bucket, d: [] }));
-  }
   for (const s of stations) {
     const [x, y] = project(s.lon, s.lat);
-    if (x < 0 || y < 0 || x > W || y > H) continue;
-    groups.get(`${s.n >= bigMin}-${stationBucket(s.avg)}`)!.d.push(`M${Math.round(x)} ${Math.round(y)}h0`);
+    if (x >= 0 && y >= 0 && x <= W && y <= H)
+      groups.get(`${s.n >= bigMin}-${stationBucket(s.avg)}`)!.d.push(`M${Math.round(x)} ${Math.round(y)}h0`);
   }
   return [...groups.values()].filter((g) => g.d.length > 0);
 }
 
-export function StationMap({ stations, params: p, window: w, lang }: { stations: Station[]; params: Params; window: WindowInfo; lang: Lang }) {
-  const t = makeT(lang);
-  const big = stations.filter((s) => s.n >= p.bigStationMinArrivals);
-  const latest = [...big].sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name)).slice(0, LIST_SIZE);
-  const slugMap = getStationSlugMap();
-  const hubs = getAllStations();
-
+export function StationMap({
+  stations,
+  params: p,
+  window: w,
+  lang,
+}: {
+  stations: Station[];
+  params: Params;
+  window: WindowInfo;
+  lang: Lang;
+}) {
+  const t = makeT(lang),
+    big = stations.filter((s) => s.n >= p.bigStationMinArrivals),
+    slugMap = getStationSlugMap(),
+    hubs = getAllStations();
+  const latest = [...big].sort((a, b) => b.avg - a.avg || a.name.localeCompare(b.name)).slice(0, 5);
   return (
     <section id="map" className="blk net-map" aria-labelledby="map-title">
       <div>
-        <h2 id="map-title">
-          {t("network.map.title")}
-        </h2>
-        <p className="sec-sub">{t("network.map.sub", { span: spanLabel(w.firstMonth, w.lastMonth, lang) })}</p>
-
+        <h2 id="map-title">{t("network.map.title")}</h2>
+        <p className="sec-sub">
+          {t("network.map.sub", { span: spanLabel(w.firstMonth, w.lastMonth, lang) })}
+        </p>
         <div className={styles.layout}>
           <figure className={styles.card}>
             <svg
@@ -107,7 +114,6 @@ export function StationMap({ stations, params: p, window: w, lang }: { stations:
                 );
               })}
             </svg>
-
             <figcaption className={styles.legend}>
               <span className={styles.legendTitle}>{t("network.map.legend")}</span>
               <ul className={styles.keys}>
@@ -124,7 +130,6 @@ export function StationMap({ stations, params: p, window: w, lang }: { stations:
               </ul>
             </figcaption>
           </figure>
-
           <div className={styles.side}>
             <h3 className={styles.listTitle}>{t("network.map.latest")}</h3>
             <ol className={styles.list}>
@@ -141,18 +146,24 @@ export function StationMap({ stations, params: p, window: w, lang }: { stations:
                         s.name
                       )}
                     </span>
-                    <span className={styles.value}>{fmt1(s.avg, lang)} {t("unit.min")}</span>
-                    <span className={styles.count}>{t("network.map.arrivals", { n: fmtInt(s.n, lang) })}</span>
+                    <span className={styles.value}>
+                      {fmt1(s.avg, lang)} {t("unit.min")}
+                    </span>
+                    <span className={styles.count}>
+                      {t("network.map.arrivals", { n: fmtInt(s.n, lang) })}
+                    </span>
                   </li>
                 );
               })}
             </ol>
             <p className={styles.note}>
-              {t("network.map.bigNote", { min: fmtInt(p.bigStationMinArrivals, lang), n: fmtInt(big.length, lang) })}
+              {t("network.map.bigNote", {
+                min: fmtInt(p.bigStationMinArrivals, lang),
+                n: fmtInt(big.length, lang),
+              })}
             </p>
           </div>
         </div>
-
         <details className="fold" style={{ marginTop: 18 }}>
           <summary>
             <span>
@@ -173,7 +184,6 @@ export function StationMap({ stations, params: p, window: w, lang }: { stations:
             </ul>
           </div>
         </details>
-
         <p className={styles.credit}>{t("network.map.credit")}</p>
       </div>
     </section>

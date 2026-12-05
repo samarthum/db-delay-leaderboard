@@ -3,54 +3,76 @@
 import { useEffect, useState } from "react";
 import type { Lang } from "@/lib/i18n";
 import { remember, type Recent } from "@/lib/recent";
+import { isSaved, onSavedChange, toggleSaved, type Saved } from "@/lib/saved";
 import { parseTimeParam, timeParam } from "@/lib/routePage";
 import { clock } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
 import { loadStops } from "@/lib/searchClient";
 import { makeT } from "@/lib/t";
 import { tripFromUrl, tripQuery } from "@/lib/trip";
+import { Arrow } from "./Arrow";
 import { tripRecords } from "./TripEnds";
 
-/** Puts this page on the visitor's "Recent" list in the search sheet. Renders nothing. */
-export function RememberPage({ lang, item, trackUrl }: { lang: Lang; item: Recent; trackUrl?: "trip" | "time" }) {
+function resolveTracked<T extends { href: string; title: string; sub?: string }>(
+  lang: Lang,
+  item: T,
+  trackUrl: "trip" | "time" | undefined,
+  onResolved: (next: T) => void,
+) {
+  if (trackUrl === "trip") {
+    const trip = tripFromUrl(window.location.search);
+    if (trip) {
+      loadStops().then(
+        (idx) => {
+          const recs = tripRecords(idx, item.title, trip.on, trip.off);
+          if (recs) {
+            const on = idx.raw.stations[recs.a[0]],
+              off = idx.raw.stations[recs.b[0]];
+            onResolved({
+              ...item,
+              href: item.href + tripQuery({ on, off }),
+              sub: `${shortStation(on)} → ${shortStation(off)}`,
+            });
+          } else onResolved(item);
+        },
+        () => onResolved(item),
+      );
+      return;
+    }
+  } else if (trackUrl === "time") {
+    const tm = parseTimeParam(new URLSearchParams(window.location.search).get("t"));
+    if (tm !== null) {
+      onResolved({
+        ...item,
+        href: `${item.href}?t=${timeParam(tm)}`,
+        sub: makeT(lang)("save.routeAt", { time: clock(tm), sub: item.sub ?? "" }),
+      });
+      return;
+    }
+  }
+  onResolved(item);
+}
+
+export function RememberPage({
+  lang,
+  item,
+  trackUrl,
+}: {
+  lang: Lang;
+  item: Recent;
+  trackUrl?: "trip" | "time";
+}) {
   useEffect(() => {
     let alive = true;
-    const sync = () => {
-      if (trackUrl === "trip") {
-        const trip = tripFromUrl(window.location.search);
-        if (trip) {
-          loadStops().then(
-            (idx) => {
-              if (!alive) return;
-              const recs = tripRecords(idx, item.title, trip.on, trip.off);
-              if (recs) {
-                const canonOn = idx.raw.stations[recs.a[0]];
-                const canonOff = idx.raw.stations[recs.b[0]];
-                remember(lang, { ...item, href: item.href + tripQuery({ on: canonOn, off: canonOff }), sub: `${shortStation(canonOn)} → ${shortStation(canonOff)}` });
-              } else {
-                remember(lang, item);
-              }
-            },
-            () => alive && remember(lang, item),
-          );
-          return;
-        }
-      } else if (trackUrl === "time") {
-        const tm = parseTimeParam(new URLSearchParams(window.location.search).get("t"));
-        if (tm !== null) {
-          const t = makeT(lang);
-          remember(lang, { ...item, href: `${item.href}?t=${timeParam(tm)}`, sub: t("save.routeAt", { time: clock(tm), sub: item.sub ?? "" }) });
-          return;
-        }
-      }
-      remember(lang, item);
-    };
+    const sync = () =>
+      resolveTracked(lang, item, trackUrl, (next) => {
+        if (alive) remember(lang, next);
+      });
     sync();
-    if (!trackUrl) {
+    if (!trackUrl)
       return () => {
         alive = false;
       };
-    }
     window.addEventListener("popstate", sync);
     window.addEventListener("gp:url", sync);
     return () => {
@@ -63,16 +85,73 @@ export function RememberPage({ lang, item, trackUrl }: { lang: Lang; item: Recen
   return null;
 }
 
-/**
- * Phones: once the page's big figure has scrolled away, a slim bar keeps what this page is about and its number
- * ("Hamburg Hbf → Berlin Hbf · 41%") at the top. Hidden while the figure is on screen and on wide screens.
- */
+export function SaveButton({
+  lang,
+  item,
+  words = false,
+  trackUrl,
+}: {
+  lang: Lang;
+  item: Saved;
+  words?: boolean;
+  trackUrl?: "trip" | "time";
+}) {
+  const t = makeT(lang),
+    [eff, setEff] = useState<Saved>(item),
+    [on, setOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const sync = () =>
+      resolveTracked(lang, item, trackUrl, (next) => {
+        if (alive) {
+          setEff(next);
+          setOn(isSaved(lang, next.href));
+        }
+      });
+    sync();
+    const unsub = onSavedChange(sync);
+    window.addEventListener("popstate", sync);
+    window.addEventListener("gp:url", sync);
+    return () => {
+      alive = false;
+      unsub();
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("gp:url", sync);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, item.href, item.sub, item.title, trackUrl]);
+  const label = on ? t("save.remove") : t(eff.kind === "train" ? "save.addTrain" : "save.addRoute");
+  return (
+    <button
+      type="button"
+      className={words ? "savebtn savewords" : "iconlink savebtn"}
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      onClick={() => setOn(toggleSaved(lang, eff))}
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 3.6l2.5 5.4 5.9.6-4.4 4 1.3 5.8L12 16.4l-5.3 3 1.3-5.8-4.4-4 5.9-.6z"
+          fill={on ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+      </svg>
+      {words ? <span>{on ? t("save.wordsOn") : t("save.words")}</span> : null}
+    </button>
+  );
+}
+
 export function StickyTitle({ title, value }: { title: string; value: string }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const fig = document.querySelector("main .fig");
     if (!fig || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
+    const io = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0), {
+      threshold: 0,
+    });
     io.observe(fig);
     return () => io.disconnect();
   }, []);
@@ -83,5 +162,30 @@ export function StickyTitle({ title, value }: { title: string; value: string }) 
         <span className="st-v">{value}</span>
       </div>
     </div>
+  );
+}
+
+export function BackLink({ lang }: { lang: Lang }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    try {
+      const ref = document.referrer ? new URL(document.referrer) : null;
+      setShow(
+        Boolean(ref && ref.origin === window.location.origin && ref.pathname !== window.location.pathname),
+      );
+    } catch {
+      setShow(false);
+    }
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      className="back"
+      style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}
+      onClick={() => window.history.back()}
+    >
+      <Arrow back /> {makeT(lang)("back.generic")}
+    </button>
   );
 }

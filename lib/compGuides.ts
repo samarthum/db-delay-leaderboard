@@ -1,7 +1,6 @@
 import type { Lang } from "./i18n";
 
 export type CompGuideId = "cancelled" | "zugbindung" | "deutschlandticket" | "hotelTaxi" | "seasonTickets";
-
 export type CompGuideSpec = {
   id: CompGuideId;
   slug: Record<Lang, string>;
@@ -14,10 +13,6 @@ export type CompGuideSpec = {
   sources: readonly ("eu" | "evo3" | "evo11" | "dbRules" | "dbZugbindung" | "dbTerms" | "soep" | "eba")[];
 };
 
-/**
- * High-intent passenger-rights sub-guides under /compensation/[slug]/ and /de/entschaedigung/[slug]/.
- * Every rule is sourced from Regulation (EU) 2021/782, German EVO (§§ 3, 11), and DB conditions.
- */
 export const COMP_GUIDES: readonly CompGuideSpec[] = [
   {
     id: "cancelled",
@@ -76,21 +71,13 @@ export const COMP_GUIDES: readonly CompGuideSpec[] = [
   },
 ] as const;
 
-export function getCompGuideBySlug(slug: string, lang: Lang): CompGuideSpec | undefined {
-  return COMP_GUIDES.find((g) => g.slug[lang] === slug);
-}
-
-export function getCompGuideById(id: CompGuideId): CompGuideSpec {
+export const getCompGuideBySlug = (slug: string, lang: Lang) =>
+  COMP_GUIDES.find((g) => g.slug[lang] === slug);
+export const getCompGuideById = (id: CompGuideId) => {
   const g = COMP_GUIDES.find((x) => x.id === id);
   if (!g) throw new Error(`Unknown compensation guide: ${id}`);
   return g;
-}
-
-export function getCompGuideSlugs(lang: Lang): string[] {
-  return COMP_GUIDES.map((g) => g.slug[lang]);
-}
-
-export function translateCompGuideSlug(slug: string, from: Lang, to: Lang): string | undefined {
-  const g = COMP_GUIDES.find((x) => x.slug[from] === slug);
-  return g ? g.slug[to] : undefined;
-}
+};
+export const getCompGuideSlugs = (lang: Lang) => COMP_GUIDES.map((g) => g.slug[lang]);
+export const translateCompGuideSlug = (slug: string, from: Lang, to: Lang) =>
+  COMP_GUIDES.find((x) => x.slug[from] === slug)?.slug[to];

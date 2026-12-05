@@ -1,71 +1,88 @@
 "use client";
 
+import { pageview } from "@vercel/analytics";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { RouteTrain } from "@/lib/types";
-import { delayColor, lateShareColor } from "@/lib/colors";
+import { delayColor, LATE, lateShareColor, liveColor } from "@/lib/colors";
 import { fmt1, fmtShare } from "@/lib/format";
-import type { Lang } from "@/lib/i18n";
+import { route, type Lang } from "@/lib/i18n";
 import { parseTimeParam, timeParam } from "@/lib/routePage";
-import { clock } from "@/lib/routeSearch";
+import { clock, clockGap } from "@/lib/routeSearch";
 import { makeT } from "@/lib/t";
+import { useSharedBoard } from "./LiveBoard";
+import { clockAfter, clockOf, useLiveAnswer } from "./LiveNow";
 
-const SHOWN = 10;
-
-/** One row per train: departure over arrival, the train, its 15+ min share. `href` is null when the train has no page. */
 export interface TrainRow {
   t: RouteTrain;
   href: string | null;
-  /** Validated ?on=&off= suffix for this train on this route, applied after hydration so SSR HTML stays canonical. */
   tripSuffix?: string;
 }
+export interface NearRow {
+  name: string;
+  href: string | null;
+  tripSuffix?: string;
+  dep: number;
+  arr: number;
+  late: number | null;
+  avg: number | null;
+}
 
-const avgOf = (tr: RouteTrain): number | null => (tr[6] === undefined ? null : tr[6]);
-
-function Rows({ rows, lang, hydrated }: { rows: TrainRow[]; lang: Lang; hydrated: boolean }) {
-  const t = makeT(lang);
+export function OutLink({
+  href,
+  name,
+  className,
+  children,
+}: {
+  href: string;
+  name: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <>
-      {rows.map(({ t: tr, href, tripSuffix }) => {
-        const name = `${tr[0]} ${tr[1]}`;
-        return (
-          <tr key={name + tr[2]} className={tr[4] === null ? "few ro" : "tap"}>
-            <td className="time">
-              {clock(tr[2])}
-              <span>{clock(tr[3])}</span>
-            </td>
-            <td className="tn">{href ? <Link href={href + (hydrated && tripSuffix ? tripSuffix : "")} prefetch={false}>{name}</Link> : name}</td>
-            <td className="bar">
-              {tr[4] === null ? null : avgOf(tr) !== null ? (
-                <span>
-                  <i style={{ width: `${Math.max(2, Math.min(100, (100 * Math.max(0, avgOf(tr) as number)) / 45))}%`, background: delayColor(avgOf(tr) as number) }} />
-                </span>
-              ) : (
-                <span>
-                  <i style={{ width: `${tr[4]}%`, background: lateShareColor(tr[4]) }} />
-                </span>
-              )}
-            </td>
-            <td className="v">
-              {tr[4] === null ? (
-                <small>{t("route.trains.few")}</small>
-              ) : avgOf(tr) !== null ? (
-                <>
-                  {t("list.avg", { x: fmt1(Math.max(0, avgOf(tr) as number), lang) })}
-                  <small className="wrap">{t("list.late15", { pct: fmtShare(tr[4], lang) })}</small>
-                </>
-              ) : (
-                fmtShare(tr[4], lang)
-              )}
-            </td>
-          </tr>
-        );
-      })}
-    </>
+    <a
+      className={className}
+      href={href}
+      rel="nofollow noopener"
+      target="_blank"
+      onClick={() =>
+        pageview({
+          route: `/out/${name}/[page]`,
+          path: `/out/${name}${location.pathname.replace(/\/$/, "")}`,
+        })
+      }
+    >
+      {children}
+    </a>
   );
 }
 
-function Table({ rows, lang, head, hydrated }: { rows: TrainRow[]; lang: Lang; head?: boolean; hydrated: boolean }) {
+const berlinMin = () => {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Berlin",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .map((x) => [x.type, x.value]),
+  );
+  return Number(p.hour) * 60 + Number(p.minute);
+};
+const avgOf = (tr: RouteTrain) => (tr[6] === undefined ? null : tr[6]);
+
+function Table({
+  rows,
+  lang,
+  head,
+  hydrated,
+}: {
+  rows: TrainRow[];
+  lang: Lang;
+  head?: boolean;
+  hydrated: boolean;
+}) {
   const t = makeT(lang);
   return (
     <table className="bt tt">
@@ -86,34 +103,67 @@ function Table({ rows, lang, head, hydrated }: { rows: TrainRow[]; lang: Lang; h
         </thead>
       ) : null}
       <tbody>
-        <Rows rows={rows} lang={lang} hydrated={hydrated} />
+        {rows.map(({ t: tr, href, tripSuffix }) => {
+          const name = `${tr[0]} ${tr[1]}`,
+            avg = avgOf(tr);
+          return (
+            <tr key={name + tr[2]} className={tr[4] === null ? "few ro" : "tap"}>
+              <td className="time">
+                {clock(tr[2])}
+                <span>{clock(tr[3])}</span>
+              </td>
+              <td className="tn">
+                {href ? (
+                  <Link href={href + (hydrated && tripSuffix ? tripSuffix : "")} prefetch={false}>
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}
+              </td>
+              <td className="bar">
+                {tr[4] === null ? null : avg !== null ? (
+                  <span>
+                    <i
+                      style={{
+                        width: `${Math.max(2, Math.min(100, (100 * Math.max(0, avg)) / 45))}%`,
+                        background: delayColor(avg),
+                      }}
+                    />
+                  </span>
+                ) : (
+                  <span>
+                    <i style={{ width: `${tr[4]}%`, background: lateShareColor(tr[4]) }} />
+                  </span>
+                )}
+              </td>
+              <td className="v">
+                {tr[4] === null ? (
+                  <small>{t("route.trains.few")}</small>
+                ) : avg !== null ? (
+                  <>
+                    {t("list.avg", { x: fmt1(Math.max(0, avg), lang) })}
+                    <small className="wrap">{t("list.late15", { pct: fmtShare(tr[4], lang) })}</small>
+                  </>
+                ) : (
+                  fmtShare(tr[4], lang)
+                )}
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
 }
 
-/** Current Berlin clock as "HH:MM". */
-function berlinNowClock(): string {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]),
-  );
-  return `${p.hour}:${p.minute}`;
-}
-
-/**
- * "Which train do I take?": the route's trains in departure order, or most punctual first. One toggle swaps the
- * order in place; ten rows show, the rest open under them. Also includes a compact departure-time picker that opens
- * NearTime (?t=HH:MM) at the top of the route page.
- */
 export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
-  const t = makeT(lang);
-  const [best, setBest] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  const [timeVal, setTimeVal] = useState("");
+  const t = makeT(lang),
+    [best, setBest] = useState(false),
+    [hydrated, setHydrated] = useState(false),
+    [timeVal, setTimeVal] = useState("");
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
   useEffect(() => {
-    // Hydrate ?on=&off= only in the browser so SSR HTML keeps clean canonical /train/[slug]/ links for crawlers.
     setHydrated(true);
     const sync = () => {
       const m = parseTimeParam(new URLSearchParams(window.location.search).get("t"));
@@ -128,28 +178,27 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
       window.removeEventListener("gp:url", sync);
     };
   }, []);
-
-  function commitTime(val: string, scroll: boolean) {
+  const commitTime = (val: string, scroll: boolean) => {
     clearTimeout(debounce.current);
     const m = parseTimeParam(val);
     if (m === null) return;
     window.history.replaceState(null, "", `${window.location.pathname}?t=${timeParam(m)}`);
     window.dispatchEvent(new Event("gp:url"));
-    if (scroll) requestAnimationFrame(() => document.querySelector(".near")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }
-
-  function onTimeChange(val: string) {
-    setTimeVal(val);
-    clearTimeout(debounce.current);
-    if (!val) return;
-    debounce.current = setTimeout(() => commitTime(val, false), 350);
-  }
-
+    if (scroll)
+      requestAnimationFrame(() =>
+        document.querySelector(".near")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
+  };
   const list = best
-    ? [...rows].sort((a, b) => (a.t[4] === null ? 1 : 0) - (b.t[4] === null ? 1 : 0) || (avgOf(a.t) ?? a.t[4] ?? 0) - (avgOf(b.t) ?? b.t[4] ?? 0) || a.t[2] - b.t[2])
+    ? [...rows].sort(
+        (a, b) =>
+          (a.t[4] === null ? 1 : 0) - (b.t[4] === null ? 1 : 0) ||
+          (avgOf(a.t) ?? a.t[4] ?? 0) - (avgOf(b.t) ?? b.t[4] ?? 0) ||
+          a.t[2] - b.t[2],
+      )
     : rows;
-  const shown = list.slice(0, SHOWN);
-  const rest = list.slice(SHOWN);
+  const shown = list.slice(0, 10),
+    rest = list.slice(10);
   return (
     <>
       <div className="rt-bar">
@@ -168,7 +217,12 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
             type="time"
             className="rt-input num"
             value={timeVal}
-            onChange={(e) => onTimeChange(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setTimeVal(v);
+              clearTimeout(debounce.current);
+              if (v) debounce.current = setTimeout(() => commitTime(v, false), 350);
+            }}
             onBlur={(e) => commitTime(e.target.value, false)}
             onKeyDown={(e) => {
               if (e.key === "Enter") commitTime((e.target as HTMLInputElement).value, true);
@@ -178,7 +232,7 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
             type="button"
             className="tr-act"
             onClick={() => {
-              const now = berlinNowClock();
+              const now = clock(berlinMin());
               setTimeVal(now);
               commitTime(now, true);
             }}
@@ -195,5 +249,228 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
         </details>
       ) : null}
     </>
+  );
+}
+
+export function NearTime({
+  rows,
+  from,
+  to,
+  lang,
+}: {
+  rows: NearRow[];
+  from: string;
+  to: string;
+  lang: Lang;
+}) {
+  const t = makeT(lang),
+    [time, setTime] = useState<number | null>(null),
+    [draft, setDraft] = useState("");
+  useEffect(() => {
+    const read = () => {
+      const m = parseTimeParam(new URLSearchParams(window.location.search).get("t"));
+      setTime(m);
+      setDraft(m !== null ? clock(m) : "");
+    };
+    read();
+    window.addEventListener("popstate", read);
+    window.addEventListener("gp:url", read);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener("gp:url", read);
+    };
+  }, []);
+  const board = useSharedBoard();
+  const byGap =
+    time === null
+      ? []
+      : [...rows].sort((a, b) => clockGap(a.dep, time) - clockGap(b.dep, time) || a.dep - b.dep);
+  const hit = byGap[0] ?? null,
+    onBoard = Boolean(hit && board?.trains.some((x) => `${x.cat} ${x.n}` === hit.name));
+  const {
+    live: own,
+    next: ownNext,
+    error: ownErr,
+  } = useLiveAnswer(hit && board && !onBoard ? hit.name : null);
+  if (time === null) return null;
+  const rel = (m: number) => (((m - time + 720) % 1440) + 1440) % 1440;
+  const near = byGap.slice(0, 5).sort((a, b) => rel(a.dep) - rel(b.dep));
+  const fromBoard =
+    hit && board
+      ? board.trains.find(
+          (x) =>
+            `${x.cat} ${x.n}` === hit.name &&
+            Number(x.pd.slice(6, 8)) * 60 + Number(x.pd.slice(8, 10)) === hit.dep,
+        )
+      : null;
+  const ownRun =
+    own && hit && !own.run.borderUnknown && own.from === from && clockOf(own.run.pd) === clock(hit.dep)
+      ? own
+      : null;
+  const live =
+    fromBoard ??
+    (ownRun
+      ? {
+          cat: "",
+          n: "",
+          pd: ownRun.run.pd,
+          late: ownRun.run.late ?? null,
+          canc: Boolean(ownRun.run.canc),
+          plat: null,
+          platChanged: false,
+          pa: ownRun.to === to ? (ownRun.run.pa ?? null) : null,
+          lateArr: ownRun.to === to ? (ownRun.run.lateArr ?? null) : null,
+          arrCanc: ownRun.to === to && Boolean(ownRun.run.arrCanc),
+        }
+      : null);
+  return (
+    <section className="sec near" aria-labelledby="near">
+      <div className="near-head">
+        <h2 id="near">{t("route.near.title", { time: clock(time) })}</h2>
+        <div className="near-ctrls">
+          <input
+            type="time"
+            className="rt-input num"
+            aria-label={t("route.timePick")}
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              const m = parseTimeParam(e.target.value);
+              if (m !== null) {
+                window.history.replaceState(null, "", `${window.location.pathname}?t=${timeParam(m)}`);
+                window.dispatchEvent(new Event("gp:url"));
+              }
+            }}
+            onBlur={() => {
+              if (!parseTimeParam(draft)) setDraft(clock(time));
+            }}
+          />
+          <button
+            type="button"
+            className="tr-act"
+            onClick={() => {
+              window.history.replaceState(null, "", window.location.pathname);
+              window.dispatchEvent(new Event("gp:url"));
+            }}
+          >
+            {t("route.timeClear")}
+          </button>
+        </div>
+      </div>
+      <table className="bt tt">
+        <colgroup>
+          <col style={{ width: 72 }} />
+          <col style={{ width: 84 }} />
+          <col />
+          <col style={{ width: 92 }} />
+        </colgroup>
+        <tbody>
+          {near.map((r) => {
+            const href = r.href
+                ? r.href + (r.tripSuffix ?? "")
+                : `${route(lang, "home")}?q=${encodeURIComponent(r.name)}`,
+              mine = r === hit,
+              leaves = r.dep - berlinMin();
+            return (
+              <Fragment key={r.name + r.dep}>
+                <tr className={`tap${mine ? " near-hit" : ""}`} aria-current={mine || undefined}>
+                  <td className="time">
+                    {clock(r.dep)}
+                    <span>{clock(r.arr)}</span>
+                  </td>
+                  <td className="tn">
+                    <Link href={href} prefetch={false}>
+                      {r.name}
+                    </Link>
+                  </td>
+                  <td className="bar">
+                    {r.late === null || r.avg === null ? null : (
+                      <span>
+                        <i
+                          style={{
+                            width: `${Math.max(2, Math.min(100, (100 * Math.max(0, r.avg)) / 45))}%`,
+                            background: delayColor(r.avg),
+                          }}
+                        />
+                      </span>
+                    )}
+                  </td>
+                  <td className="v">
+                    {r.late === null ? (
+                      <small>{t("route.trains.few")}</small>
+                    ) : r.avg !== null ? (
+                      <>
+                        {t("list.avg", { x: fmt1(Math.max(0, r.avg), lang) })}
+                        <small className="wrap">{t("list.late15", { pct: fmtShare(r.late, lang) })}</small>
+                      </>
+                    ) : (
+                      <small className="wrap">{t("list.late15", { pct: fmtShare(r.late, lang) })}</small>
+                    )}
+                  </td>
+                </tr>
+                {mine && !live && board && !onBoard ? (
+                  <tr className="near-liverow">
+                    <td colSpan={4}>
+                      <span className="near-today">{t("route.near.today2")}</span>
+                      <span className="near-quiet">
+                        {leaves > 120
+                          ? t("route.near.later", { time: clock(r.dep - 120) })
+                          : own && leaves < 0
+                            ? t("route.near.otherEnds", { train: r.name, from: own.from, to: own.to })
+                            : ownNext
+                              ? t("live.next.when", { time: clockOf(ownNext.next.liveFrom) })
+                              : ownErr === "unknown"
+                                ? t("live.none")
+                                : ownErr === "busy" || ownErr === "upstream"
+                                  ? t("live.unavailable")
+                                  : t("route.near.tap")}
+                      </span>
+                    </td>
+                  </tr>
+                ) : null}
+                {mine && live ? (
+                  <tr className="near-liverow">
+                    <td colSpan={4}>
+                      <span className="near-today">{t("route.near.today2")}</span>
+                      <span
+                        style={{ ["--c" as string]: live.canc ? LATE : liveColor(live.late) }}
+                        className="near-st"
+                      >
+                        {live.canc
+                          ? t("live.canc")
+                          : (live.late ?? 0) > 0
+                            ? t("yt.depLateAt", {
+                                n: live.late ?? 0,
+                                time: clockAfter(live.pd, live.late ?? 0),
+                              })
+                            : t("yt.depOn")}
+                      </span>
+                      {!live.canc && (live.arrCanc || live.pa) ? (
+                        <span
+                          className="near-st"
+                          style={{ ["--c" as string]: live.arrCanc ? LATE : liveColor(live.lateArr) }}
+                        >
+                          {live.arrCanc
+                            ? t("live.arrCanc", { to })
+                            : (live.lateArr ?? 0) > 0
+                              ? live.pa
+                                ? t("yt.arrLateAt", {
+                                    to,
+                                    n: live.lateArr ?? 0,
+                                    time: clockAfter(live.pa, live.lateArr ?? 0),
+                                  })
+                                : t("live.now.arrLate", { to, n: live.lateArr ?? 0 })
+                              : t("live.now.arrOn", { to })}
+                        </span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ) : null}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
   );
 }

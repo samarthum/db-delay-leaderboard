@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { getAllTrainSlugs, getLatePct, getSearchTrain, getUnit, hasFullUnit } from "@/lib/data";
 import { searchTrainMetadata, unitMetadata } from "@/lib/seo";
-import { UnitPage } from "@/components/pages/UnitPage";
-import { SearchTrainPage } from "@/components/pages/SearchTrainPage";
+import { SearchTrainPage, UnitPage } from "@/components/pages/UnitPage";
 
 type Params = { slug: string };
 

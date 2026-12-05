@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { monthsIndexMetadata } from "@/lib/seo";
-import { MonthsPage } from "@/components/pages/MonthsPage";
+import { MonthsPage } from "@/components/pages/MonthPage";
 
 export const metadata: Metadata = monthsIndexMetadata("de");
 

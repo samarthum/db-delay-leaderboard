@@ -1,51 +1,49 @@
 "use client";
 
+import { pageview } from "@vercel/analytics";
 import { useState } from "react";
 import type { Lang } from "@/lib/i18n";
+import { liveShareText, useShownLive } from "@/lib/liveShare";
 import { makeT } from "@/lib/t";
 import styles from "./ShareButton.module.css";
 
 export interface ShareButtonProps {
   title: string;
-  /** Prefilled share text. */
   text: string;
-  /** Absolute page URL. */
   url: string;
-  /** Button text, e.g. "Share this route". */
   label: string;
   lang?: Lang;
-  /** Path of the share picture. When the phone can share files it goes along; otherwise the link is shared. */
   image?: string;
   filename?: string;
-  /** "icon": a 44 px share glyph for a title row; the label becomes its accessible name. */
   look?: "button" | "icon";
-  /** The text is the message itself (today's status): copy it with the link, not the link alone. */
   message?: boolean;
-  /** Called once the share sheet or the clipboard took it. */
   onShared?: () => void;
 }
 
-/**
- * One Share button. On a phone it opens the share sheet with the picture attached; elsewhere it shares the link, or
- * copies it and says so ("Link copied."), or shows the link to copy by hand.
- */
-export function ShareButton({ title, text, url, label, lang = "en", image, filename = "zugmonitor", look = "button", message = false, onShared }: ShareButtonProps) {
-  const [status, setStatus] = useState("");
-  const t = makeT(lang);
-
+export function ShareButton({
+  title,
+  text,
+  url,
+  label,
+  lang = "en",
+  image,
+  filename = "zugmonitor",
+  look = "button",
+  message = false,
+  onShared,
+}: ShareButtonProps) {
+  const [status, setStatus] = useState(""),
+    t = makeT(lang);
   async function share() {
     let files: File[] | undefined;
     if (image) {
       try {
         const res = await fetch(image);
         if (res.ok) {
-          const blob = await res.blob();
-          const file = new File([blob], `${filename}.png`, { type: "image/png" });
+          const file = new File([await res.blob()], `${filename}.png`, { type: "image/png" });
           if (navigator.canShare?.({ files: [file] })) files = [file];
         }
-      } catch {
-        // no picture: share the link
-      }
+      } catch {}
     }
     if (typeof navigator.share === "function") {
       try {
@@ -65,13 +63,18 @@ export function ShareButton({ title, text, url, label, lang = "en", image, filen
     }
     window.setTimeout(() => setStatus(""), 6000);
   }
-
-  if (look === "icon") {
+  if (look === "icon")
     return (
       <div className={styles.iconWrap}>
         <button type="button" className={styles.icon} onClick={share} aria-label={label} title={label}>
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-            <path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 11v9h14v-9" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+            <path
+              d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 11v9h14v-9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="square"
+            />
           </svg>
         </button>
         <p className={styles.toast} aria-live="polite" role="status">
@@ -79,7 +82,6 @@ export function ShareButton({ title, text, url, label, lang = "en", image, filen
         </p>
       </div>
     );
-  }
   return (
     <div className={styles.share}>
       <button type="button" className="btn" onClick={share}>
@@ -92,5 +94,27 @@ export function ShareButton({ title, text, url, label, lang = "en", image, filen
         {status}
       </p>
     </div>
+  );
+}
+
+export function TrainShare({ train, ...props }: ShareButtonProps & { train: string }) {
+  const live = useShownLive(train),
+    t = makeT(props.lang ?? "en"),
+    msg = live ? liveShareText(live, train, t) : null;
+  if (!msg) return <ShareButton {...props} />;
+  return (
+    <ShareButton
+      {...props}
+      text={msg}
+      image={undefined}
+      label={t("lshare.btn")}
+      message
+      onShared={() =>
+        pageview({
+          route: "/out/share-live/[page]",
+          path: `/out/share-live${location.pathname.replace(/\/$/, "")}`,
+        })
+      }
+    />
   );
 }

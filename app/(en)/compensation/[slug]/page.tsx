@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CompGuidePage } from "@/components/pages/CompGuidePage";
+import { CompGuidePage } from "@/components/pages/CompensationPage";
 import { getCompGuideBySlug, getCompGuideSlugs } from "@/lib/compGuides";
 import { compGuideMetadata } from "@/lib/seo";
 
