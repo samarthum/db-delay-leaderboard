@@ -2289,6 +2289,14 @@ main:has(.yt-wrap) .home-lead {
   flex: none;
   color: var(--ink-2);
 }
+.rt-time-lbl {
+  margin-right: auto;
+  padding-right: 12px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .rt-input {
   width: 5.4ch;
   min-height: 42px;
@@ -2300,6 +2308,7 @@ main:has(.yt-wrap) .home-lead {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.01em;
+  text-align: right;
 }
 .rt-input::placeholder {
   color: var(--muted);
@@ -2328,6 +2337,19 @@ main:has(.yt-wrap) .home-lead {
 }
 .rt-time .rt-time-act:hover {
   background: rgba(20, 20, 19, 0.06);
+}
+@media (max-width: 599px) {
+  .rt-bar {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .near-ctrls,
+  .rt-time {
+    width: 100%;
+  }
+  .rt-time-field {
+    flex: 1;
+  }
 }
 .rt-time .rt-time-act:focus-visible {
   background: var(--ink);

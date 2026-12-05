@@ -128,6 +128,9 @@ function TimeControl({
     <div className="rt-time">
       <label className="rt-time-field" htmlFor={id}>
         <ClockIcon />
+        <span className="rt-time-lbl" aria-hidden="true">
+          {label}
+        </span>
         <input
           id={id}
           type="text"
