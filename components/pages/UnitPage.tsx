@@ -53,6 +53,7 @@ import { BackLink, RememberPage, SaveButton, StickyTitle } from "../PageTools";
 import { LiveNow } from "../LiveNow";
 import { TripOrLive, WholeTrainDivider } from "../TripEnds";
 import { OwnStops } from "../OwnStops";
+import { dtForTrain, untilKey } from "@/lib/dticket";
 import { LastWeek } from "../LastWeek";
 import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
@@ -212,6 +213,7 @@ function TrainHead({
           {tr("res.toBorder", { dest: shortStation(dest) })}
         </p>
       ) : null}
+      {!isLine ? <DtNote name={name} origin={origin} dest={dest} lang={lang} /> : null}
       {!isLine ? (
         <>
           <TripOrLive
@@ -252,6 +254,29 @@ function TrainHead({
     </>
   );
 }
+
+/** One quiet line under the timetable when the Deutschlandticket counts on part of this train's run. */
+const DtNote = ({ name, origin, dest, lang }: { name: string; origin: string; dest: string; lang: Lang }) => {
+  const tr = makeT(lang);
+  return (
+    <>
+      {/* A stretch that can't be placed on this page's route (another run under the number) gets no line here;
+          the ICE/IC page still lists the train. */}
+      {dtForTrain(name, { origin, dest })
+        .filter((r) => !r.otherRuns)
+        .map(({ sec, from, to }) => {
+        const vars = { from, to, until: tr(untilKey(sec), { date: fmtDate(sec.until, lang) }) };
+        return (
+          <p key={sec.id} className="note" style={{ marginTop: 8 }} data-testid="dt-line">
+            <Link href={`${route(lang, "dticket", "ice-ic")}#${sec.id}`} className="tl" prefetch={false}>
+              {tr("dt.train.line", vars)}
+            </Link>
+          </p>
+        );
+      })}
+    </>
+  );
+};
 
 const ChangeLink = ({ name, lang }: { name: string; lang: Lang }) => {
   const tr = makeT(lang);

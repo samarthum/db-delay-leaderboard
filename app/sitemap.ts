@@ -10,7 +10,7 @@ import { absoluteUrl, unitHref } from "@/lib/site";
 export const dynamic = "force-static";
 
 const FRESH_PAGES: RouteKey[] = ["home", "ranking", "routes", "trains"];
-const ARCHIVE_PAGES: RouteKey[] = ["change", "network", "method", "recap", "months", "compensation"];
+const ARCHIVE_PAGES: RouteKey[] = ["change", "network", "method", "recap", "months", "compensation", "dticket"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const archiveDate = getStats().generatedAt;
@@ -31,6 +31,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...FRESH_PAGES.flatMap((key) => entry((l) => route(l, key), freshDate)),
     ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), archiveDate)),
     ...COMP_GUIDES.flatMap((g) => entry((l) => route(l, "compensation", g.slug[l]), archiveDate)),
+    ...entry((l) => route(l, "dticket", "ice-ic"), archiveDate),
     ...getMonthSlugs().flatMap((slug) => entry((l) => route(l, "month", slug), archiveDate)),
     ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug), freshDate)),
     ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug), archiveDate)),

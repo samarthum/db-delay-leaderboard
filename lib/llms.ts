@@ -13,7 +13,8 @@ import { makeT, type Key } from "./t";
 
 const RAW_STATS = `${REPO_URL.replace("github.com", "raw.githubusercontent.com")}/main/data/stats.json`;
 const url = (lang: Lang, key: RouteKey, slug?: string) => absoluteUrl(route(lang, key, slug));
-const PAGES: [RouteKey, string, string, string, string][] = [
+/** [route, title EN, title DE, about EN, about DE, sub-page slug] */
+const PAGES: [RouteKey, string, string, string, string, string?][] = [
   [
     "home",
     "Home: search a train, route or station",
@@ -55,6 +56,21 @@ const PAGES: [RouteKey, string, string, string, string][] = [
     "Entschädigung bei Verspätung",
     "What you can claim from Deutsche Bahn: 25% of the fare from 60 minutes late, 50% from 120, calculator and claim steps.",
     "Fahrgastrechte bei der Deutschen Bahn: 25 % ab 60 Minuten Verspätung, 50 % ab 120 Minuten, Rechner und Antrag.",
+  ],
+  [
+    "dticket",
+    "Deutschlandticket: where it is valid",
+    "Deutschlandticket: wo es gilt",
+    "Where the Deutschlandticket is valid (all local and regional transport, the ICE and IC sections where states recognise it, lines abroad), its price and how to cancel.",
+    "Wo das Deutschlandticket gilt (gesamter Nahverkehr, ICE- und IC-Strecken mit Freigabe, Strecken ins Ausland), was es kostet und wie man kündigt.",
+  ],
+  [
+    "dticket",
+    "Deutschlandticket on ICE and IC",
+    "Deutschlandticket im ICE und IC",
+    "The ICE and IC sections where the Deutschlandticket counts, between which stations and until when, with the trains tracked on each.",
+    "Die ICE- und IC-Strecken, auf denen das Deutschlandticket gilt, zwischen welchen Bahnhöfen und bis wann, mit den erfassten Zügen.",
+    "ice-ic",
   ],
   [
     "months",
@@ -172,7 +188,7 @@ export function llmsTxt(): string {
     "",
     "## Pages",
     "",
-    ...PAGES.map(([k, en, , about]) => `- [${en}](${url("en", k)}): ${about}`),
+    ...PAGES.map(([k, en, , about, , sub]) => `- [${en}](${url("en", k, sub)}): ${about}`),
     "",
     "## Passenger rights guides",
     "",
@@ -181,7 +197,7 @@ export function llmsTxt(): string {
     "## Deutsch",
     "",
     `- [Deutsche Übersicht (de/llms.txt)](${absoluteUrl("/de/llms.txt")}): deutsche Fassung dieser Übersicht inklusive Methodik-FAQ.`,
-    ...PAGES.map(([k, , de]) => `- [${de}](${url("de", k)})`),
+    ...PAGES.map(([k, , de, , , sub]) => `- [${de}](${url("de", k, sub)})`),
     "",
     ...latestMonthLines("en"),
     "",
@@ -224,7 +240,7 @@ export function llmsDeTxt(): string {
     "",
     "## Seiten",
     "",
-    ...PAGES.map(([k, , de, , aboutDe]) => `- [${de}](${url("de", k)}): ${aboutDe}`),
+    ...PAGES.map(([k, , de, , aboutDe, sub]) => `- [${de}](${url("de", k, sub)}): ${aboutDe}`),
     "",
     ...latestMonthLines("de"),
     "",
@@ -287,7 +303,7 @@ export function llmsFullTxt(): string {
     "",
     "## Pages",
     "",
-    ...PAGES.map(([k, en, , about]) => `- [${en}](${url("en", k)}) · [Deutsch](${url("de", k)}): ${about}`),
+    ...PAGES.map(([k, en, , about, , sub]) => `- [${en}](${url("en", k, sub)}) · [Deutsch](${url("de", k, sub)}): ${about}`),
     "",
     ...latestMonthLines("en"),
     "",
