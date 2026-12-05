@@ -8,7 +8,7 @@ import type { RouteTrain } from "@/lib/types";
 import { delayColor, LATE, lateShareColor, liveColor } from "@/lib/colors";
 import { fmt1, fmtDuration, fmtShare } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
-import { parseTimeParam, timeParam } from "@/lib/routePage";
+import { isCompleteTime, parseTimeInput, parseTimeParam, timeParam } from "@/lib/routePage";
 import { clock, clockGap } from "@/lib/routeSearch";
 import { makeT } from "@/lib/t";
 import { localMinutes, upcomingWindow } from "@/lib/upcomingWindow";
@@ -74,6 +74,101 @@ const berlinMin = () => {
   return Number(p.hour) * 60 + Number(p.minute);
 };
 const avgOf = (tr: RouteTrain) => (tr[6] === undefined ? null : tr[6]);
+
+function ClockIcon() {
+  return (
+    <svg
+      className="rt-clock"
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2.5" />
+    </svg>
+  );
+}
+
+function TimeControl({
+  id,
+  label,
+  value,
+  onChange,
+  onCommit,
+  onClear,
+  actionLabel,
+  actionClassName,
+  onAction,
+}: {
+  id?: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  onCommit: (next: string, scroll: boolean) => void;
+  onClear?: () => void;
+  actionLabel: string;
+  actionClassName?: string;
+  onAction: () => void;
+}) {
+  const step = (delta: number) => {
+    const cur = parseTimeInput(value);
+    const base = cur !== null ? cur : Math.round(berlinMin() / 15) * 15;
+    const next = clock((base + delta + 1440) % 1440);
+    onChange(next);
+    onCommit(next, false);
+  };
+  return (
+    <div className="rt-time">
+      <label className="rt-time-field" htmlFor={id}>
+        <ClockIcon />
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={5}
+          placeholder="--:--"
+          aria-label={label}
+          className="rt-input num"
+          value={value}
+          onChange={(e) => {
+            const v = e.target.value.replace(/[^0-9:.]/g, "").slice(0, 5);
+            onChange(v);
+            if (!v && onClear) onClear();
+          }}
+          onBlur={(e) => onCommit(e.target.value, false)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              onCommit((e.target as HTMLInputElement).value, true);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              step(15);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              step(-15);
+            }
+          }}
+        />
+      </label>
+      <button
+        type="button"
+        className={`rt-time-act${actionClassName ? ` ${actionClassName}` : ""}`}
+        onClick={onAction}
+      >
+        {actionLabel}
+      </button>
+    </div>
+  );
+}
 
 function Table({
   rows,
@@ -166,7 +261,8 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
     [hydrated, setHydrated] = useState(false),
     [nowMin, setNowMin] = useState<number | null>(null),
     [earlierClicks, setEarlierClicks] = useState(0),
-    [timeVal, setTimeVal] = useState("");
+    [timeVal, setTimeVal] = useState(""),
+    [pickedMin, setPickedMin] = useState<number | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     setHydrated(true);
@@ -174,6 +270,7 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
     const sync = () => {
       const m = parseTimeParam(new URLSearchParams(window.location.search).get("t"));
       setTimeVal(m !== null ? clock(m) : "");
+      setPickedMin(m);
       setEarlierClicks(0);
     };
     sync();
@@ -187,8 +284,18 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
   }, []);
   const commitTime = (val: string, scroll: boolean) => {
     clearTimeout(debounce.current);
-    const m = parseTimeParam(val);
-    if (m === null) return;
+    const m = parseTimeInput(val);
+    if (m === null) {
+      if (!val.trim()) {
+        if (window.location.search.includes("t=")) {
+          window.history.replaceState(null, "", window.location.pathname);
+          window.dispatchEvent(new Event("gp:url"));
+        }
+      }
+      return;
+    }
+    const formatted = clock(m);
+    setTimeVal(formatted);
     window.history.replaceState(null, "", `${window.location.pathname}?t=${timeParam(m)}`);
     window.dispatchEvent(new Event("gp:url"));
     if (scroll)
@@ -204,8 +311,7 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
           a.t[2] - b.t[2],
       )
     : rows;
-  const parsedTime = parseTimeParam(timeVal),
-    anchorMin = parsedTime ?? nowMin,
+  const anchorMin = pickedMin ?? nowMin,
     winSlice =
       hydrated && !best && anchorMin !== null
         ? upcomingWindow(
@@ -229,36 +335,30 @@ export function TrainList({ rows, lang }: { rows: TrainRow[]; lang: Lang }) {
             {t("route.sort.best")}
           </button>
         </div>
-        <div className="rt-time">
-          <label htmlFor="rt-time-in">{t("route.timePick")}</label>
-          <input
-            id="rt-time-in"
-            type="time"
-            className="rt-input num"
-            value={timeVal}
-            onChange={(e) => {
-              const v = e.target.value;
-              setTimeVal(v);
-              clearTimeout(debounce.current);
-              if (v) debounce.current = setTimeout(() => commitTime(v, false), 350);
-            }}
-            onBlur={(e) => commitTime(e.target.value, false)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commitTime((e.target as HTMLInputElement).value, true);
-            }}
-          />
-          <button
-            type="button"
-            className="tr-act"
-            onClick={() => {
-              const now = clock(berlinMin());
-              setTimeVal(now);
-              commitTime(now, true);
-            }}
-          >
-            {t("route.timeNow")}
-          </button>
-        </div>
+        <TimeControl
+          id="rt-time-in"
+          label={t("route.timePick")}
+          value={timeVal}
+          onChange={(v) => {
+            setTimeVal(v);
+            clearTimeout(debounce.current);
+            if (isCompleteTime(v)) debounce.current = setTimeout(() => commitTime(v, false), 350);
+          }}
+          onCommit={commitTime}
+          onClear={() => {
+            clearTimeout(debounce.current);
+            if (window.location.search.includes("t=")) {
+              window.history.replaceState(null, "", window.location.pathname);
+              window.dispatchEvent(new Event("gp:url"));
+            }
+          }}
+          actionLabel={t("route.timeNow")}
+          onAction={() => {
+            const now = clock(berlinMin());
+            setTimeVal(now);
+            commitTime(now, true);
+          }}
+        />
       </div>
       {winSlice.hiddenEarlier > 0 ? (
         <button
@@ -460,33 +560,34 @@ export function NearTime({
       <div className="near-head">
         <h2 id="near">{t("route.near.title", { time: clock(time) })}</h2>
         <div className="near-ctrls">
-          <input
-            type="time"
-            className="rt-input num"
-            aria-label={t("route.timePick")}
+          <TimeControl
+            label={t("route.timePick")}
             value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              const m = parseTimeParam(e.target.value);
-              if (m !== null) {
+            onChange={(v) => {
+              setDraft(v);
+              const m = parseTimeInput(v);
+              if (m !== null && isCompleteTime(v)) {
                 window.history.replaceState(null, "", `${window.location.pathname}?t=${timeParam(m)}`);
                 window.dispatchEvent(new Event("gp:url"));
               }
             }}
-            onBlur={() => {
-              if (!parseTimeParam(draft)) setDraft(clock(time));
+            onCommit={(v) => {
+              const m = parseTimeInput(v);
+              if (m !== null) {
+                setDraft(clock(m));
+                window.history.replaceState(null, "", `${window.location.pathname}?t=${timeParam(m)}`);
+                window.dispatchEvent(new Event("gp:url"));
+              } else {
+                setDraft(clock(time));
+              }
             }}
-          />
-          <button
-            type="button"
-            className="tr-act"
-            onClick={() => {
+            actionLabel={t("route.timeClear")}
+            actionClassName="tr-act"
+            onAction={() => {
               window.history.replaceState(null, "", window.location.pathname);
               window.dispatchEvent(new Event("gp:url"));
             }}
-          >
-            {t("route.timeClear")}
-          </button>
+          />
         </div>
       </div>
       <table className="bt tt">
