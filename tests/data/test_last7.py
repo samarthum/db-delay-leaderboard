@@ -126,6 +126,17 @@ def test_sanity_check_gate():
     fresh["asOf"] = fresh["days"][-1]
     (TMP / "fresh.json").write_text(json.dumps(fresh), encoding="utf-8")
     assert last7.check(TMP / "fresh.json", min_trains=5, min_day_runs=3) == 0
+    # Surviving an upstream 4-day gap (3 good days left) passes; 2 good days still fails.
+    gapped = json.loads(json.dumps(fresh))
+    for v in gapped["trains"].values():
+        for i in (3, 4, 5, 6):
+            v[2][i] = "?"
+    (TMP / "gapped3.json").write_text(json.dumps(gapped), encoding="utf-8")
+    assert last7.check(TMP / "gapped3.json", min_trains=5, min_day_runs=3) == 0
+    for v in gapped["trains"].values():
+        v[2][2] = "?"
+    (TMP / "gapped2.json").write_text(json.dumps(gapped), encoding="utf-8")
+    assert last7.check(TMP / "gapped2.json", min_trains=5, min_day_runs=3) == 1
     newer = dict(fresh, asOf=(today + timedelta(days=1)).isoformat())
     (TMP / "newer.json").write_text(json.dumps(newer), encoding="utf-8")
     assert last7.check(TMP / "fresh.json", previous=TMP / "newer.json", min_trains=5, min_day_runs=3) == 1

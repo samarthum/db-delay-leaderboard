@@ -467,7 +467,7 @@ def encode(doc):
 
 # ---------------------------------------------------------------- sanity checks (workflow gate)
 
-def check(path, previous=None, min_trains=600, min_day_runs=300, max_bytes=400_000):
+def check(path, previous=None, min_trains=600, min_day_runs=300, min_good_days=3, max_bytes=400_000):
     """Exit non-zero unless the file is a plausible last-7-days document. Prints a one-line summary."""
     raw = Path(path).read_bytes()
     doc = json.loads(raw)
@@ -484,8 +484,8 @@ def check(path, previous=None, min_trains=600, min_day_runs=300, max_bytes=400_0
         problems.append(f"only {n} trains (need {min_trains})")
     per_day = [sum(1 for t in doc["trains"].values() if t[2][i] not in (None, "?")) for i in range(len(days))]
     good_days = sum(1 for c in per_day if c >= min_day_runs)
-    if good_days < 5:
-        problems.append(f"only {good_days} days with {min_day_runs}+ measured runs: {per_day}")
+    if good_days < min_good_days:
+        problems.append(f"only {good_days} days with {min_day_runs}+ measured runs (need {min_good_days}): {per_day}")
     if len(raw) > max_bytes:
         problems.append(f"file is {len(raw)} bytes (limit {max_bytes})")
     for unit, (o, d, cells) in doc["trains"].items():

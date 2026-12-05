@@ -194,8 +194,8 @@ every train with a cancellation or "?", a spread of the rest) with regular expre
 DuckDB), and the workflow refuses to commit on any difference. `tests/data/compare_monthly.py` (pull requests only, a
 separate job) checks the rule itself against piebro's monthly file; on the fixture, piebro's own
 `parse_monthly_xml.py` + `create_monthly_data_release.py` agree with last7.py on 79 of 79 ride ends. `scripts/last7.py --check` gates the commit: 7
-consecutive days, asOf at most 4 days old and never older than the committed one, 600+ trains, 5+ days with 300+
-measured runs, under 400 kB.
+consecutive days, asOf at most 4 days old and never older than the committed one, 600+ trains, 3+ days with 300+
+measured runs (relaxed from 5 in Dec 2026 so a multi-day upstream fetch outage does not freeze the strip once fetches resume), under 400 kB.
 
 ## Per-train compensation counts (3 Dec 2026)
 - `scripts/compensation.py` adds `trains {"<type> <number>": [measured, n60, n120]}` to `data/compensation.json` (delay at
