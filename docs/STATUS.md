@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 5 December 2026 (waitlist branch, review round 1 fixes). Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated: 5 December 2026 (waitlist branch, review round 2 fixes). Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -45,13 +45,20 @@ Analytics & edge protection (Nov 2026):
 Built but switched off (Dec 2026, `docs/notes/alerts.md`):
 - Privacy page (`/privacy/`, `/de/datenschutz/`, EN + DE: hosting and logs, Web Analytics, live times, device storage,
   emails, rights). Publishes, with a footer link, as soon as the owner sets `NEXT_PUBLIC_CONTROLLER_NAME` / `_ADDRESS` /
-  `_EMAIL` in Vercel, independent of the waitlist (the site already processes personal data). Until then the routes
-  are removed from `out/` after the build (`scripts/postbuild.mjs`), so they are real 404s.
+  `_EMAIL` (real values; dummies such as Max Mustermann are refused) in Vercel, independent of the waitlist (the site
+  already processes personal data). Before that: German review and a clean privacy review round, DPF list check, the
+  DPA-on-Hobby question to privacy@vercel.com, and an Impressum once there is any income aim (Hobby is
+  non-commercial only); see `docs/notes/alerts.md` "Publishing the privacy page alone". Until then the routes are
+  removed from `out/` after the build (`scripts/postbuild.mjs`, which reads the same env files as `next build`), so
+  they are real 404s. Its strings live in a server-only dictionary (`lib/dict/privacy-{en,de}.ts`) and the form's in
+  `lib/dict/alerts-{en,de}.ts`, so the shared client dictionary chunk is unchanged from main.
 - "Tell me when this train is late" waitlist on every train page (`components/AlertSignup.tsx`, `api/alerts.js`, one
   private Vercel Blob per signup). Cannot be switched on yet: it needs the privacy page, a confirmation email at signup
   (double opt-in; no email service exists, `DOUBLE_OPT_IN = false` in `lib/alerts-config.cjs` fails the build and
-  closes the API), a private Blob store in Frankfurt and a Firewall rate limit (Hobby has one rate-limit rule, used by
-  `/api/live`). With the flags off the form, its JS and its CSS are not in any page and the API answers 503.
+  closes the API), a private Blob store in Frankfurt, a Firewall rate limit (Hobby has one rate-limit rule, used by
+  `/api/live`), a scheduled retention purge (`scripts/alerts-export.mjs --purge waitlist|live`, workflow template in
+  the notes, needs a token secret the owner adds) and the owner's OK for the visible consent line. With the flags off
+  the form, its JS and its CSS are not in any page and the API answers 503.
 
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped. Switched-off voice search (`api/scribe-token.js`, `VoicePanel`, `lib/voice.ts`, `lib/spoken.ts`) was removed in Dec 2026.
 
@@ -105,7 +112,7 @@ wholesale (see RULES).
 | `unit/route-search.mjs`, `unit/upcoming-window.mjs`, `unit/live-trip.mjs`, `unit/live-station.mjs`, `unit/live-train-variants.mjs` | Unit tests for cross-border route search, upcoming-trains rail-day window, `tripNow()` (`liveFrom`, `next`, DB/Transitous mixing), station live board, and multi-variant train lookups | none |
 | `unit/dticket.mjs` | `lib/dticket.ts` on the real data: every section station exists in `data/stops.json`, every section matches a train, reused train numbers never mix two run patterns (IC 2843, IC 2604, IC 2260), trains ending abroad, expiry by date, price switch, euro format | none |
 | `e2e/dticket.mjs` | Hub and ICE/IC page EN+DE at 390/320/1280 (overflow, console, no raw placeholders, folds closed, every train link resolves, hub anchors exist), the train-page line on six trains and its absence on three, hreflang, canonical, footer and guide links, sitemap. Not run yet: this container has no browser (`PLAYWRIGHT_DOWNLOAD_HOST` blocked) | test server |
-| `unit/alerts.mjs`, `unit/alerts-export.mjs` | Waitlist API (`api/alerts.js`, mocked Blob `put`: flag off, method, origin, size, honeypot, validation, exact blob path and keys, no IP/UA stored, 429 guard) and the export/erase script against a fake store | none |
+| `unit/alerts.mjs`, `unit/alerts-export.mjs` | Waitlist API (`api/alerts.js`, mocked Blob `put`: flag off, method, origin, size, honeypot, validation incl. IDN emails, exact blob path and keys, no IP/UA stored, 429 guard), controller gate (dummies refused), postbuild env files, form source, dictionary split; the export/erase/purge script against a fake store (both purge modes, strict arguments, CLI exit codes) | none |
 | `data/test_abroad_history.py`, `data/verify_abroad_history.py` | History abroad on synthetic RdT/Infrabel files; independent recount of every cell from the raw files | Python deps / `--cache` |
 | `e2e/abroad-live.mjs` | Departure abroad in the live box (`TRAINS="ICE 74,RJ 88"` running now) | live keys |
 | `tools/crawl-overflow.mjs` | Every sitemap page at 390 px: overflow + console errors | test server |

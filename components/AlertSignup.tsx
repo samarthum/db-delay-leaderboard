@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { route, type Lang } from "@/lib/i18n";
-import { makeT } from "@/lib/t";
+import { makeAlertT } from "@/lib/dict/alerts";
 import { useTripParams } from "./TripEnds";
 import s from "./AlertSignup.module.css";
 
 // Waitlist for delay alerts (docs/notes/alerts.md). Rendered only when ALERTS_UI (lib/privacy.ts) is on; otherwise
 // next.config.mjs points "@/components/AlertSignup" at AlertSignupOff.tsx and this file is not built at all.
 const KEY = "gp-alerts-v1";
-// Lenient client check; api/alerts.js is the strict one.
-const EMAIL_OK = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+// Same local-part rule as the API (lib/alerts-config.cjs normaliseEmail: dot-atom of ASCII atext plus Unicode
+// letters, marks and digits); the domain is checked loosely here (Unicode labels allowed) and converted to ASCII and
+// checked strictly by the API.
+const ATOM = "[a-z0-9!#$%&'*+/=?^_`{|}~\\p{L}\\p{M}\\p{N}-]+";
+const EMAIL_OK = new RegExp(`^${ATOM}(?:\\.${ATOM})*@(?:[\\p{L}\\p{M}\\p{N}](?:[\\p{L}\\p{M}\\p{N}-]*[\\p{L}\\p{M}\\p{N}])?\\.)+[\\p{L}\\p{M}\\p{N}-]{2,}$`, "iu");
 // Same stop-name rule as api/alerts.js; a hand-edited ?on=&off= that fails it is left out rather than failing the signup.
 const STOP_OK = /^[\p{L}\p{M}\p{N} '(),./-]{1,80}$/u;
 
@@ -34,7 +37,7 @@ type State = "idle" | "sending" | "done" | "known" | "error" | "invalid";
 export type AlertSignupProps = { train: string; slug: string; lang: Lang };
 
 export function AlertSignup({ train, slug, lang }: AlertSignupProps) {
-  const t = makeT(lang),
+  const t = makeAlertT(lang),
     id = useId(),
     trip = useTripParams(),
     msgRef = useRef<HTMLParagraphElement>(null),
@@ -60,7 +63,9 @@ export function AlertSignup({ train, slug, lang }: AlertSignupProps) {
     e.preventDefault();
     if (!ready || state === "sending") return;
     const value = email.trim();
-    if (!EMAIL_OK.test(value) || value.length > 254) return setState("invalid");
+    const local = value.slice(0, value.lastIndexOf("@"));
+    if (!EMAIL_OK.test(value) || value.length > 254 || new TextEncoder().encode(local).length > 64)
+      return setState("invalid");
     setState("sending");
     try {
       const r = await fetch("/api/alerts/", {
@@ -100,7 +105,7 @@ export function AlertSignup({ train, slug, lang }: AlertSignupProps) {
       <p id={`${id}-h`} className={s.lead}>
         {t("alert.lead", { train })}
       </p>
-      {state === "known" ? <p className={s.done}>{t("alert.done")}</p> : null}
+      {state === "known" ? <p className={s.done}>{t("alert.known")}</p> : null}
       {!finished ? (
         // method="post" with the API as action: even a native submit could never put the address in a URL.
         <form className={s.form} method="post" action="/api/alerts/" onSubmit={submit} noValidate>

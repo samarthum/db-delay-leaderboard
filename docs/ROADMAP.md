@@ -87,11 +87,14 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Owner: wait until there is traffic (it costs money and upkeep).
    First step built, switched off (Dec 2026, branch `late-alerts-signup`): an email waitlist on every train page and a
    privacy page (`docs/notes/alerts.md`). The privacy page can go live alone: set the three `NEXT_PUBLIC_CONTROLLER_*`
-   env vars after legal + German review. The waitlist, in this order: controller details -> private Blob store in
-   Frankfurt -> Firewall rate limit on `POST /api/alerts` (Hobby has one rate-limit rule, already used by `/api/live`:
-   Pro, or share that rule) -> choose an email service (free tier, owner's account) and build the confirmation email
-   at signup (double opt-in, separate task; then `DOUBLE_OPT_IN = true`) -> set the two flags. Open: Vercel DPA on
-   Hobby, Impressum, an e2e suite for the form (Playwright was not available).
+   env vars after German review, a clean privacy review round, the DPF list check and the DPA question to
+   privacy@vercel.com; add an Impressum once there is any income aim (Hobby is non-commercial only). The waitlist, in
+   this order: privacy page live and the DPA confirmed for Hobby (or Pro) -> private Blob store in Frankfurt ->
+   Firewall rate limit on `POST /api/alerts` (Hobby has one rate-limit rule, already used by `/api/live`: Pro, or share
+   that rule) -> choose an email service (free tier, owner's account) and build the confirmation email at signup
+   (double opt-in, separate task with a fixed requirements list in the notes; then `DOUBLE_OPT_IN = true`) ->
+   scheduled retention purge (workflow template in the notes, token secret added by the owner) -> owner's OK for the
+   visible consent line -> set the two flags. Open: an e2e suite for the form (Playwright was not available).
 
 ## Data gaps found by the home redesign (story: "how has my train been doing lately?")
 - ~~Last 7 days per train~~: done (item 9), from piebro's raw files (updated every 6 h), not the stopped collector.

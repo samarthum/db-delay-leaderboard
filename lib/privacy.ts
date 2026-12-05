@@ -2,6 +2,8 @@
 // The rules live in lib/alerts-config.cjs, shared with next.config.mjs, scripts/postbuild.mjs and api/alerts.js.
 const config = require("./alerts-config.cjs") as {
   missingController: (c: { name: string; address: string; email: string }) => string[];
+  UNCONFIRMED_DAYS: number;
+  WAITLIST_MONTHS: number;
 };
 
 /**
@@ -31,8 +33,8 @@ export const ALERTS_UI = process.env.NEXT_PUBLIC_ALERTS_ENABLED === "1" && PRIVA
 /** Version of the privacy text a signup agreed to. Must equal CONSENT_VERSION in api/alerts.js (unit-tested). */
 export const PRIVACY_VERSION = "2026-12-05";
 
-/** Months after which waitlist signups are deleted if alerts have not launched. */
-export const WAITLIST_MONTHS = 12;
+/** Months after which waitlist signups are deleted if alerts have not launched (same number the purge uses). */
+export const WAITLIST_MONTHS = config.WAITLIST_MONTHS;
 
-/** Days after which an entry whose address was never confirmed is deleted. */
-export const UNCONFIRMED_DAYS = 30;
+/** Days after which an entry whose address was never confirmed is deleted (same number the purge uses). */
+export const UNCONFIRMED_DAYS = config.UNCONFIRMED_DAYS;

@@ -3,16 +3,76 @@
 //   node --env-file=.env.local scripts/alerts-export.mjs > waitlist.csv     # CSV, one row per email + train
 //   ... scripts/alerts-export.mjs --json                                     # all raw records as JSON lines
 //   ... scripts/alerts-export.mjs --delete-email rider@example.de [--yes]    # erase one person (GDPR request)
-//   ... scripts/alerts-export.mjs --delete-older-than-months 12 [--yes]      # retention promise
-// Deletions are a dry run (counts only) unless --yes is given.
+//   ... scripts/alerts-export.mjs --purge waitlist [--yes]                   # retention, while alerts are not live
+//   ... scripts/alerts-export.mjs --purge live [--yes]                       # retention, once alerts run
+// Deletions are a dry run (counts only) unless --yes is given. Arguments are parsed strictly: an unknown argument,
+// a repeated one, or a flag that needs a value without one (or with another flag in its place) stops with the usage
+// text on stderr and exit code 2, before the store is touched and without printing any data.
+//
+// Retention (privacy.alerts.p3; numbers in lib/alerts-config.cjs):
+//   --purge waitlist   deletes unconfirmed entries older than UNCONFIRMED_DAYS (30) and EVERY entry older than
+//                      WAITLIST_MONTHS (12): alerts have not started, so nobody's entry may outlive 12 months.
+//   --purge live       deletes unconfirmed entries older than UNCONFIRMED_DAYS only; confirmed entries are never
+//                      deleted by the purge (they stay until the person unsubscribes or asks for erasure).
+// An entry counts as confirmed when its pathname is under alerts/confirmed/ (CONFIRMED_PREFIX). Nothing writes there
+// yet: the double-opt-in task must move an entry there when its link is clicked (same file name, record with
+// confirmedAt). Until then every entry is unconfirmed, so both modes delete everything older than 30 days.
 //
 // Cost on Vercel Blob Hobby (2,000 Advanced and 10,000 Simple Operations a month; over either, the store is blocked
 // for 30 days, reads included): every list() page (up to 1,000 blobs) is one Advanced Operation, every blob read is
-// one Simple Operation, deletes are free. The retention purge reads no blob: the signup time is in the pathname
-// (api/alerts.js blobPath). Export and --delete-email read every blob (the email is deliberately not in the path).
+// one Simple Operation, deletes are free. The purge reads no blob: the signup time and the confirmed state are in the
+// pathname (api/alerts.js blobPath). Export and --delete-email read every blob (the email is deliberately not in the
+// path).
+import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
-const COLS = ["email", "train", "on", "off", "lang", "createdAt", "consentVersion"];
+const config = createRequire(import.meta.url)("../lib/alerts-config.cjs");
+export const CONFIRMED_PREFIX = "alerts/confirmed/";
+export const USAGE = `usage: node --env-file=.env.local scripts/alerts-export.mjs [--json]
+       node --env-file=.env.local scripts/alerts-export.mjs --delete-email <address> [--yes]
+       node --env-file=.env.local scripts/alerts-export.mjs --purge <waitlist|live> [--yes]
+Deletions are a dry run unless --yes is given. See docs/notes/alerts.md.`;
+
+export class UsageError extends Error {}
+
+/**
+ * Strict argument parsing. Returns { mode: "export" | "json" | "erase" | "purge", email?, purge?, yes }.
+ * Throws UsageError on anything unexpected; the caller prints USAGE and exits 2 without touching the store.
+ */
+export function parseArgs(argv) {
+  const takesValue = new Set(["--delete-email", "--purge"]),
+    plain = new Set(["--json", "--yes"]),
+    got = new Map();
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (got.has(a)) throw new UsageError(`${a} given twice`);
+    if (plain.has(a)) got.set(a, true);
+    else if (takesValue.has(a)) {
+      const v = argv[i + 1];
+      if (v === undefined || v.startsWith("--") || v.trim() === "") throw new UsageError(`${a} needs a value`);
+      got.set(a, v);
+      i++;
+    } else throw new UsageError(`unknown argument ${JSON.stringify(a)}`);
+  }
+  const yes = got.has("--yes");
+  const actions = ["--delete-email", "--purge", "--json"].filter((k) => got.has(k));
+  if (actions.length > 1) throw new UsageError(`use only one of ${actions.join(", ")}`);
+  if (got.has("--delete-email")) {
+    // The same normalisation as the API stores (lib/alerts-config.cjs), so "Jörg@Müller.de" finds jörg@xn--mller-kva.de.
+    const email = config.normaliseEmail(got.get("--delete-email"));
+    if (!email) throw new UsageError("--delete-email needs a valid address");
+    return { mode: "erase", email, yes };
+  }
+  if (got.has("--purge")) {
+    const purge = got.get("--purge");
+    if (purge !== "waitlist" && purge !== "live") throw new UsageError("--purge needs waitlist or live");
+    return { mode: "purge", purge, yes };
+  }
+  if (yes) throw new UsageError("--yes only goes with --delete-email or --purge");
+  return { mode: got.has("--json") ? "json" : "export", yes: false };
+}
+
+const COLS = ["email", "train", "on", "off", "lang", "createdAt", "consentVersion", "confirmedAt"];
 // Quote every cell, and defuse spreadsheet formulas (OWASP CSV injection): a value starting with = + - @ tab or CR is
 // prefixed with '. The API's email rule allows a local part such as "=cmd|..." so validation alone does not prevent it.
 const csvCell = (v) => {
@@ -55,40 +115,45 @@ export function signupTime(b) {
   return Number.isFinite(up) ? up : NaN;
 }
 
+export const isConfirmed = (b) => b.pathname.startsWith(CONFIRMED_PREFIX);
+
+/** Which listed entries the purge deletes at time now (see the header). Undated entries are kept. */
+export function purgeSelect(listed, mode, now) {
+  const unconfirmedCutoff = now - config.UNCONFIRMED_DAYS * 86400000;
+  const allCutoff = new Date(now);
+  allCutoff.setUTCMonth(allCutoff.getUTCMonth() - config.WAITLIST_MONTHS);
+  return listed.filter((b) => {
+    const t = signupTime(b);
+    if (Number.isNaN(t)) return false;
+    if (!isConfirmed(b)) return t < unconfirmedCutoff;
+    return mode === "waitlist" && t < allCutoff.getTime();
+  });
+}
+
 export async function run(argv, blob, write = (s) => process.stdout.write(s), now = Date.now()) {
-  const arg = (name) => {
-    const i = argv.indexOf(name);
-    return i >= 0 ? argv[i + 1] : undefined;
-  };
-  const yes = argv.includes("--yes");
-  const delEmail = arg("--delete-email"),
-    olderMonths = arg("--delete-older-than-months");
-  if (delEmail !== undefined && olderMonths !== undefined) throw new Error("use --delete-email or --delete-older-than-months, not both");
+  // Parse everything before the store is touched: a usage error never lists, reads, deletes or prints data.
+  const opts = parseArgs(argv);
   const listed = await listAll(blob);
 
-  if (olderMonths !== undefined) {
-    const months = Number(olderMonths);
-    if (!(months > 0)) throw new Error("--delete-older-than-months needs a positive number");
-    const cutoff = new Date(now);
-    cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
-    const doomed = listed.filter((b) => signupTime(b) < cutoff.getTime());
+  if (opts.mode === "purge") {
+    const doomed = purgeSelect(listed, opts.purge, now);
     const undated = listed.filter((b) => Number.isNaN(signupTime(b))).length;
     if (undated) console.error(`${undated} entries have no readable date and were kept`);
-    if (yes && doomed.length) await blob.del(doomed.map((b) => b.pathname));
-    write(`${yes ? "deleted" : "would delete (dry run, add --yes)"} ${doomed.length} of ${listed.length} entries\n`);
+    if (opts.yes && doomed.length) await blob.del(doomed.map((b) => b.pathname));
+    write(`${opts.yes ? "deleted" : "would delete (dry run, add --yes)"} ${doomed.length} of ${listed.length} entries\n`);
+    return doomed.length;
+  }
+
+  if (opts.mode === "erase") {
+    const all = await readAll(blob, listed);
+    const doomed = all.filter(({ record: r }) => r.email === opts.email);
+    if (opts.yes && doomed.length) await blob.del(doomed.map((d) => d.pathname));
+    write(`${opts.yes ? "deleted" : "would delete (dry run, add --yes)"} ${doomed.length} of ${all.length} entries\n`);
     return doomed.length;
   }
 
   const all = await readAll(blob, listed);
-  if (delEmail !== undefined) {
-    const email = delEmail.trim().toLowerCase();
-    if (!email) throw new Error("--delete-email needs an address");
-    const doomed = all.filter(({ record: r }) => r.email === email);
-    if (yes && doomed.length) await blob.del(doomed.map((d) => d.pathname));
-    write(`${yes ? "deleted" : "would delete (dry run, add --yes)"} ${doomed.length} of ${all.length} entries\n`);
-    return doomed.length;
-  }
-  if (argv.includes("--json")) {
+  if (opts.mode === "json") {
     for (const { record } of all) write(`${JSON.stringify(record)}\n`);
     return all.length;
   }
@@ -104,13 +169,20 @@ export async function run(argv, blob, write = (s) => process.stdout.write(s), no
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const argv = process.argv.slice(2);
+  try {
+    parseArgs(argv);
+  } catch (e) {
+    console.error(`alerts-export: ${e.message}\n${USAGE}`);
+    process.exit(2);
+  }
   if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
     console.error("Set the waitlist store's credentials first (vercel env pull .env.local). See docs/notes/alerts.md.");
     process.exit(2);
   }
   const blob = await import("@vercel/blob");
-  run(process.argv.slice(2), blob).catch((e) => {
-    console.error(`alerts-export: ${e.message}`);
-    process.exit(1);
+  run(argv, blob).catch((e) => {
+    console.error(`alerts-export: ${e.message}${e instanceof UsageError ? `\n${USAGE}` : ""}`);
+    process.exit(e instanceof UsageError ? 2 : 1);
   });
 }

@@ -17,7 +17,7 @@ const handler = require("../../api/alerts.js");
 const config = require("../../lib/alerts-config.cjs");
 const { prunePrivacy } = await import("../../scripts/postbuild.mjs");
 const CONTROLLER = {
-  NEXT_PUBLIC_CONTROLLER_NAME: "Erika Beispiel",
+  NEXT_PUBLIC_CONTROLLER_NAME: "Erika Beispielfrau",
   NEXT_PUBLIC_CONTROLLER_ADDRESS: "Hauptstraße 1, 10115 Berlin",
   NEXT_PUBLIC_CONTROLLER_EMAIL: "kontakt@zugmonitor.de",
 };
@@ -91,6 +91,58 @@ try {
       assert.deepEqual(config.missingController(bad), all, JSON.stringify(bad));
     assert.deepEqual(config.missingController(config.controllerFrom(CONTROLLER)), []);
   });
+  await test("controller: common dummy values are refused, real IDN emails, PO boxes and c/o lines pass", async () => {
+    const ok = config.controllerFrom(CONTROLLER);
+    const [N, A, E] = Object.values(config.CONTROLLER_ENV);
+    for (const [field, value, env] of [
+      ["name", "Max Mustermann", N],
+      ["name", "Erika Mustermann", N],
+      ["name", "Erika Musterfrau", N],
+      ["name", "Test", N],
+      ["name", "test test", N],
+      ["name", "John Doe", N],
+      ["name", "Jane  Doe", N],
+      ["address", "Musterstraße 1, 12345 Musterstadt", A],
+      ["address", "Musterstrasse 1, 10115 Berlin", A],
+      ["address", "Hauptstraße 1, 12345 Musterstadt", A],
+      ["address", "Test 123 test", A],
+      ["address", "Teststraße 5, 10115 Berlin", A],
+      ["email", "max@mustermann.de", E],
+      ["email", "max.mustermann@gmail.com", E],
+      ["email", "test@test.de", E],
+      ["email", "test@gmail.com", E],
+      ["email", "info@test.com", E],
+      ["email", "john.doe@gmail.com", E],
+      ["email", "kontakt@example.de", E],
+      ["email", "kontakt@beispiel.de", E],
+      ["email", "kontakt@musterfirma.de", E],
+      ["email", "mailto:kontakt@zugmonitor.de", E],
+      ["email", "MAILTO:kontakt@zugmonitor.de", E],
+      ["email", "noreply@zugmonitor.de", E],
+    ])
+      assert.deepEqual(config.missingController({ ...ok, [field]: value }), [env], `${field} ${value}`);
+    for (const [field, value] of [
+      ["name", "Erika Beispielfrau"],
+      ["name", "Jörg Müller"],
+      ["email", "jörg@müller.de"],
+      ["email", "Kontakt@Zugmonitor.DE"],
+      ["email", "erika.beispielfrau@posteo.de"],
+      ["address", "Postfach 12 34, 10115 Berlin"],
+      ["address", "c/o Erika Beispielfrau, Hauptstraße 1, 10115 Berlin"],
+      ["address", "Testorfer Straße 5, 23743 Grömitz"],
+      ["address", "Keizersgracht 123, 1015 CJ Amsterdam, Niederlande"],
+    ])
+      assert.deepEqual(config.missingController({ ...ok, [field]: value }), [], `${field} ${value}`);
+  });
+  await test("email rule: IDN domains stored in ASCII, Unicode local parts kept, junk refused", async () => {
+    assert.equal(config.normaliseEmail(" Jörg@Müller.DE "), "jörg@xn--mller-kva.de");
+    assert.equal(config.normaliseEmail("info@xn--mller-kva.de"), "info@xn--mller-kva.de", "already ASCII: same form");
+    assert.equal(config.normaliseEmail("josé.garcía@correo.es"), "josé.garcía@correo.es");
+    assert.equal(config.normaliseEmail("x@bücher.рф"), "x@xn--bcher-kva.xn--p1ai");
+    assert.equal(config.normaliseEmail("e\u0301@x.de"), "\u00e9@x.de", "NFC");
+    for (const bad of ["mailto:a@b.de", "a@b@c.de", "a@1.2.3.4", "a@b_c.de", "ä".repeat(33) + "@x.de", "a@münchen", "a@-x.de", null, 7])
+      assert.equal(config.normaliseEmail(bad), null, String(bad));
+  });
   await test("build guard: form flag needs controller details and double opt-in; flag off never blocks", async () => {
     assert.deepEqual(config.buildProblems({}), []);
     assert.deepEqual(config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "0" }), []);
@@ -141,6 +193,47 @@ try {
     assert.ok(fs.existsSync(path.join(tmp, "privacy/index.html")));
     fs.rmSync(tmp, { recursive: true, force: true });
   });
+  await test("postbuild reads the same env files as next build (.env.production reproduction)", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "alerts-env-"));
+    const make = () => {
+      for (const d of ["out/privacy", "out/de/datenschutz"]) {
+        fs.mkdirSync(path.join(tmp, d), { recursive: true });
+        fs.writeFileSync(path.join(tmp, d, "index.html"), "x");
+      }
+    };
+    // In a child process with no controller values in its env, like `npm run build` with the values in a file only.
+    const runIn = () =>
+      JSON.parse(
+        execFileSync(
+          process.execPath,
+          [
+            "--input-type=module",
+            "-e",
+            `const m = await import(${JSON.stringify(path.join(ROOT, "scripts/postbuild.mjs"))}); process.stdout.write(JSON.stringify(m.postbuild(${JSON.stringify(tmp)})));`,
+          ],
+          { env: { PATH: process.env.PATH }, encoding: "utf8" },
+        ),
+      );
+    const envFile = Object.entries(CONTROLLER)
+      .map(([k, v]) => `${k}="${v}"`)
+      .join("\n");
+    try {
+      make();
+      assert.deepEqual(runIn(), { published: false, removed: ["privacy", "de/datenschutz"] }, "no env file: pruned");
+      for (const file of [".env.production", ".env", ".env.local", ".env.production.local"]) {
+        make();
+        fs.writeFileSync(path.join(tmp, file), envFile);
+        assert.deepEqual(runIn(), { published: true, removed: [] }, `${file}: kept, as next build publishes it`);
+        assert.ok(fs.existsSync(path.join(tmp, "out/privacy/index.html")));
+        fs.rmSync(path.join(tmp, file));
+      }
+      make();
+      fs.writeFileSync(path.join(tmp, ".env.development"), envFile);
+      assert.equal(runIn().published, false, ".env.development is not read by next build either");
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
   await test("form source: POST to the API, disabled until hydrated, one live region, inert trap", async () => {
     const src = fs.readFileSync(path.join(ROOT, "components/AlertSignup.tsx"), "utf8");
     assert.match(src, /method="post"/);
@@ -152,6 +245,44 @@ try {
     assert.match(src, /name="gp_hp"/);
     assert.ok(!/name="website"/.test(src), "no autofill-prone trap name");
     assert.match(src, /autoComplete="off"/);
+  });
+  await test("form source: a returning visitor sees alert.known, never the 'just emailed' line", async () => {
+    const src = fs.readFileSync(path.join(ROOT, "components/AlertSignup.tsx"), "utf8");
+    assert.match(src, /state === "known" \? <p className=\{s\.done\}>\{t\("alert\.known"\)\}<\/p>/);
+    assert.equal((src.match(/t\("alert\.done"\)/g) ?? []).length, 1, "alert.done only for a signup just made");
+    const { loadDict } = await import("../../scripts/dict-load.mjs");
+    assert.equal(loadDict("en", "alerts").map.get("alert.known"), "You've signed up for this train.");
+    assert.equal(loadDict("de", "alerts").map.get("alert.known"), "Du hast dich für diesen Zug eingetragen.");
+    for (const lang of ["en", "de"]) assert.ok(!/\bsoon\b|\bbald\b|coming/i.test(loadDict(lang, "alerts").map.get("alert.lead")), "no roadmap claim");
+  });
+  await test("form source: the client email check uses the API's local-part rule", async () => {
+    const src = fs.readFileSync(path.join(ROOT, "components/AlertSignup.tsx"), "utf8");
+    const atom = src.match(/const ATOM = "((?:[^"\\]|\\.)*)"/)?.[1];
+    assert.ok(atom, "ATOM in AlertSignup.tsx");
+    assert.equal(JSON.parse(`"${atom}"`), config.LOCAL_ATOM);
+    const body = src.match(/const EMAIL_OK = new RegExp\(`(.*)`, "iu"\);/)?.[1];
+    const clientOk = new RegExp(body.replace(/\$\{ATOM\}/g, config.LOCAL_ATOM).replace(/\\\\/g, "\\"), "iu");
+    for (const e of ["jörg@müller.de", "info@xn--mller-kva.de", "a.b+c@x.de", "=x@x.de", "josé@correo.es"]) {
+      assert.ok(clientOk.test(e), `client accepts ${e}`);
+      assert.ok(config.normaliseEmail(e), `API accepts ${e}`);
+    }
+    for (const e of ["a..b@x.de", ".a@x.de", "a.@x.de", "<s>@x.de", "a b@x.de", "mailto:a@x.de", "a@b", "a@b.c"]) {
+      assert.ok(!clientOk.test(e), `client refuses ${e}`);
+      assert.equal(config.normaliseEmail(e), null, `API refuses ${e}`);
+    }
+  });
+  await test("dictionaries: privacy and waitlist strings are out of the shared client dictionary", async () => {
+    const { loadDict } = await import("../../scripts/dict-load.mjs");
+    for (const lang of ["en", "de"]) {
+      const keys = [...loadDict(lang).map.keys()];
+      assert.ok(!keys.some((k) => /^(?:alert\.|privacy\.|seo\.privacy\.|nav\.privacy$)/.test(k)), lang);
+    }
+    const page = fs.readFileSync(path.join(ROOT, "components/pages/PrivacyPage.tsx"), "utf8");
+    assert.ok(!/^\s*["']use client["']/.test(page), "PrivacyPage is a server component");
+    assert.match(page, /from "@\/lib\/dict\/privacy"/);
+    const priv = fs.readFileSync(path.join(ROOT, "lib/privacy.ts"), "utf8");
+    assert.match(priv, /WAITLIST_MONTHS = config\.WAITLIST_MONTHS/, "one source for the retention numbers");
+    assert.match(priv, /UNCONFIRMED_DAYS = config\.UNCONFIRMED_DAYS/);
   });
 
   // ---- API gate: 503, nothing written, unless every switch is on ----
@@ -230,6 +361,19 @@ try {
     for (const bad of ["203.0.113.7", "Mozilla", "test-agent", "zugmonitor.de"]) assert.ok(!body.includes(bad), bad);
   });
 
+  await test("IDN email -> 200, stored with the domain in ASCII (punycode), local part as typed", async () => {
+    for (const [email, stored] of [
+      ["Jörg@Müller.de", "jörg@xn--mller-kva.de"],
+      ["info@xn--mller-kva.de", "info@xn--mller-kva.de"],
+      ["josé.garcía@correo.es", "josé.garcía@correo.es"],
+    ]) {
+      puts.length = 0;
+      const r = await call({ body: { ...good, email } });
+      assert.equal(r.status, 200, email);
+      assert.equal(JSON.parse(puts[0].body).email, stored);
+    }
+  });
+
   await test("no stops -> on/off stored as null", async () => {
     const r = await call({ body: good });
     assert.equal(r.status, 200);
@@ -267,6 +411,10 @@ try {
     "<script>@example.com",
     `${"a".repeat(65)}@example.com`,
     `a@${"b".repeat(250)}.com`,
+    "mailto:a@example.com",
+    "a@1.2.3.4",
+    "a@müller",
+    `${"ä".repeat(33)}@example.com`,
   ])
     await test(`bad email ${JSON.stringify(email.slice(0, 30))} -> 400, no write`, async () => {
       const r = await call({ body: { ...good, email } });

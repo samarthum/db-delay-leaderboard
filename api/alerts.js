@@ -9,8 +9,6 @@ const config = require("../lib/alerts-config.cjs");
 // Must equal PRIVACY_VERSION in lib/privacy.ts (tests/unit/alerts.mjs checks): the privacy text the visitor agreed to.
 const CONSENT_VERSION = "2026-12-05";
 const MAX_BODY = 2048;
-const EMAIL_RE =
-  /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
 // Train page slugs are "<type>-<number>" (lib/searchCore.ts trainPageSlug), e.g. ice-1541, ic-2013, flx-1802.
 const TRAIN_RE = /^(?:ice|ic|ec|ece|rj|rjx|tgv|flx|wb|nj|en)-\d{1,5}[a-z]?$/;
 // Stop names as the train page carries them in ?on=&off= (lib/trip.ts: at most 80 characters).
@@ -99,10 +97,9 @@ async function readBody(req) {
 
 const str = (v) => (typeof v === "string" ? v : null);
 function validate(b) {
-  const raw = str(b.email);
-  const email = raw === null ? "" : raw.trim().toLowerCase();
-  if (email.length < 6 || email.length > 254 || email.indexOf("@") > 64 || !EMAIL_RE.test(email))
-    return { error: "email" };
+  // Stored form: trimmed, lowercased, domain in ASCII (punycode), local part as typed (lib/alerts-config.cjs).
+  const email = config.normaliseEmail(str(b.email));
+  if (!email) return { error: "email" };
   const train = str(b.train) ?? "";
   if (!TRAIN_RE.test(train)) return { error: "train" };
   const on = str(b.on)?.trim() || null,

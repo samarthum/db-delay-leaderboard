@@ -1,4 +1,5 @@
-// Reads lib/dict/{en,de}.ts into plain maps without a TypeScript loader.
+// Reads lib/dict/{en,de}.ts (and the split-off groups lib/dict/<group>-{en,de}.ts) into plain maps without a
+// TypeScript loader.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,8 +7,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY = /^\s*(?:"([^"]+)"|([A-Za-z_][\w]*))\s*:\s*"((?:[^"\\]|\\.)*)"\s*,?\s*$/;
 
-export function loadDict(lang) {
-  const file = path.join(ROOT, "lib", "dict", `${lang}.ts`);
+/** Dictionaries kept out of the shared client dictionary: "alerts" (the waitlist form), "privacy" (server only). */
+export const GROUPS = ["alerts", "privacy"];
+
+export function loadDict(lang, group = "") {
+  const name = group ? `${group}-${lang}.ts` : `${lang}.ts`;
+  const file = path.join(ROOT, "lib", "dict", name);
   const map = new Map(),
     where = new Map(),
     dups = [];
@@ -15,9 +20,9 @@ export function loadDict(lang) {
     const m = ENTRY.exec(line);
     if (!m) continue;
     const key = m[1] ?? m[2];
-    if (map.has(key)) dups.push(`${lang}: "${key}" duplicated in ${lang}.ts`);
+    if (map.has(key)) dups.push(`${lang}: "${key}" duplicated in ${name}`);
     map.set(key, m[3].replace(/\\"/g, '"').replace(/\\\\/g, "\\"));
-    where.set(key, `${lang}.ts`);
+    where.set(key, name);
   }
   return { map, where, dups };
 }

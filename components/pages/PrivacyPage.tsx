@@ -9,19 +9,24 @@ import {
   WAITLIST_MONTHS,
 } from "@/lib/privacy";
 import { privacyMetadata } from "@/lib/seo";
-import { makeT, type Key } from "@/lib/t";
+import { makePrivacyT, type PrivacyKey } from "@/lib/dict/privacy";
 import { fmtDate } from "@/lib/format";
 import { PageLd } from "../PageLd";
 
 /** The folds, in reading order. The waitlist section exists only while the waitlist form is on. */
-function sections(): { h: Key; p: Key[] }[] {
+function sections(): { h: PrivacyKey; p: PrivacyKey[] }[] {
   return [
     { h: "privacy.hosting.h", p: ["privacy.hosting.p1", "privacy.hosting.p2", "privacy.hosting.p3"] },
     { h: "privacy.stats.h", p: ["privacy.stats.p"] },
     { h: "privacy.live.h", p: ["privacy.live.p"] },
     { h: "privacy.device.h", p: [ALERTS_UI ? "privacy.device.pAlerts" : "privacy.device.p"] },
     ...(ALERTS_UI
-      ? [{ h: "privacy.alerts.h" as Key, p: ["privacy.alerts.p1", "privacy.alerts.p2", "privacy.alerts.p3"] as Key[] }]
+      ? [
+          {
+            h: "privacy.alerts.h" as PrivacyKey,
+            p: ["privacy.alerts.p1", "privacy.alerts.p2", "privacy.alerts.p3"] as PrivacyKey[],
+          },
+        ]
       : []),
     { h: "privacy.contact.h", p: ["privacy.contact.p"] },
     { h: "privacy.rights.h", p: ["privacy.rights.p1", "privacy.rights.p2", "privacy.rights.p3"] },
@@ -34,7 +39,7 @@ function sections(): { h: Key; p: Key[] }[] {
  */
 export function PrivacyPage({ lang }: { lang: Lang }) {
   if (!PRIVACY_PUBLISHED) notFound();
-  const t = makeT(lang),
+  const t = makePrivacyT(lang),
     path = route(lang, "privacy"),
     vars = { ...CONTROLLER, months: WAITLIST_MONTHS, days: UNCONFIRMED_DAYS, version: fmtDate(PRIVACY_VERSION, lang) };
   return (
