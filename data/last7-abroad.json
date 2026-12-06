@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2026-12-05T03:51:05Z",
+  "generatedAt": "2026-12-06T03:30:29Z",
   "source": "Transitous (open realtime feeds of European railways)",
   "days": [
     "2026-12-01",
     "2026-12-02",
     "2026-12-03",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-06"
   ],
   "trains": {
     "EC 114": {
@@ -1113,6 +1114,16 @@
       "d": "Innsbruck Hbf",
       "arr": {
         "2026-12-03": 0
+      }
+    },
+    "RJ 383": {
+      "o": "København H",
+      "dep": {
+        "2026-12-06": "x"
+      },
+      "d": "Praha hl.n.",
+      "arr": {
+        "2026-12-06": "x"
       }
     },
     "RJ 393": {
