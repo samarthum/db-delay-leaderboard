@@ -58,6 +58,13 @@ export const FOOTER_LINKS: NavItem[] = [
     match: ["flixtrain"],
   },
   {
+    key: "commute",
+    label: "ct.nav",
+    sub: "ct.nav.sub",
+    href: at("commute"),
+    match: ["commuter-allowance"],
+  },
+  {
     key: "recap",
     label: "nav.recap",
     sub: "nav.recap.sub",
@@ -66,8 +73,12 @@ export const FOOTER_LINKS: NavItem[] = [
   },
   { key: "method", label: "nav.method", sub: "nav.method.sub", href: at("method"), match: ["method"] },
 ];
-// The Deutschlandticket and FlixTrain pages stay out of the desktop header, which has no room for a ninth item in German.
-export const DESKTOP: NavItem[] = [...TABS, ...FOOTER_LINKS.filter((i) => !["dticket", "flixtrain"].includes(i.key))];
+// The Deutschlandticket, FlixTrain and commuter-allowance pages stay out of the desktop header, which has no room for a
+// ninth item in German.
+export const DESKTOP: NavItem[] = [
+  ...TABS,
+  ...FOOTER_LINKS.filter((i) => !["dticket", "flixtrain", "commute"].includes(i.key)),
+];
 
 const GERMAN: Record<string, string> = {
   strecke: "route",
@@ -86,6 +97,7 @@ const GERMAN: Record<string, string> = {
   entschaedigung: "compensation",
   datenschutz: "privacy",
   impressum: "imprint",
+  pendlerpauschale: "commuter-allowance",
 };
 export function isActive(item: NavItem, pathname: string): boolean {
   const parts = pathname.split("/").filter(Boolean),

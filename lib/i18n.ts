@@ -22,6 +22,7 @@ export type RouteKey =
   | "compensation"
   | "dticket"
   | "flixtrain"
+  | "commute"
   | "privacy"
   | "imprint";
 
@@ -45,6 +46,7 @@ const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
     compensation: "compensation",
     dticket: "deutschlandticket",
     flixtrain: "flixtrain",
+    commute: "commuter-allowance",
     privacy: "privacy",
     imprint: "imprint",
   },
@@ -67,6 +69,7 @@ const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
     compensation: "entschaedigung",
     dticket: "deutschlandticket",
     flixtrain: "flixtrain",
+    commute: "pendlerpauschale",
     privacy: "datenschutz",
     imprint: "impressum",
   },
