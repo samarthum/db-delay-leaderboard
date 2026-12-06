@@ -1133,6 +1133,7 @@ export const DE: Record<Key, string> = {
   "wk.elseN": "An {n} Tagen endete die Fahrt woanders (siehe unten).",
   "wk.noRun": "Vom {first} bis {last} gibt es in den Meldungen der Deutschen Bahn keine Daten zu {train}.",
   "wk.caption": "{train}, Verspätung in Minuten pro Tag, {first} bis {last}",
+  "wk.claim": "Fahrgastrechte-Formular für Tage, an denen der Zug mit mindestens 60 Min. Verspätung oder gar nicht in {st} ankam:",
   "wk.other": "* {list}. Nicht eingerechnet.",
   "wk.otherEnd": "{day}: Fahrt endete in {st} statt in {usual}",
   "wk.otherStart": "{day}: Fahrt begann in {st} statt in {usual}",

@@ -1132,6 +1132,7 @@ export const EN = {
   "wk.elseN": "Ended at another station on {n} days (below).",
   "wk.noRun": "No data for {train} in Deutsche Bahn's records from {first} to {last}.",
   "wk.caption": "{train}, minutes late per day, {first} to {last}",
+  "wk.claim": "Claim form for days this train reached {st} 60+ min late or never got there:",
   "wk.other": "* {list}. Not counted.",
   "wk.otherEnd": "{day} ended at {st}, not {usual}",
   "wk.otherStart": "{day} started at {st}, not {usual}",

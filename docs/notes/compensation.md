@@ -160,3 +160,21 @@ Owner brief: DB makes this bureaucratic; explain with diagrams and visuals, not 
   bookings; "did not travel" keeps "at the destination"; riders who changed trains must be able to enter their ticket's
   destination ("Another station"); no "under 60 min: nothing" line for season tickets (they can add up 20+ min
   delays); ", Germany" in the English address. Deutschlandticket belongs under "Zeitkarte" on DB's form.
+
+## Claim form follow-ups (6 Dec 2026)
+- Same-day actual arrival: Transitous (`/v6/stoptimes` + `/v6/trip`) keeps realtime for every past stop of a trip on
+  the current service day (checked 6 Dec 2026: ICE 109 Hamburg-Altona -> Zürich still had actual times at Köln and
+  Frankfurt hours later), and drops it by the next day (26 h and 50 h back: no realtime). `api/live.js ?claim=`
+  geocodes the boarding station (exact `stationKey` match in the top 5), reads its board around the planned departure,
+  matches the train number within 5 min, reads the trip and returns the actual arrival at the rider's stop (same key,
+  or same planned minute and first 6 key letters, for "Frankfurt am Main Flughafen Fernbahnhof" vs "(Main)"). Only for
+  departures in the last 20 h whose planned arrival has passed. The page sends only train, stations, date and planned
+  times; the lead and meta description now say "your personal details" stay on the device / are not sent.
+- Remember my details: opt-in, `localStorage` key `zm-claim-details`; never the trip, order number only for BahnCard
+  100 / season tickets.
+- Claim links: "Your trip" block (rider's stop 60+ late or a cancelled end), last-7-days strip (days 60+ late at the
+  train's last stop or cancelled; not a day that ended elsewhere), and every compensation guide.
+- Review (strings-r4/r5.tsv, review-r4/r5.json): r4 6 must-fix, all applied (remember hint listed less than is stored
+  and said "BahnCard" for "BahnCard 100"; "today's live data" was wrong for trips dated yesterday; the last-7-days line
+  read as an eligibility question, now states the fact about the train at its last stop; Transitous credit added);
+  r5 0 must-fix, ok to publish.

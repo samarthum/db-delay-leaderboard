@@ -242,3 +242,7 @@ input.input[type="time"] {
     grid-template-columns: 92px 1fr;
   }
 }
+.keep {
+  margin-top: 18px;
+  border-bottom: 1px solid var(--rule);
+}

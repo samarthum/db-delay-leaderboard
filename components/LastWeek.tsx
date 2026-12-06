@@ -14,8 +14,10 @@ import {
   type TrainWeek,
   type WeekIndex,
 } from "@/lib/last7";
+import { claimFormHref } from "@/lib/claimLink";
 import { shortStation } from "@/lib/routeSlug";
 import { makeT, type Key, type T } from "@/lib/t";
+import { TrackedLink } from "./WhatNow";
 
 const endStop = (s: string) => (s.endsWith(".") ? s : `${s}.`);
 const dayHead = (iso: string, t: T, lang: Lang) => ({
@@ -206,6 +208,15 @@ export function LastWeek({
       other.push(t("wk.otherStart", { day, st: shortStation(x[2]), usual: origin }));
     if (x[3] && dest) other.push(t("wk.otherEnd", { day, st: shortStation(x[3]), usual: dest }));
   });
+  // Days a rider to the train's last stop could claim for: 60+ min late there, or cancelled.
+  const claimDays = week.d
+    ? index.days.filter((d, i) => {
+        const c = week.c[i];
+        if (c === "x") return true;
+        if (!Array.isArray(c) || (c.length > 2 && c[3])) return false;
+        return c[1] === "x" || (typeof c[1] === "number" && c[1] >= 60);
+      })
+    : [];
   return (
     <section className="wk" aria-labelledby={`wk-${train.replace(/\s/g, "-")}`}>
       {head}
@@ -255,6 +266,22 @@ export function LastWeek({
         </tbody>
       </table>
       {other.length ? <p className="wk-fine">{t("wk.other", { list: other.join("; ") })}</p> : null}
+      {claimDays.length ? (
+        <p className="wk-claim">
+          {t("wk.claim", { st: dest })}{" "}
+          {claimDays.map((d, i) => {
+            const h = dayHead(d, t, lang);
+            return (
+              <span key={d}>
+                {i ? ", " : ""}
+                <TrackedLink name="week-claimform" href={claimFormHref(lang, { train, off: week.d!, date: d })}>
+                  {`${h.wd} ${h.d}`}
+                </TrackedLink>
+              </span>
+            );
+          })}
+        </p>
+      ) : null}
       <p className="wk-key" aria-hidden="true">
         <span className="wk-k">
           {t("wk.key.min")}

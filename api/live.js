@@ -419,6 +419,64 @@ async function transitousTrip(train, anchorMin) {
   }).catch(() => null);
 }
 
+// Claim form: the actual arrival of a trip that ran today, at any stop. Transitous keeps realtime for past stops of
+// the current service day only (checked Dec 2026), so older trips answer "range". Only the train, the two stations
+// and the planned times are sent; nothing about the rider.
+const CLAIM_BACK_MIN = 20 * 60;
+const stopIdOf = (name) =>
+  cached(`g:${stationKey(name)}`, 12 * 3600000, async () => {
+    const list = await transitousGet(`/v1/geocode?text=${encodeURIComponent(name)}&type=STOP`);
+    const k = stationKey(name);
+    return (Array.isArray(list) ? list : []).slice(0, 5).find((x) => stationKey(x.name) === k)?.id ?? null;
+  });
+async function claimArrival(train, from, to, date, dep, arr) {
+  const [y, mo, d] = date.split("-").map(Number),
+    day = Date.UTC(y, mo - 1, d) / 60000,
+    depAbs = day + dep,
+    arrAbs = day + arr + (arr < dep ? 1440 : 0),
+    nowMin = minutesOf(stampOf(Date.now()));
+  if (depAbs < nowMin - CLAIM_BACK_MIN || depAbs > nowMin) return { error: "range" };
+  if (arrAbs > nowMin) return { error: "early" };
+  const id = await stopIdOf(from);
+  if (!id) return { error: "station" };
+  const iso = isoOfWall(depAbs - 20);
+  const board = await cached(
+    `ct:${id}:${iso.slice(0, 16)}`,
+    120000,
+    async () =>
+      (
+        await transitousGet(
+          `/v6/stoptimes?stopId=${encodeURIComponent(id)}&time=${iso}&window=3600&n=80&mode=HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL`,
+        )
+      ).stopTimes || [],
+  );
+  const s = matchStopTime(board, train.split(" ")[1], depAbs);
+  if (!s || Math.abs(minutesOf(stampIso(s.place.scheduledDeparture)) - depAbs) > 5) return { error: "trip" };
+  const leg = await cached(
+    `tl:${s.tripId}`,
+    120000,
+    async () => (await transitousGet(`/v6/trip?tripId=${encodeURIComponent(s.tripId)}`)).legs?.[0] || null,
+  );
+  if (!leg) return { error: "trip" };
+  const places = [leg.from, ...(leg.intermediateStops || []), leg.to].filter(Boolean),
+    kTo = stationKey(to),
+    timeOk = (p) => p.scheduledArrival && minutesOf(stampIso(p.scheduledArrival)) === arrAbs;
+  // Same station name, or (spelt differently, e.g. "Frankfurt am Main" / "Frankfurt (Main)") the planned arrival
+  // to the minute at a stop whose name starts the same way.
+  const p =
+    places.find((x) => stationKey(x.name) === kTo && timeOk(x)) ||
+    places.find((x) => timeOk(x) && stationKey(x.name).slice(0, 6) === kTo.slice(0, 6));
+  if (!p) return { error: "stop" };
+  const canc = Boolean(p.cancelled || leg.cancelled || s.tripCancelled),
+    live = Boolean(leg.realTime) && !canc;
+  return {
+    pa: stampIso(p.scheduledArrival),
+    aa: live && p.arrival ? stampIso(p.arrival) : null,
+    live,
+    canc,
+  };
+}
+
 function destOf(e, o, ppth) {
   const stops = (ppth || "").split("|").map(norm);
   let best = null;
@@ -743,6 +801,32 @@ module.exports = async function handler(req, res) {
     q = new URLSearchParams();
   }
   const okMin = (x) => Number.isInteger(x) && x >= 0 && x < 1440;
+  if (q.has("claim")) {
+    const train = q.get("claim") || "",
+      from = q.get("from") || "",
+      to = q.get("to") || "",
+      date = q.get("date") || "",
+      hm = (x) => (/^\d{2}:\d{2}$/.test(x || "") ? Number(x.slice(0, 2)) * 60 + Number(x.slice(3)) : NaN),
+      dep = hm(q.get("dep")),
+      arr = hm(q.get("arr"));
+    if (
+      !TRAIN_RE.test(train) ||
+      !from ||
+      !to ||
+      from.length > 80 ||
+      to.length > 80 ||
+      !/^20\d{2}-\d{2}-\d{2}$/.test(date) ||
+      !okMin(dep) ||
+      !okMin(arr)
+    )
+      return send(res, 400, { error: "claim" });
+    return reply(res, async () => {
+      const out = await claimArrival(train, from, to, date, dep, arr);
+      return out.error
+        ? send(res, 200, { ok: false, error: out.error }, "public, s-maxage=60")
+        : send(res, 200, { ok: true, ...out }, "public, s-maxage=300");
+    });
+  }
   if (q.has("at")) {
     const st = lookupStation(q.get("at")),
       an = q.get("a") || "",

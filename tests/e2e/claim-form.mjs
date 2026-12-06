@@ -1,10 +1,13 @@
 // End-to-end checks for the claim form page (/compensation/claim-form/, /de/entschaedigung/fahrgastrechte-formular/):
-// prefill from a train page link, the last-7-days actual arrival, the estimate, the downloaded PDF's fields, the
-// missing-trip message, layouts at 320/390/1280, and the links to the page.
+// prefill from a train page link, the last-7-days actual arrival, the same-day live arrival (MOCKED ?claim= answer),
+// "remember my details", the estimate, the downloaded PDF's fields, the missing-trip message, layouts at 320/390/1280,
+// and the links to the page (train fold, trip block, last-7-days strip, guides).
 //   node tests/tools/serve.mjs &   then   node tests/e2e/claim-form.mjs
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { PDFDocument, PDFCheckBox, PDFRadioGroup, PDFTextField } from 'pdf-lib';
+import { days, mockLast7 } from '../fixtures/last7.mjs';
+import { mockLive } from '../fixtures/live.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4599';
 const LAUNCH = process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {};
@@ -17,6 +20,14 @@ const EN = '/compensation/claim-form/', DE = '/de/entschaedigung/fahrgastrechte-
 async function makePage(w, h = 900) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, timezoneId: 'Europe/Berlin' });
   const p = await ctx.newPage();
+  // The same-day arrival lookup (api/live.js ?claim=): "no data" unless a test sets p.claimAnswer.
+  p.claimAsked = [];
+  await ctx.route('**/api/live/**', (r) => {
+    const u = new URL(r.request().url());
+    if (!u.searchParams.has('claim')) return r.continue();
+    p.claimAsked.push(u.searchParams);
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(p.claimAnswer ?? { ok: false, error: 'range' }) });
+  });
   p.errors = [];
   p.on('pageerror', (e) => p.errors.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error') p.errors.push(m.text()); });
@@ -160,6 +171,106 @@ for (const w of [320, 1280]) {
   await p.context().close();
 }
 
+const berlinDay = (offset = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + offset * 86400000));
+const yymmdd = (iso) => iso.slice(2).replaceAll('-', '');
+
+// 6. A trip that ran today: the actual arrival from live data replaces the forecast the link carried; a typed time stays.
+{
+  const p = await makePage(390);
+  const today = berlinDay(), next = berlinDay(1);
+  p.claimAnswer = { ok: true, pa: `${yymmdd(next)}0548`, aa: `${yymmdd(next)}0702`, live: true, canc: false };
+  await p.goto(`${BASE}${EN}?${new URLSearchParams({ train: 'ICE 1541', on: 'Köln Hbf', off: 'Berlin Hbf', date: today, act: '06:30', asof: '05:00' })}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => document.querySelectorAll('input[type="time"]')[2]?.value === '07:02');
+  ok(await p.getByText("Arrival time at Berlin Hauptbahnhof from Transitous live data").isVisible(), 'same-day source hint');
+  ok(await p.getByText('74 min late').isVisible(), 'same-day delay line');
+  const q = p.claimAsked[0];
+  ok(q && [...q.keys()].sort().join() === 'arr,claim,date,dep,from,to', 'lookup sends only the trip ' + (q && [...q.keys()].join()));
+  ok(q && q.get('claim') === 'ICE 1541' && q.get('from') === 'Köln Hbf' && q.get('dep') === '23:27' && q.get('arr') === '05:48' && q.get('date') === today, 'lookup asks for this trip');
+  await p.locator('input[type="time"]').nth(2).fill('07:40');
+  await p.waitForTimeout(500);
+  ok((await p.locator('input[type="time"]').nth(2).inputValue()) === '07:40', 'a typed time is not overwritten');
+  ok((await p.getByText('from Transitous live data').count()) === 0, 'source hint gone after editing');
+  // An older day: no lookup.
+  p.claimAsked.length = 0;
+  await p.goto(`${BASE}${EN}?${new URLSearchParams({ train: 'ICE 1541', on: 'Köln Hbf', off: 'Berlin Hbf', date: berlinDay(-3) })}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => document.querySelector('select')?.value === 'Köln Hbf');
+  await p.waitForTimeout(300);
+  ok(p.claimAsked.length === 0, 'no live lookup for a trip three days back');
+  ok(p.errors.length === 0, `no console errors (same day): ${p.errors.join(' | ')}`);
+  await p.context().close();
+}
+
+// 7. "Remember my details": kept in this browser only, restored on the next visit, deleted when unticked.
+{
+  const p = await makePage(390);
+  await p.goto(`${BASE}${EN}`, { waitUntil: 'networkidle' });
+  await p.getByLabel('First name').fill('Erika');
+  await p.getByLabel('IBAN').fill('DE89 3704 0044 0532 0130 00');
+  await p.getByLabel('Train', { exact: true }).fill('ICE 1541');
+  await p.getByRole('radio', { name: 'BahnCard 100' }).check();
+  await p.getByLabel('BahnCard number').fill('7081 4110');
+  const keep = p.getByRole('checkbox', { name: /Remember my details in this browser/ });
+  ok(!(await keep.isChecked()), 'remember is off by default');
+  ok((await p.evaluate(() => localStorage.getItem('zm-claim-details'))) === null, 'nothing stored before opting in');
+  await keep.check();
+  const stored = JSON.parse(await p.evaluate(() => localStorage.getItem('zm-claim-details')));
+  ok(stored && stored.first === 'Erika' && stored.iban.startsWith('DE89') && stored.ticketNo === '7081 4110' && !('date' in stored) && !('from' in stored) && !('act' in stored), 'stores details, not the trip ' + JSON.stringify(stored));
+  await p.reload({ waitUntil: 'networkidle' });
+  await p.waitForFunction(() => document.querySelector('input[autocomplete="given-name"]')?.value === 'Erika');
+  ok(await keep.isChecked(), 'remember still ticked on the next visit');
+  ok((await p.getByLabel('BahnCard number').inputValue()) === '7081 4110', 'BahnCard number restored');
+  ok((await p.getByLabel('Train', { exact: true }).inputValue()) === '', 'trip not restored');
+  await keep.uncheck();
+  ok((await p.evaluate(() => localStorage.getItem('zm-claim-details'))) === null, 'unticking deletes them');
+  await p.reload({ waitUntil: 'networkidle' });
+  await p.waitForTimeout(300);
+  ok((await p.getByLabel('First name').inputValue()) === '' && !(await keep.isChecked()), 'gone after reload');
+  ok(p.errors.length === 0, `no console errors (remember): ${p.errors.join(' | ')}`);
+  await p.context().close();
+}
+
+// 8. From the last-7-days strip: only the destination and the date.
+{
+  const p = await makePage(390);
+  await p.goto(`${BASE}${EN}?${new URLSearchParams({ train: 'ICE 1541', off: 'Berlin Hbf', date: '2026-12-01' })}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => document.querySelectorAll('select')[1]?.value === 'Berlin Hauptbahnhof');
+  ok((await p.locator('select').nth(0).inputValue()) === '', 'from left to the rider');
+  ok((await p.locator('input[type="time"]').nth(1).inputValue()) === '05:48', 'planned arrival filled');
+  await p.context().close();
+}
+
+// 9. Train page: the trip block (live, 75 min late at the rider's stop) and the last-7-days strip link the form.
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, timezoneId: 'Europe/Berlin' });
+  await mockLive(ctx, 'late', { trip: 'veryLate' });
+  await mockLast7(ctx, 'big');
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.goto(`${BASE}/train/ice-1541/?${new URLSearchParams({ on: 'Köln Hbf', off: 'Berlin Hbf' })}`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('.tr-claim a', { timeout: 8000 }).catch(() => null);
+  const href = await p.locator('.tr-claim a').getAttribute('href').catch(() => null);
+  const u = href ? new URL(href, BASE) : null;
+  ok(u && u.pathname === EN && u.searchParams.get('train') === 'ICE 1541' && u.searchParams.get('on') === 'Köln Hbf' && /Berlin/.test(u.searchParams.get('off')) && /^\d{2}:\d{2}$/.test(u.searchParams.get('act')) && u.searchParams.get('asof'), 'trip block links the form with the trip ' + href);
+  const wk = p.locator('.wk-claim a');
+  ok((await wk.count()) === 2, 'last-7-days strip: one link per day 60+ late at the last stop, none for a day that ended elsewhere: ' + (await wk.count()));
+  const w1 = new URL(await wk.first().getAttribute('href'), BASE);
+  ok(w1.searchParams.get('date') === days()[1] && w1.searchParams.get('off') === 'Berlin Südkreuz' && !w1.searchParams.has('on'), 'week link carries the day and the last stop ' + w1.search);
+  ok(!(await overflow(p)) && errs.length === 0, 'train page: no overflow, no errors ' + errs.join('|'));
+  await ctx.close();
+}
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 900 }, timezoneId: 'Europe/Berlin' });
+  await mockLive(ctx, 'late', { trip: 'late' });
+  await mockLast7(ctx, 'full');
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/train/ice-1541/?${new URLSearchParams({ on: 'Köln Hbf', off: 'Berlin Hbf' })}`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('.trip', { timeout: 8000 }).catch(() => null);
+  await p.waitForTimeout(400);
+  ok((await p.locator('.tr-claim').count()) === 0 && (await p.locator('.wk-claim').count()) === 0, 'no claim links for a 12-min delay and a week without 60+ days');
+  await ctx.close();
+}
+
 // 5. Links to the page: Compensation page, a train page's compensation fold, language switch, sitemap, llms.
 {
   const p = await makePage(390);
@@ -169,6 +280,10 @@ for (const w of [320, 1280]) {
   ok((await p.locator(`main a[href="${DE}"]`).count()) === 1, 'German Compensation page links the form');
   await p.goto(`${BASE}/train/ice-1541/`, { waitUntil: 'domcontentloaded' });
   ok((await p.locator(`[data-testid="train-rights"] a[href^="${EN}?train=ICE"]`).count()) === 1, 'train page fold links the form with the train');
+  for (const g of ['/compensation/train-cancelled/', '/de/entschaedigung/hotel-taxi-letzter-zug/']) {
+    await p.goto(`${BASE}${g}`, { waitUntil: 'domcontentloaded' });
+    ok((await p.locator(`main a[href="${g.startsWith('/de/') ? DE : EN}"]`).count()) === 1, `guide ${g} links the form`);
+  }
   await p.goto(`${BASE}${EN}`, { waitUntil: 'domcontentloaded' });
   ok((await p.locator(`a[hreflang="de"][href="${DE}"], link[hreflang="de"][href$="${DE}"]`).count()) >= 1, 'hreflang to the German page');
   const sm = await (await fetch(`${BASE}/sitemap.xml`)).text();

@@ -577,6 +577,12 @@ export function CompGuidePage({ id, lang }: { id: CompGuideId; lang: Lang }) {
             ))}
           </ol>
           <ClaimCta label={t("comp.cta")} />
+          <p className={s.formLink}>
+            <Link href={route(lang, "compensation", CLAIM_FORM_SLUG[lang])} prefetch={false}>
+              {t("cf.link")}
+            </Link>{" "}
+            {t("cf.sub")}
+          </p>
           <p>
             <Link href={parentPath} className={s.calcCta} prefetch={false}>
               {t("cg.calcLink")} <Arrow />

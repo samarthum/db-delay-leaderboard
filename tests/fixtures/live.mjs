@@ -61,6 +61,8 @@ export const TRIP = {
   onTime: (train) => ({ ok: true, train, run: { asOf: stamp(0), pd: stamp(20), pa: stamp(150), abroad: true, on: end({ pt: stamp(20) }), off: end({ pt: stamp(150), src: 'db' }) }, plan: {} }),
   // The stop abroad has no live data (feed without real time); the German end is cancelled.
   mixed: (train) => ({ ok: true, train, run: { asOf: stamp(0), pd: stamp(20), pa: stamp(150), abroad: true, on: end({ pt: stamp(20), live: false, late: null }), off: end({ pt: stamp(150), src: 'db', canc: true, late: null }) }, plan: {} }),
+  // Arrives 75 min late at the rider's stop (claim form link).
+  veryLate: (train) => ({ ok: true, train, run: { asOf: stamp(0), pd: stamp(-200), pa: stamp(-10), abroad: false, on: end({ pt: stamp(-200), late: 20, src: 'db' }), off: end({ pt: stamp(-10), late: 75, src: 'db' }) }, plan: {} }),
   // Not running in the live window.
   none: (train) => ({ ok: true, train, run: null, plan: {} }),
   disabled: () => ({ ok: false, error: 'disabled' }),
@@ -90,7 +92,8 @@ export async function mockLive(target, scenario = 'late', { now = null, trip = '
     let body;
     NOW = now;
     try {
-      if (train !== null && u.searchParams.has('on')) body = TRIP[trip](train);
+      if (u.searchParams.has('claim')) body = { ok: false, error: 'range' };
+      else if (train !== null && u.searchParams.has('on')) body = TRIP[trip](train);
       else if (train !== null) {
         const key = typeof scenario === 'string' ? scenario : (scenario[train] ?? scenario['*'] ?? 'unknown');
         body = TRAIN[key](train);

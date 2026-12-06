@@ -10,7 +10,9 @@ import { countryOf, hasHistory, type RawStop, type StopsIndex } from "@/lib/rout
 import { shortStation } from "@/lib/routeSlug";
 import { tripFromUrl, type TripParams } from "@/lib/trip";
 import { RouteName } from "./Arrow";
+import { claimFormHref } from "@/lib/claimLink";
 import { clockAfter, clockOf, dayWord } from "./LiveNow";
+import { TrackedLink } from "./WhatNow";
 
 export interface TripEnd {
   pt: string;
@@ -376,6 +378,24 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
         })}
       </div>
       {expectTime ? <p className="tr-expect">{t("trip.expectArr", { time: expectTime })}</p> : null}
+      {run && apiOn && apiOff && (run.on?.canc || run.off?.canc || (run.off?.live && (run.off.late ?? 0) >= 60)) ? (
+        <p className="tr-claim">
+          <TrackedLink
+            name="trip-claimform"
+            href={claimFormHref(lang, {
+              train,
+              on: apiOn,
+              off: apiOff,
+              pd: run.pd,
+              act:
+                run.off?.live && !run.off.canc && run.off.late != null ? clockAfter(run.off.pt, run.off.late) : undefined,
+              asOf: run.asOf,
+            })}
+          >
+            {t("cf.link")}
+          </TrackedLink>
+        </p>
+      ) : null}
       {run || credits.length > 0 ? (
         <p className="ln-src">
           {run ? t("trip.updated", { time: clockOf(run.asOf) }) : ""}

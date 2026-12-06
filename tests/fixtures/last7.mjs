@@ -28,6 +28,8 @@ export const WEEK = {
   cancel: [[3, 17], [0, 6], 'x', [1, 2], [9, 'x'], ['x', 11], [2, 15]],
   // One day ended early at another stop (and that end is named).
   other: [[2, 8], [0, 0], [4, 22, null, 'Hannover Hbf'], [1, 9], [0, -3], [7, 31], [0, 4]],
+  // 75 min late at the last stop on day 2, 120 on day 6 (claim form links), one day ended elsewhere (no link).
+  big: [[2, 8], [0, 75], [4, 22], [1, 9], [0, 64, null, 'Hannover Hbf'], [7, 120], [0, 4]],
   // Only one arrival measured.
   one: [null, null, null, [5, 12], null, null, null],
 };

@@ -26,8 +26,9 @@ import { makeT } from "@/lib/t";
 import s from "./ClaimForm.module.css";
 
 // The claim form page's form: the rider's trip, ticket, payment and address, filled into DB's own PDF in the browser
-// (lib/claimForm.ts). Nothing typed here is stored or sent; the only requests are the site's static stop index and
-// last-7-days files, which carry no personal data. Prefill from a train page: ?train=&on=&off=&date=&act=&asof=.
+// (lib/claimForm.ts). Personal details never leave the browser (unless the rider ticks "remember", they are not even
+// stored). Requests: the site's static stop index and last-7-days files, and for a trip that ran today the live
+// function with only the train, its two stations, date and planned times. Prefill: ?train=&on=&off=&date=&act=&asof=.
 
 const TRAIN_RE = /^(ICE|IC|EC|ECE|RJ|RJX|TGV|NJ|EN|FLX)\s*(\d{1,5})$/i;
 type Stop = { name: string; dep: number | null; arr: number | null };
@@ -44,9 +45,9 @@ function berlinToday(): string {
   );
   return `${p.year}-${p.month}-${p.day}`;
 }
-const nextDayOf = (iso: string) => {
+const nextDayOf = (iso: string, by = 1) => {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(y, m - 1, d + by)).toISOString().slice(0, 10);
 };
 const same = (a: string, b: string) => a === b || shortStation(a) === shortStation(b);
 const euro = (n: number, lang: Lang) =>
@@ -89,6 +90,31 @@ const EMPTY: ClaimInput = {
   signed: "",
 };
 
+/** Opt-in "remember my details": kept in this browser only (localStorage), never sent anywhere. */
+const KEEP = "zm-claim-details";
+const KEPT = ["pay", "holder", "iban", "bic", "first", "last", "street", "house", "postcode", "city", "country", "phone", "email", "englishReply", "ticket", "ticketNo", "birth"] as const;
+function keptOf(v: ClaimInput): Partial<ClaimInput> {
+  const out: Record<string, unknown> = {};
+  for (const k of KEPT) out[k] = v[k];
+  // An order number belongs to one trip; a BahnCard or season ticket number is worth keeping.
+  if (v.ticket !== "bc100" && v.ticket !== "season") delete out.ticketNo;
+  if (v.ticket !== "bc100") delete out.birth;
+  return out as Partial<ClaimInput>;
+}
+function readKept(): Partial<ClaimInput> | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEEP) ?? "null");
+    if (!raw || typeof raw !== "object") return null;
+    const out: Record<string, unknown> = {};
+    for (const k of KEPT) if (typeof raw[k] === typeof EMPTY[k]) out[k] = raw[k];
+    if (out.pay !== undefined && out.pay !== "money" && out.pay !== "voucher") delete out.pay;
+    if (out.ticket !== undefined && !["digital", "paper", "bc100", "season"].includes(out.ticket as string)) delete out.ticket;
+    return out as Partial<ClaimInput>;
+  } catch {
+    return null;
+  }
+}
+
 function Field({
   label,
   hint,
@@ -120,10 +146,11 @@ export function ClaimForm({ lang }: { lang: Lang }) {
     [freeFrom, setFreeFrom] = useState(false),
     [freeTo, setFreeTo] = useState(false),
     [nextDay, setNextDay] = useState(false),
-    [actSrc, setActSrc] = useState<{ kind: "live" | "week"; time?: string } | null>(null),
+    [actSrc, setActSrc] = useState<{ kind: "live" | "week" | "today"; time?: string } | null>(null),
     [fare, setFare] = useState(""),
     [retFare, setRetFare] = useState(false),
-    [state, setState] = useState<"idle" | "busy" | "error" | "need">("idle");
+    [state, setState] = useState<"idle" | "busy" | "error" | "need">("idle"),
+    [remember, setRemember] = useState(false);
   const want = useRef<{ on?: string; off?: string; act?: string; asof?: string } | null>(null),
     needRef = useRef<HTMLParagraphElement>(null);
   const set = <K extends keyof ClaimInput>(k: K, x: ClaimInput[K]) => setV((o) => ({ ...o, [k]: x }));
@@ -137,11 +164,14 @@ export function ClaimForm({ lang }: { lang: Lang }) {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search),
       date = q.get("date") ?? "";
+    const kept = readKept();
     setV((o) => ({
       ...o,
+      ...kept,
       date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : berlinToday(),
       signed: berlinToday(),
     }));
+    if (kept) setRemember(true);
     const tr = (q.get("train") ?? "").trim();
     if (TRAIN_RE.test(tr)) setTrain(tr.toUpperCase().replace(TRAIN_RE, "$1 $2"));
     want.current = {
@@ -151,6 +181,13 @@ export function ClaimForm({ lang }: { lang: Lang }) {
       asof: /^\d{2}:\d{2}$/.test(q.get("asof") ?? "") ? q.get("asof")! : undefined,
     };
   }, []);
+
+  const keptJson = remember ? JSON.stringify(keptOf(v)) : "";
+  useEffect(() => {
+    try {
+      if (keptJson) localStorage.setItem(KEEP, keptJson);
+    } catch {}
+  }, [keptJson]);
 
   // A known train: its stops (longest variant) from the site's stop index.
   const trainKey = TRAIN_RE.test(train.trim()) ? train.trim().toUpperCase().replace(TRAIN_RE, "$1 $2") : "";
@@ -184,6 +221,8 @@ export function ClaimForm({ lang }: { lang: Lang }) {
               arr: hhmm(list[b].arr!),
               act: w.act ?? o.act,
             }));
+          // From the last-7-days strip: only where the train ends is known.
+          else if (!w.on && b > 0) setV((o) => ({ ...o, to: list[b].name, arr: hhmm(list[b].arr!) }));
           if (w.act && w.asof) setActSrc({ kind: "live", time: w.asof });
           want.current = null;
         }
@@ -215,6 +254,30 @@ export function ClaimForm({ lang }: { lang: Lang }) {
       alive = false;
     };
   }, [trainKey, stops, freeTo, v.to, v.arr, v.act, v.date]);
+
+  // Actual arrival of a trip that ran today, at any of its stops, from live data (api/live.js ?claim=). Replaces a
+  // forecast carried in from the train page, never a time the rider typed.
+  const liveSrc = actSrc?.kind === "live";
+  useEffect(() => {
+    if (!trainKey || !stops || freeFrom || freeTo || !v.from || !v.to || !v.dep || !v.arr || !v.date) return;
+    if ((v.act && !liveSrc) || v.date < nextDayOf(berlinToday(), -1) || v.date > berlinToday()) return;
+    let alive = true;
+    const q = new URLSearchParams({ claim: trainKey, from: v.from, to: v.to, date: v.date, dep: v.dep, arr: v.arr });
+    fetch(`/api/live/?${q}`)
+      .then((r) => r.json())
+      .then((j: { ok: boolean; aa?: string | null; pa?: string }) => {
+        if (!alive || !j?.ok || !j.aa || !j.pa) return;
+        const aa = j.aa,
+          act = `${aa.slice(6, 8)}:${aa.slice(8, 10)}`;
+        setV((o) => (o.act && o.act !== v.act ? o : { ...o, act }));
+        setNextDay(aa.slice(0, 6) > j.pa.slice(0, 6));
+        setActSrc({ kind: "today" });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [trainKey, stops, freeFrom, freeTo, v.from, v.to, v.dep, v.arr, v.act, v.date, liveSrc]);
 
   const arrDate = v.date && v.dep && v.arr ? plannedArrivalDate(v) : v.date;
   const input: ClaimInput = useMemo(
@@ -302,7 +365,22 @@ export function ClaimForm({ lang }: { lang: Lang }) {
             />
           </Field>
           <Field label={c("claim.date")}>
-            <input className={s.input} type="date" required {...text("date")} />
+            <input
+              className={s.input}
+              type="date"
+              required
+              value={v.date}
+              onChange={(e) => {
+                const date = e.target.value;
+                // A looked-up arrival belongs to the old date.
+                if (actSrc && actSrc.kind !== "live") {
+                  setActSrc(null);
+                  setNextDay(false);
+                  return setV((o) => ({ ...o, date, act: "" }));
+                }
+                set("date", date);
+              }}
+            />
           </Field>
         </div>
         <p className={s.hint} role="status">
@@ -413,7 +491,7 @@ export function ClaimForm({ lang }: { lang: Lang }) {
                   value={v.act}
                   onChange={(e) => {
                     set("act", e.target.value);
-                    setActSrc((x) => (x?.kind === "week" ? null : x));
+                    setActSrc(null);
                   }}
                 />
               </Field>
@@ -426,7 +504,9 @@ export function ClaimForm({ lang }: { lang: Lang }) {
               <p className={s.hint}>
                 {actSrc.kind === "live"
                   ? c("claim.src.live", { time: actSrc.time ?? "" })
-                  : c("claim.src.week", { to: v.to })}
+                  : actSrc.kind === "today"
+                    ? c("claim.src.today", { to: v.to })
+                    : c("claim.src.week", { to: v.to })}
               </p>
             ) : null}
             {late !== null ? (
@@ -599,6 +679,23 @@ export function ClaimForm({ lang }: { lang: Lang }) {
           <input className={s.input} type="tel" {...text("phone", MAX.phone)} autoComplete="tel" />
         </Field>
         {lang === "en" ? box("englishReply", c("claim.english")) : null}
+        <label className={`${s.choice} ${s.keep}`}>
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => {
+              setRemember(e.target.checked);
+              if (!e.target.checked)
+                try {
+                  localStorage.removeItem(KEEP);
+                } catch {}
+            }}
+          />
+          <span>
+            {c("claim.remember")}
+            <small>{c("claim.rememberHint")}</small>
+          </span>
+        </label>
       </section>
 
       <div className={s.go}>
