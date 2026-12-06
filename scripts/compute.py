@@ -303,7 +303,7 @@ def build_stations(con, sources, months, p, stations_csv):
     select try_cast(db_id as integer) eva, lat, lon from (
       select db_id, try_cast(latitude as double) lat, try_cast(longitude as double) lon,
         row_number() over (partition by db_id order by try_cast(latitude as double) is null, is_main_station = 't' desc, try_cast(id as bigint), id) rn
-      from read_csv({sql_str(stations_csv)}, delim = ';', header = true, all_varchar = true, quote = '"')
+      from read_csv({sql_str(stations_csv)}, delim = ';', header = true, all_varchar = true, quote = '"', null_padding = true)
       where coalesce(db_id, '') <> '') where rn = 1""")
     log(f"stations: {con.execute('select count(*) from st').fetchone()[0]} in {time.time() - t0:.1f}s")
 
