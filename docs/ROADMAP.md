@@ -83,13 +83,12 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     pages carry the brand and point to that fold, also from the live box; search "flixtrain"/"flix" opens it; in the
     phone Menu and footer next to the Deutschlandticket. New `data/types.json` (per-type figures from `compute.py`,
     recounted by `verify_monthly.py`, cross-checked against `compensation.json` by the gate, committed by `monthly.yml`).
-    Rights + German review round 2 (5 Dec 2026): no must-fix in either, polish applied. Own share card from the same
-    figures as the page. **Left for the full view:** produce `types.json` from real data (`gh workflow run monthly.yml
-    --ref <branch off main> -f recompute=true`, a dry run on a branch; commit only `data/types.json` from its
-    `monthly-data` artifact), then build the full view and do a browser pass of the hub (both states) and an FLX train
-    page at 390/320/1280. Without it the hub's only figure is the 60+ share, against the headline rule: the owner's
-    explicit yes is needed to ship that lite view first. Optional: a round 3 read of the changed strings. Later: a
-    FlixTrain route view if FLX-only route figures are ever computed.
+    Rights + German review round 2 (5 Dec 2026) and round-3 DE spot-check (6 Dec 2026): no must-fix, polish applied.
+    Lite view, FLX train pages, search and gates browser-verified at 320/390/1280 px (`tests/e2e/flixtrain.mjs`). Own
+    share card from the same figures as the page. **Left for the full view:** produce `types.json` from real data
+    (`gh workflow run monthly.yml --ref <branch off main> -f recompute=true`, a dry run on a branch; commit only
+    `data/types.json` from its `monthly-data` artifact), then build and browser-check the full view. Later: a FlixTrain
+    route view if FLX-only route figures are ever computed.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

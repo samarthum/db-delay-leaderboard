@@ -147,11 +147,11 @@ export function FlixTrainPage({ lang }: { lang: Lang }) {
           </summary>
           <div className="body">
             {RIGHTS.map((k) => (
-              <p key={k}>
+              <p key={k} className="note">
                 <Rich text={t(k)} />
               </p>
             ))}
-            <p className="basis">
+            <p className="basis" style={{ marginTop: 12 }}>
               <Rich text={t("flx.r.src")} />
             </p>
           </div>

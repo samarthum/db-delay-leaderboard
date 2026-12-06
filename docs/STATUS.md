@@ -125,6 +125,7 @@ wholesale (see RULES).
 | `data/compare_monthly.py` | `last7.py`'s per-run logic on a September 2026 week of raw files vs piebro's monthly file (the 11-month history's source): per-ride first/last-stop delays must agree 98%+ exactly (PR-only job in `last7.yml`) | Hugging Face (Actions), or `--raw` + `--monthly` |
 | `e2e/skew.mjs` | Version skew: a tab on build A taps links, search suggestions, tabs, menu, recent list after `out/` is swapped for build B; a hung soft navigation ends as a full load. Builds twice (~2-3 min), leaves `out/` as a test build | none (own server on :4612) |
 | `e2e/whatnow.mjs` | "What now?" in every live state (off, next run, no delay, 12/25/70/130 min late, cancelled) on a ranked and a search-built train page, EN+DE, 390/320/1280: tier, closed fold, next-trains list and its single request, click logging, visible line count; FlixTrain excluded; the static per-train fold (in the HTML, numbers equal the data); the cancelled guide (hreflang, sitemap, linked). `OUT=dir` saves a screenshot per state | test server |
+| `e2e/flixtrain.mjs` | FlixTrain hub (`/flixtrain/`, `/de/flixtrain/`) at 320/390/1280 px, `#compensation` fold auto-open + paragraph spacing, FLX train pages (branded heading, no "DB's own rule", link to Flix fold, no DB claim link), `"flixtrain"` brand search, and switched-off waitlist/privacy gates (`/privacy/` 404, `/api/alerts/` 503) | test server |
 | `e2e/last7.mjs` | "The last 7 days" (57 checks) on card + train page in every data state against MOCKED `/last7/` (`tests/fixtures/last7.mjs`) | test server |
 | `tools/seo-check.py` | SEO invariants over a built `out/` (`python3 -I tests/tools/seo-check.py out [--all]`): title, description, canonical, hreflang, one h1, JSON-LD parses and stays on-site, FAQ equals the visible questions, robots/llms files, every llms link built, sitemap host, the FlixTrain hub titles and every FLX train page (brand in title and h1, links the Flix fold, never DB's claim pages). `--all` runs the cheap checks on every sitemap page | built `out/` |
 | `e2e/seo.mjs` | The same page types at 390 and 1280 px, EN + DE: console, overflow, one parsed JSON-LD graph that does not render, the Method questions still open | test server |
@@ -196,10 +197,8 @@ e2e at production; `CHROMIUM=` to pick a browser binary.
   (6 Dec 2026). To produce the file: `gh workflow run monthly.yml --ref <branch off main> -f recompute=true` (a dry
   run on a branch), check the job summary (gate, `types.json FLX/ICE+IC` lines) and commit only `data/types.json` from
   the `monthly-data` artifact (the other files stay as committed); after a merge, `gh workflow run monthly.yml -f
-  recompute=true` commits it to `main` (or the next month's run does). Then a browser pass of `/flixtrain/` and
-  `/de/flixtrain/` (both states, if lite stays as the fallback) and an FLX train page at 390, 320 and 1280 px: no
-  overflow, no console errors, German line lengths. This machine has no browser; the hub was only checked statically
-  over `out/`, and no e2e test covers it yet. Rights and German review round 2 (5 Dec 2026) returned no must-fix; the
-  polish strings and the reworded list heading, meta descriptions and llms line have not been re-read in place
-  (`docs/notes/compensation.md`).
+  recompute=true` commits it to `main` (or the next month's run does). The lite view, FLX train pages, brand search,
+  and switched-off waitlist/privacy gates were browser-verified at 320, 390 and 1280 px (`tests/e2e/flixtrain.mjs`),
+  and round-3 German review fixes were applied on 6 Dec 2026; once `data/types.json` is committed, do a browser pass
+  of the full view too.
 - `/more/` and `/de/mehr/` still exist (`noindex, follow`) but are unlinked (owner to decide: delete or redirect).

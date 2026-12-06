@@ -1191,6 +1191,9 @@ ul.plain li {
 .fold > .body {
   padding-bottom: 22px;
 }
+.fold > .body > p + p {
+  margin-top: 10px;
+}
 .fold > .body > .sec,
 .fold > .body > section {
   margin-top: 0;

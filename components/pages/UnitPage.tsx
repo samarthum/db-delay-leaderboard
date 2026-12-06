@@ -74,7 +74,7 @@ const FlixRightsLink = ({ lang }: { lang: Lang }) => {
       href={`${route(lang, "flixtrain")}#${FLIX_RIGHTS_ID}`}
       className="rowlink"
       prefetch={false}
-      style={{ marginTop: 14, borderTop: "1px solid var(--rule)" }}
+      style={{ marginTop: 14, borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}
     >
       <span>
         {tr("flx.unitLink")}
