@@ -31,7 +31,7 @@ export const PRIVACY_EN = {
   "privacy.device.h": "On your device",
   "privacy.device.p": "Saved trains, recently viewed pages and your settings on the Change trains page stay in your browser's local storage. They are not sent to us.",
   "privacy.alerts.h": "Delay alert waitlist",
-  "privacy.alerts.p1": "If you join the delay alert waitlist, we use your email address, the train number and language of the signup page, and the signup and confirmation details to tell you when delay alerts launch. Our legal basis is your consent (Art.\u00a06(1)(a) GDPR). Providing your email address is voluntary.",
+  "privacy.alerts.p1": "If you join the delay alert waitlist, we use your email address, the page you signed up on (such as a train or route), its language, and the signup and confirmation details to tell you when delay alerts launch. Our legal basis is your consent (Art.\u00a06(1)(a) GDPR). Providing your email address is voluntary.",
   "privacy.alerts.p2": "The form sends your signup directly to Buttondown, LLC (USA), our email processor. Buttondown sends the confirmation email and may process your IP address and referral data to prevent abuse. We only send launch emails to confirmed addresses. Transfers to the US are covered by the EU Standard Contractual Clauses in Buttondown’s data processing agreement (buttondown.com/legal/data-processing-agreement).",
   "privacy.alerts.p3": "We keep your entry on the waitlist until it closes or you unsubscribe. You can withdraw your consent any time by contacting {email} or using the unsubscribe link in a waitlist email. This does not affect processing that took place before withdrawal.",
   "privacy.affiliate.h": "Affiliate links",

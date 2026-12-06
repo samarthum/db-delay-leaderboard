@@ -60,7 +60,7 @@ import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
 import { FLIX_RIGHTS_ID, brandedTrainName, isFlixTrain } from "@/lib/flixtrain";
-import { AlertSignup } from "@/components/AlertSignup";
+import { AlertJumpLink, AlertSignup } from "@/components/AlertSignup";
 import { ALERTS_ACTION } from "@/lib/privacy";
 import cardStyles from "../search/SearchResult.module.css";
 
@@ -197,6 +197,7 @@ function TrainHead({
       <div className="titlerow" style={{ marginTop: kindLine ? 2 : 10 }}>
         <h1 className="h1">{brandedTrainName(name)}</h1>
         <div className="acts">
+          {ALERTS_ACTION && !isLine ? <AlertJumpLink lang={lang} /> : null}
           <SaveButton
             lang={lang}
             trackUrl={!isLine ? "trip" : undefined}
@@ -496,6 +497,9 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             abroadDest={abroadDest}
             usualAvg={t.minutes.avg}
           />
+          {ALERTS_ACTION && !isLine ? (
+            <AlertSignup action={ALERTS_ACTION} slug={slug} trainName={t.name} variant="train" lang={lang} />
+          ) : null}
           <h2 className="past-h">{tr("res.past", { span })}</h2>
           <Figure
             avg={t.minutes.avg}
@@ -547,7 +551,6 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
           </dl>
           {!isLine ? <TrainRights train={t.name} endsAbroad={endsAbroad} lang={lang} /> : null}
           {!isLine ? <ChangeLink name={t.name} lang={lang} /> : null}
-          {ALERTS_ACTION && !isLine ? <AlertSignup action={ALERTS_ACTION} slug={slug} lang={lang} /> : null}
         </div>
         <div className="aside">
           <section className="blk" aria-labelledby="distribution">
@@ -780,6 +783,9 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
             usualAvg={unit.avg}
             quiet
           />
+          {ALERTS_ACTION ? (
+            <AlertSignup action={ALERTS_ACTION} slug={slug} trainName={name} variant="train" lang={lang} />
+          ) : null}
           <h2 className="past-h">{tr("res.past", { span })}</h2>
           {swapHeadline ? (
             <>
@@ -877,7 +883,6 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           ) : null}
           <TrainRights train={name} endsAbroad={endsAbroad} lang={lang} />
           <ChangeLink name={name} lang={lang} />
-          {ALERTS_ACTION ? <AlertSignup action={ALERTS_ACTION} slug={slug} lang={lang} /> : null}
         </div>
         <div className="aside">
           <WeekdayBars values={unit.weekday} minRuns={params.searchMinWeekdayRuns} lang={lang} />

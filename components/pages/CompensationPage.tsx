@@ -10,6 +10,8 @@ import { Columns } from "../charts";
 import { CompCalc } from "../CompCalc";
 import s from "../Compensation.module.css";
 import { PageLd } from "../PageLd";
+import { AlertSignup } from "@/components/AlertSignup";
+import { ALERTS_ACTION } from "@/lib/privacy";
 
 const CLAIM_URL = "https://www.bahn.de/service/informationen-buchung/fahrgastrechte";
 const SOURCE_LINKS: Record<string, { key: Key; href: (l: Lang) => string }> = {
@@ -229,6 +231,9 @@ export function CompensationPage({ lang }: { lang: Lang }) {
             <b>{t("comp2.how.refused")}</b> {t("comp2.how.refusedSub")}
           </p>
         </section>
+        {ALERTS_ACTION ? (
+          <AlertSignup action={ALERTS_ACTION} pageKey="compensation" variant="claim" lang={lang} />
+        ) : null}
         <section className={s.block} aria-labelledby="c-counts">
           <h2 id="c-counts" className={s.h2}>
             {t("comp2.counts.title")}

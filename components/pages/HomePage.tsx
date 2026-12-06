@@ -11,6 +11,8 @@ import { Figure } from "../Figure";
 import { Rich } from "../Rich";
 import { Search } from "../search/Search";
 import { PageLd, SiteLd } from "../PageLd";
+import { AlertSignup } from "@/components/AlertSignup";
+import { ALERTS_ACTION } from "@/lib/privacy";
 
 export function HomePage({ lang }: { lang: Lang }) {
   const t = makeT(lang),
@@ -36,6 +38,7 @@ export function HomePage({ lang }: { lang: Lang }) {
             span: spanLabel(w.firstMonth, w.lastMonth, lang),
           })}
         />
+        {ALERTS_ACTION ? <AlertSignup action={ALERTS_ACTION} pageKey="home" variant="home" lang={lang} /> : null}
       </section>
       <section className="sec home-routes" aria-labelledby="top-routes">
         <h2 id="top-routes">{t("home.top.title")}</h2>

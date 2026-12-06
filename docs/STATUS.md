@@ -49,9 +49,11 @@ Privacy and delay alerts (`docs/notes/alerts.md`):
 - The privacy notice (`/privacy/`, `/de/datenschutz/`) publishes with the operator name and email and is linked in the
   footer. The Impressum (`/imprint/`, `/de/impressum/`) also needs a postal address. Unpublished routes are pruned from
   production builds. They can be viewed as drafts on previews.
-- Each train page has a one-field delay-alert waitlist when enabled. The browser posts the email, train slug and
-  language directly to Buttondown, which sends the confirmation email and manages the list. The legacy Blob
-  endpoint is disabled. The waitlist is for the launch email. Automated delay and claim notifications are future work.
+- When enabled, the delay-alert waitlist sits right below live/7-day status on every train page (plus an above-the-fold
+  bell jump button next to Star & Share), on domestic and cross-border route pages, on the homepages, and on the
+  Compensation and Claim Form pages. The browser posts the email, page/train/route context and language directly to
+  Buttondown, which sends the confirmation email and manages the list. The legacy Blob endpoint is disabled. The
+  waitlist is for the launch email; automated delay and claim notifications are future work.
 
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped. Switched-off voice search (`api/scribe-token.js`, `VoicePanel`, `lib/voice.ts`, `lib/spoken.ts`) was removed in Dec 2026.
 

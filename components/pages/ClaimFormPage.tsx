@@ -8,6 +8,8 @@ import { Arrow } from "../Arrow";
 import { ClaimForm } from "../ClaimForm";
 import s from "../Compensation.module.css";
 import { PageLd } from "../PageLd";
+import { AlertSignup } from "@/components/AlertSignup";
+import { ALERTS_ACTION } from "@/lib/privacy";
 
 /** Where riders claim online (same link as the Compensation page's button). */
 const ONLINE_URL = "https://www.bahn.de/service/informationen-buchung/fahrgastrechte";
@@ -39,6 +41,9 @@ export function ClaimFormPage({ lang }: { lang: Lang }) {
         <h1 className={s.h1}>{c("claim.h1")}</h1>
         <p className={s.sub}>{c("claim.lead")}</p>
         <ClaimForm lang={lang} />
+        {ALERTS_ACTION ? (
+          <AlertSignup action={ALERTS_ACTION} pageKey="claim-form" variant="claim" lang={lang} />
+        ) : null}
         <section className={s.block} aria-labelledby="claim-then">
           <h2 id="claim-then" className={s.h2}>
             {c("claim.then")}

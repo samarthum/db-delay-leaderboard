@@ -28,6 +28,8 @@ import { StopLine } from "../charts";
 import { CrossBorderTrainList, NearTime, OutLink, TrainList } from "../TrainList";
 import { RememberPage, SaveButton, StickyTitle } from "../PageTools";
 import { PageLd } from "../PageLd";
+import { AlertSignup } from "@/components/AlertSignup";
+import { ALERTS_ACTION } from "@/lib/privacy";
 
 export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
   const t = makeT(lang),
@@ -183,6 +185,16 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
               </OutLink>
             ) : null}
           </section>
+          {ALERTS_ACTION ? (
+            <AlertSignup
+              action={ALERTS_ACTION}
+              routeSlug={r.slug}
+              from={r.from}
+              to={r.to}
+              variant="route"
+              lang={lang}
+            />
+          ) : null}
         </div>
         <div className="aside">
           <div className="folds">
@@ -362,6 +374,16 @@ export function CrossBorderRoutePage({ r, lang }: { r: CrossBorderRoute; lang: L
               lang={lang}
             />
           </section>
+          {ALERTS_ACTION ? (
+            <AlertSignup
+              action={ALERTS_ACTION}
+              routeSlug={r.slug}
+              from={r.from}
+              to={r.to}
+              variant="route"
+              lang={lang}
+            />
+          ) : null}
         </div>
         <div className="aside">
           <div className="folds" style={{ marginTop: 18 }}>

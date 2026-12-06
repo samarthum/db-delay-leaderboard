@@ -1,23 +1,38 @@
-/* Delay-alert waitlist: one line, a field and a button, in the printed-timetable style (no card). */
+/* Delay-alert waitlist: crisp white hairline surface on paper, printed-timetable style. */
 .alerts {
-  margin-top: 28px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--card);
+  scroll-margin-top: 76px;
+}
+.alerts:target {
+  border-color: var(--ink);
 }
 .lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   max-width: 62ch;
   font-size: 16px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.38;
   color: var(--ink);
   text-wrap: pretty;
+}
+.icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--ink);
 }
 .form {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  margin-top: 10px;
+  margin-top: 12px;
   max-width: 480px;
 }
 .input {
@@ -27,7 +42,7 @@
   padding: 0 12px;
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  background: var(--card);
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 16px;
@@ -44,7 +59,7 @@
 }
 .consent {
   max-width: 62ch;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13px;
   line-height: 1.45;
   color: var(--muted);
@@ -52,4 +67,16 @@
 .consent a {
   color: var(--ink-2);
   text-underline-offset: 3px;
+}
+@media (max-width: 360px) {
+  .alerts {
+    padding: 14px;
+  }
+  .form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .button {
+    width: 100%;
+  }
 }
