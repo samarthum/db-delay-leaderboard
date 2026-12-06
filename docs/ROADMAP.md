@@ -96,9 +96,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     today's Transitous realtime at any stop, or the last-7-days file, delay and 25%/50% estimate), saved as a PDF to
     sign and post; personal details never sent, opt-in "remember my details" in the browser. Linked from "What now?",
     the "Your trip" block, the last-7-days strip (late/cancelled days), the per-train fold, the Compensation page and
-    every guide. Next if it gets used (`/out/claimform/*`, `/out/whatnow/*claimform/*`): ticket PDF import (read the
-    DB ticket in the browser to fill train, date, stations, order number and fare; needs a sample ticket), and the
-    post-trip "your train was 60+ late, claim now" email once the alerts waitlist is live (Next 2).
+    every guide. Next if it gets used (`/out/claimform/*`, `/out/whatnow/*claimform/*`): the post-trip "your train
+    was 60+ late, claim now" email once the alerts waitlist is live (Next 2). Dropped: ticket PDF import (owner, 6 Dec
+    2026: uploading a PDF is more work than typing the train; paper-form riders rarely have one).
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
