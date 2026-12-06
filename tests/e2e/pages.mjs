@@ -172,7 +172,7 @@ try {
     ok(await btn.getAttribute('aria-expanded') === 'true' && await menu.isVisible(), 'menu: opens on tap');
     ok((await p.locator('main h1').boundingBox()).y === y0 && (await p.locator('header').boundingBox()).height === hh0, 'menu: opening moves nothing');
     const links = await menu.locator('a').evaluateAll(as => as.map(a => a.getAttribute('href')));
-    ok(links.join() === '/compensation/,/deutschlandticket/,/recap/,/method/', 'menu: Compensation first, then Deutschlandticket, Recap, Method ' + links);
+    ok(links.join() === '/compensation/,/deutschlandticket/,/commuter-allowance/,/recap/,/method/', 'menu: Compensation first, then Deutschlandticket, Commuter allowance, Recap, Method ' + links);
     const mb = await menu.boundingBox(); ok(mb.x >= 0 && mb.x + mb.width <= 390, 'menu: inside the screen');
     await p.keyboard.press('Escape'); await p.waitForTimeout(100);
     ok(await menu.isHidden() && await btn.getAttribute('aria-expanded') === 'false', 'menu: Esc closes');

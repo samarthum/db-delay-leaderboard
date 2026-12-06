@@ -73,6 +73,13 @@ const PAGES: [RouteKey, string, string, string, string, string?][] = [
     "ice-ic",
   ],
   [
+    "commute",
+    "Commuter allowance 2026 by train",
+    "Pendlerpauschale 2026 mit der Bahn",
+    "The 2026 commuter allowance (38 cents per km from the first km), a calculator against the €1,230 lump sum and a Deutschlandticket, and commuter routes with their shortest road distance.",
+    "Die Pendlerpauschale 2026 (38 Cent pro Kilometer ab dem ersten), ein Rechner mit Vergleich zu 1.230 € Pauschbetrag und Deutschlandticket und Pendlerstrecken mit kürzester Straßenentfernung.",
+  ],
+  [
     "months",
     "Monthly punctuality reports",
     "Monatsberichte zur Pünktlichkeit",

@@ -51,6 +51,13 @@ export const FOOTER_LINKS: NavItem[] = [
     match: ["deutschlandticket"],
   },
   {
+    key: "commute",
+    label: "ct.nav",
+    sub: "ct.nav.sub",
+    href: at("commute"),
+    match: ["commuter-allowance"],
+  },
+  {
     key: "recap",
     label: "nav.recap",
     sub: "nav.recap.sub",
@@ -59,8 +66,9 @@ export const FOOTER_LINKS: NavItem[] = [
   },
   { key: "method", label: "nav.method", sub: "nav.method.sub", href: at("method"), match: ["method"] },
 ];
-// The Deutschlandticket page stays out of the desktop header, which has no room for a ninth item in German.
-export const DESKTOP: NavItem[] = [...TABS, ...FOOTER_LINKS.filter((i) => i.key !== "dticket")];
+// The Deutschlandticket and commuter-allowance pages stay out of the desktop header, which has no room for a ninth
+// item in German.
+export const DESKTOP: NavItem[] = [...TABS, ...FOOTER_LINKS.filter((i) => i.key !== "dticket" && i.key !== "commute")];
 
 const GERMAN: Record<string, string> = {
   strecke: "route",
@@ -77,6 +85,7 @@ const GERMAN: Record<string, string> = {
   umsteigen: "change",
   mehr: "more",
   entschaedigung: "compensation",
+  pendlerpauschale: "commuter-allowance",
 };
 export function isActive(item: NavItem, pathname: string): boolean {
   const parts = pathname.split("/").filter(Boolean),

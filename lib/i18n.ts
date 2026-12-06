@@ -20,7 +20,8 @@ export type RouteKey =
   | "change"
   | "more"
   | "compensation"
-  | "dticket";
+  | "dticket"
+  | "commute";
 
 const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
   en: {
@@ -41,6 +42,7 @@ const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
     more: "more",
     compensation: "compensation",
     dticket: "deutschlandticket",
+    commute: "commuter-allowance",
   },
   de: {
     home: "",
@@ -60,6 +62,7 @@ const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
     more: "mehr",
     compensation: "entschaedigung",
     dticket: "deutschlandticket",
+    commute: "pendlerpauschale",
   },
 };
 const COMP_SLUG_PAIRS: readonly [string, string][] = COMP_GUIDES.map((g) => [g.slug.en, g.slug.de]);

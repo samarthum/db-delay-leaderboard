@@ -17,6 +17,8 @@ import type { MonthReport } from "./months";
 import type { StationPageData } from "./stations";
 import type { CrossBorderRoute } from "./crossBorderRoutes";
 import { activeSections, dtNextPrice, dtPriceNow, dtToday, fmtEuro, sectionLabel } from "./dticket";
+import { getCommuteRoutes, type CommuteRoute } from "./commute";
+import { CT_DAYS, CT_FLAT, commute, euro, perDay } from "./commuteTax";
 import { makeT, type Key } from "./t";
 import { getCompGuideById, type CompGuideId } from "./compGuides";
 import { shortStation } from "./routeSlug";
@@ -222,6 +224,38 @@ export function dticketIcMetadata(lang: Lang): Metadata {
           })
         : t("dt.ic.seoDesc0"),
     path: route(lang, "dticket", "ice-ic"),
+  });
+}
+export function commuteMetadata(lang: Lang): Metadata {
+  const t = makeT(lang),
+    n = getCommuteRoutes().length,
+    title = t("ct.seoTitle", { n });
+  return pageMetadata({
+    lang,
+    title: absTitle(title),
+    socialTitle: title,
+    description: t("ct.seoDesc", { n, flat: euro(CT_FLAT, lang) }),
+    path: route(lang, "commute"),
+  });
+}
+export function commuteRouteMetadata(r: CommuteRoute, lang: Lang): Metadata {
+  const t = makeT(lang),
+    km = `${Math.floor(r.km)}\u00a0km`,
+    amount = euro(commute(r.km, CT_DAYS).allowance, lang),
+    title = t("ct.p.seoTitle", { home: r.home, work: r.work, km, amount });
+  return pageMetadata({
+    lang,
+    title: absTitle(title),
+    socialTitle: title,
+    description: t("ct.p.seoDesc", {
+      home: r.home,
+      work: r.work,
+      km,
+      day: euro(perDay(r.km), lang, 2),
+      amount,
+      days: CT_DAYS,
+    }),
+    path: route(lang, "commute", r.slug),
   });
 }
 export function trainsIndexMetadata(count: number, lang: Lang): Metadata {

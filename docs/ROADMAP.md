@@ -80,6 +80,10 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     ICE/IC trains", cancel/buy terms are owned by sellers). No affiliate: DB's Awin programme excludes the D-Ticket
     and TicketPlus+ pays about €1 per new customer. Research, sources and review rounds: `docs/notes/deutschlandticket.md`.
 
+26. Commuter allowance pages (6 Dec 2026, branch `claude/project-thread-or6m4w`): hub `/commuter-allowance/` with a
+    calculator and 125 town-pair pages (shortest road distance, allowance, Deutschlandticket vs allowance, delay at both
+    stations). Mid-tail and town-pair searches; head terms belong to the tax sites. Notes: `docs/notes/commuter-allowance.md`.
+
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
@@ -131,6 +135,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 
 ## Revenue (Dec 2026)
 - Deutschlandticket: no worthwhile referral found (DB Awin 14964 excludes it; TicketPlus+ about €1 per new customer). A direct deal with a seller (they get €2.72 per ticket sold, likely €2.99 from 2027) is the only route; the owner would ask.
+- Commuter allowance: a tax-software referral fits (WISO Steuer via Awin 17387, smartsteuer via Awin 15043); the owner applies, and first checks the Transitous non-commercial condition. Then one `rel="sponsored"` line under the calculator.
 - Route pages link to bahn.de's journey search (`lib/booking.ts`). Next: an affiliate programme (Trainline / Omio / DB via Awin; the owner applies), then swap the URL and use `rel="sponsored"`.
 - Train pages for live trains lead with "today" in title and description (searches are "ICE 614 heute").
 - Later: delay alerts by email (a list we own), once traffic is bigger. Display ads not worth it at ~200 visitors/day.
