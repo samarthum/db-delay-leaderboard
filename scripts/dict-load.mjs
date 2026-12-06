@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY = /^\s*(?:"([^"]+)"|([A-Za-z_][\w]*))\s*:\s*"((?:[^"\\]|\\.)*)"\s*,?\s*$/;
 
-/** Dictionaries kept out of the shared client dictionary: "alerts" (the waitlist form), "privacy" (server only). */
-export const GROUPS = ["alerts", "privacy"];
+/** Dictionaries kept out of the shared client dictionary: "alerts" (the waitlist form), "privacy" (server only),
+ * "claim" (the claim form page). */
+export const GROUPS = ["alerts", "privacy", "claim"];
 
 export function loadDict(lang, group = "") {
   const name = group ? `${group}-${lang}.ts` : `${lang}.ts`;

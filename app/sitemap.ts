@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { COMP_GUIDES } from "@/lib/compGuides";
+import { CLAIM_FORM_SLUG, COMP_GUIDES } from "@/lib/compGuides";
 import { getCommuteSlugs } from "@/lib/commute";
 import { getCrossBorderRoutes } from "@/lib/crossBorderRoutes";
 import { getAllTrainSlugs, getLast7AsOf, getRoutes, getStats, getUnitSlugs } from "@/lib/data";
@@ -42,6 +42,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...FRESH_PAGES.flatMap((key) => entry((l) => route(l, key), freshDate)),
     ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), archiveDate)),
     ...COMP_GUIDES.flatMap((g) => entry((l) => route(l, "compensation", g.slug[l]), archiveDate)),
+    ...entry((l) => route(l, "compensation", CLAIM_FORM_SLUG[l]), archiveDate),
     ...entry((l) => route(l, "dticket", "ice-ic"), archiveDate),
     ...getCommuteSlugs().flatMap((slug) => entry((l) => route(l, "commute", slug), archiveDate)),
     ...getMonthSlugs().flatMap((slug) => entry((l) => route(l, "month", slug), archiveDate)),

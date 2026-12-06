@@ -111,10 +111,14 @@ try {
         await wn.locator('summary').click();
         ok((await wn.locator('details li').count()) >= 2, `${tag}: rules inside the fold`);
         const link = wn.locator('p a[href*="compensation"], p a[href*="entschaedigung"]').first();
+        // 60+, 120+ and cancelled: the claim form, filled in with this train, its stops and today's date.
+        const form = wn.locator('p a[href*="claim-form/?"], p a[href*="fahrgastrechte-formular/?"]');
+        ok((await form.count()) === (s.wn === '20' ? 0 : 1), `${tag}: claim form link only from 60 min or cancelled`);
+        if (s.wn !== '20') ok(/train=ICE\+\d+&on=.+&off=.+&date=20\d\d-\d\d-\d\d/.test((await form.first().getAttribute('href')) ?? ''), `${tag}: claim form link carries the trip`);
         await p.evaluate(() => document.addEventListener('click', (e) => e.preventDefault(), { capture: true, once: true }));
         await link.click();
         const q = await p.evaluate(() => JSON.stringify(window.vaq || []));
-        ok(/\/out\/whatnow\/(guide-|comp)/.test(q), `${tag}: click logged as /out/whatnow/ pageview (${q.slice(0, 120)})`);
+        ok(/\/out\/whatnow\/(guide-|comp|claimform)/.test(q), `${tag}: click logged as /out/whatnow/ pageview (${q.slice(0, 120)})`);
       } else {
         ok(routeCalls === 0, `${tag}: no route board request (${routeCalls})`);
       }

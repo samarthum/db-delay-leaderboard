@@ -521,6 +521,16 @@
   text-decoration: none;
   text-align: center;
 }
+.formLink {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.formLink a {
+  font-weight: 600;
+  color: var(--ink);
+}
 .refused {
   margin-top: 14px;
   font-size: 15px;

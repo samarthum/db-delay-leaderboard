@@ -166,6 +166,8 @@ export const DE: Record<Key, string> = {
   "comp2.how.2Sub": "Oder per Post mit dem Fahrgastrechte-Formular. Du kannst Geld statt eines Gutscheins verlangen. Die DB muss innerhalb eines Monats zahlen.",
   "comp2.how.3": "Nicht zu lange warten",
   "comp2.how.3Sub": "Die Frist der DB: 12 Monate nach der Fahrt.",
+  "cf.link": "Fahrgastrechte-Formular ausfüllen",
+  "cf.sub": "Für den Antrag per Post: auf dem Handy ausfüllen, ausdrucken, unterschreiben.",
   "comp2.how.refused": "Die DB hat abgelehnt?",
   "comp2.how.refusedSub": "Leg zuerst Widerspruch beim Servicecenter Fahrgastrechte der DB ein. Danach hilft dir die Schlichtungsstelle Reise & Verkehr kostenlos weiter. Du kannst dich auch beim Eisenbahn-Bundesamt beschweren.",
   "comp2.often.oneIn": "1 von {n}",

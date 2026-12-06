@@ -165,6 +165,8 @@ export const EN = {
   "comp2.how.2Sub": "Or by post with the passenger rights form. You can ask for money instead of a voucher, and DB has to pay within a month.",
   "comp2.how.3": "Do it soon",
   "comp2.how.3Sub": "DB's deadline is 12 months after the trip.",
+  "cf.link": "Fill in DB's claim form",
+  "cf.sub": "For a claim by post: on your phone, ready to sign.",
   "comp2.how.refused": "DB said no?",
   "comp2.how.refusedSub": "Object to DB's Servicecenter Fahrgastrechte first. Then the Schlichtungsstelle Reise & Verkehr can help, free of charge. You can also complain to the Eisenbahn-Bundesamt.",
   "comp2.often.oneIn": "1 in {n}",

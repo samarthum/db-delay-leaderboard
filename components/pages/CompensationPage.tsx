@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { COMP_GUIDES, getCompGuideById, type CompGuideId } from "@/lib/compGuides";
+import { CLAIM_FORM_SLUG, COMP_GUIDES, getCompGuideById, type CompGuideId } from "@/lib/compGuides";
 import { getCompensation, getRoutes } from "@/lib/data";
 import { fmtInt, fmtShare, fmtShare1, monthLabel, monthShort, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
@@ -219,6 +219,12 @@ export function CompensationPage({ lang }: { lang: Lang }) {
             ))}
           </ol>
           <ClaimCta label={t("comp.cta")} />
+          <p className={s.formLink}>
+            <Link href={route(lang, "compensation", CLAIM_FORM_SLUG[lang])} prefetch={false}>
+              {t("cf.link")}
+            </Link>{" "}
+            {t("cf.sub")}
+          </p>
           <p className={s.refused}>
             <b>{t("comp2.how.refused")}</b> {t("comp2.how.refusedSub")}
           </p>

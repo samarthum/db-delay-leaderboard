@@ -13,6 +13,9 @@ export type CompGuideSpec = {
   sources: readonly ("eu" | "evo3" | "evo11" | "dbRules" | "dbZugbindung" | "dbTerms" | "soep" | "eba")[];
 };
 
+/** The claim form page sits next to the guides: /compensation/claim-form/, /de/entschaedigung/fahrgastrechte-formular/. */
+export const CLAIM_FORM_SLUG: Record<Lang, string> = { en: "claim-form", de: "fahrgastrechte-formular" };
+
 export const COMP_GUIDES: readonly CompGuideSpec[] = [
   {
     id: "cancelled",

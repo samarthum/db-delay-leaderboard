@@ -1,0 +1,244 @@
+.form {
+  margin-top: 8px;
+}
+.sec {
+  margin-top: 34px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+.h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 700;
+  font-stretch: 88%;
+}
+.field {
+  display: block;
+  min-width: 0;
+  margin-top: 14px;
+}
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.opt {
+  font-weight: 400;
+  color: var(--muted);
+}
+.input,
+.money {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+select.input {
+  padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+    linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 21px,
+    calc(100% - 13px) 21px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+input.input[type="date"],
+input.input[type="time"] {
+  line-height: 45px;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:focus,
+.money:focus-within {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--mark);
+}
+.input[aria-invalid="true"] {
+  border-color: var(--late);
+}
+.short {
+  width: 6em;
+}
+.money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.money span {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.money input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+}
+.hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.hint:empty {
+  display: none;
+}
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+  align-items: end;
+}
+.street {
+  grid-template-columns: 1fr 88px;
+}
+.town {
+  grid-template-columns: 110px 1fr;
+}
+.group {
+  margin: 22px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 16px;
+  line-height: 1.35;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.group .choice:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+.choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.choice small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.pair .legend {
+  grid-column: 1 / -1;
+}
+.pair .choice {
+  border-bottom: 1px solid var(--rule);
+}
+.inline {
+  height: 48px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+}
+.result {
+  margin-top: 14px;
+  padding: 2px 0 2px 14px;
+  border-left: 4px solid var(--track);
+}
+.result[data-zone="60"] {
+  border-left-color: #f3c64b;
+}
+.result[data-zone="120"] {
+  border-left-color: var(--warn);
+}
+.lateLine {
+  font-size: 20px;
+  font-weight: 750;
+  font-stretch: 88%;
+}
+.est {
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.est b {
+  font-size: 18px;
+}
+.fold {
+  margin-top: 14px;
+}
+.fold :global(.body) .choice:first-child {
+  border-top: 0;
+}
+.warn,
+.bad {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.bad {
+  color: var(--late);
+  font-weight: 600;
+}
+.bad:focus {
+  outline: 0;
+}
+.go {
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 2px solid var(--ink);
+}
+.dl {
+  width: 100%;
+  min-height: 54px;
+  font-size: 17px;
+}
+.dl:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.dl:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--mark);
+}
+@media (max-width: 359px) {
+  .row2 {
+    grid-template-columns: 1fr;
+  }
+  .street {
+    grid-template-columns: 1fr 76px;
+  }
+  .town {
+    grid-template-columns: 92px 1fr;
+  }
+}

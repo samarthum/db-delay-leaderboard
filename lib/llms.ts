@@ -1,4 +1,5 @@
-import { COMP_GUIDES } from "./compGuides";
+import { CLAIM_FORM_SLUG, COMP_GUIDES } from "./compGuides";
+import { makeClaimT } from "./dict/claim";
 import { getCrossBorderRoutes } from "./crossBorderRoutes";
 import { getAllTrainSlugs, getCompensation, getFlixHub, getLast7AsOf, getRoutes, getStats } from "./data";
 import { fmt1, fmtInt, fmtShare1, monthLong, spanLabel } from "./format";
@@ -169,10 +170,14 @@ const topStations = (n: number, lang: Lang = "en") =>
     );
 const compGuideLines = (lang: Lang) => {
   const t = makeT(lang);
-  return COMP_GUIDES.map(
-    (g) =>
-      `- [${t(`${g.prefix}.navTitle` as Key)}](${url(lang, "compensation", g.slug[lang])}): ${t(`${g.prefix}.navSub` as Key)}`,
-  );
+  const c = makeClaimT(lang);
+  return [
+    ...COMP_GUIDES.map(
+      (g) =>
+        `- [${t(`${g.prefix}.navTitle` as Key)}](${url(lang, "compensation", g.slug[lang])}): ${t(`${g.prefix}.navSub` as Key)}`,
+    ),
+    `- [${c("claim.navTitle")}](${url(lang, "compensation", CLAIM_FORM_SLUG[lang])}): ${c("claim.navSub")}`,
+  ];
 };
 
 function latestMonthLines(lang: Lang = "en"): string[] {

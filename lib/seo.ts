@@ -30,7 +30,8 @@ import { getCommuteRoutes, type CommuteRoute } from "./commute";
 import { CT_CAP, CT_DAYS, CT_FLAT, commute, euro, perDay } from "./commuteTax";
 import { makeT, type Key } from "./t";
 import { makePrivacyT } from "./dict/privacy";
-import { getCompGuideById, type CompGuideId } from "./compGuides";
+import { CLAIM_FORM_SLUG, getCompGuideById, type CompGuideId } from "./compGuides";
+import { makeClaimT } from "./dict/claim";
 import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
 import { unitName, type SearchUnit } from "./searchCore";
@@ -202,6 +203,17 @@ export function compGuideMetadata(id: CompGuideId, lang: Lang): Metadata {
     socialTitle: title,
     description: t(`${g.prefix}.seoDesc` as Key),
     path: route(lang, "compensation", g.slug[lang]),
+  });
+}
+export function claimFormMetadata(lang: Lang): Metadata {
+  const t = makeClaimT(lang),
+    title = t("claim.seoTitle");
+  return pageMetadata({
+    lang,
+    title: absTitle(title),
+    socialTitle: title,
+    description: t("claim.seoDesc"),
+    path: route(lang, "compensation", CLAIM_FORM_SLUG[lang]),
   });
 }
 export function dticketMetadata(lang: Lang): Metadata {

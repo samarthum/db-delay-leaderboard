@@ -1,4 +1,4 @@
-import { COMP_GUIDES } from "./compGuides";
+import { CLAIM_FORM_SLUG, COMP_GUIDES } from "./compGuides";
 
 export type Lang = "en" | "de";
 export const LANGS: readonly Lang[] = ["en", "de"] as const;
@@ -74,7 +74,10 @@ const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
     imprint: "impressum",
   },
 };
-const COMP_SLUG_PAIRS: readonly [string, string][] = COMP_GUIDES.map((g) => [g.slug.en, g.slug.de]);
+const COMP_SLUG_PAIRS: readonly [string, string][] = [
+  ...COMP_GUIDES.map((g): [string, string] => [g.slug.en, g.slug.de]),
+  [CLAIM_FORM_SLUG.en, CLAIM_FORM_SLUG.de],
+];
 
 export const segment = (lang: Lang, key: RouteKey) => SEGMENT[lang][key];
 export const route = (lang: Lang, key: RouteKey, slug?: string) => {

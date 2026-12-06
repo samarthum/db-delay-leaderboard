@@ -3,11 +3,12 @@
 import { pageview } from "@vercel/analytics";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
+import { claimFormHref } from "@/lib/claimLink";
 import { getCompGuideById, type CompGuideId } from "@/lib/compGuides";
 import { liveColor } from "@/lib/colors";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT, type Key } from "@/lib/t";
-import { clockOf, type LiveRun } from "./LiveNow";
+import { clockAfter, clockOf, type LiveRun } from "./LiveNow";
 import s from "./WhatNow.module.css";
 
 export function TrackedLink({
@@ -182,6 +183,24 @@ export function WhatNow({
             ))}
           </ul>
           <p className={s.links}>
+            {tier !== "20" ? (
+              <TrackedLink
+                name="claimform"
+                href={claimFormHref(lang, {
+                  train,
+                  on: from,
+                  off: to,
+                  pd: run.pd,
+                  act:
+                    run.pa && run.arrLive !== false && !run.arrCanc && !run.canc && run.lateArr != null
+                      ? clockAfter(run.pa, run.lateArr)
+                      : undefined,
+                  asOf: run.asOf,
+                })}
+              >
+                {t("cf.link")}
+              </TrackedLink>
+            ) : null}
             {g ? (
               <TrackedLink name={`guide-${g.id}`} href={route(lang, "compensation", g.slug[lang])}>
                 {t(`${g.prefix}.navTitle` as Key)}

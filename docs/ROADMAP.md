@@ -91,6 +91,14 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     town-pair pages (shortest road distance, allowance, Deutschlandticket vs allowance, delay at both stations).
     Mid-tail and town-pair searches; head terms belong to the tax sites. Notes: `docs/notes/commuter-allowance.md`.
 
+28. Claim form page (Dec 2026): `/compensation/claim-form/` and `/de/entschaedigung/fahrgastrechte-formular/` fill
+    DB's own Fahrgastrechte-Formular in the browser (trip from the train's stops, actual arrival from the live forecast
+    or the last-7-days file, delay and 25%/50% estimate), saved as a PDF to sign and post; nothing stored or sent.
+    Linked from "What now?" (60+/120+/cancelled), the per-train compensation fold and the Compensation page. Next steps
+    if it gets used (`/out/claimform/*` pageviews): fill it from the rider's own stops on a train page (`TripEnds`),
+    keep today's live arrival after the train has arrived (DB drops it from the changes feed), and the post-trip
+    "your train was 60+ late, claim now" email once the alerts waitlist is live (Next 2).
+
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.

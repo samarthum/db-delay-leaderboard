@@ -137,3 +137,26 @@ Owner brief: DB makes this bureaucratic; explain with diagrams and visuals, not 
   reviewers' own, but nobody has read it in place yet: a short round 3 on only the changed strings (r3 DE, r4, r.src,
   and the non-rights `flx.trains`, `flx.trains.sub`, `seo.flx.desc`/`descLite`, the llms lite line) is cheap.
 
+
+## Claim form page (6 Dec 2026, `/compensation/claim-form/`)
+- Why: the owner asked for "one click and it gets filed" after a tweet about an assistant that spotted a 105-min delay
+  and pointed to the claim. Filing for riders is out: DB has no claims API, online claims need the rider's own DB
+  login, and claiming on someone's behalf is a legal service (RDG). So the page does everything up to the signature:
+  it fills DB's own form in the browser, with the trip, delay and estimate worked out, and stores or sends nothing.
+- Forms: DB's files, unchanged, from bahn.de/fahrgastrechte (read 6 Dec 2026):
+  `https://cms.static-bahn.de/wmedia/redaktion/aushaenge/fahrgastrechte/Fahrgastrechte-Formular_deutsch-feb25-2.pdf`
+  (sha256 4a30f9c7…) and `…/Fahrgastrechte-Formular_englisch_feb25-2.pdf` (sha256 3a7e8878…). 60 AcroForm fields,
+  same names in both; radio options differ by language, so `lib/claimForm.ts` selects them by position. Text fields
+  have comb max lengths (station 26, names 20, postcode 5, …): values are clipped, long foreign postcodes go in front
+  of the town, and characters outside WinAnsi lose their accents (Helvetica). When DB publishes a new edition, rerun
+  the field dump (pdf-lib `getForm().getFields()`), update the hashes in `tests/unit/claim-form.mjs`, and check the
+  mapping.
+- Data honesty: DB's Timetables API drops changes once a train has left a station, so there is no reliable actual
+  arrival after the fact. The page takes it from the train page's live forecast (labelled with its time), from the
+  last-7-days file (only at the train's last stop), or from the rider.
+- Reviews (files in `~/reports/zugmonitor-claimform/`): German r1 18 findings (2 wrong: "Prognose um {time}" read as
+  the arrival time; a bracketed hint with a capital and full stop), all applied; rights r1 9 must-fix, applied: enclose
+  a COPY of season tickets/BahnCard (paper tickets: the original); online claims only for bahn.de/DB Navigator
+  bookings; "did not travel" keeps "at the destination"; riders who changed trains must be able to enter their ticket's
+  destination ("Another station"); no "under 60 min: nothing" line for season tickets (they can add up 20+ min
+  delays); ", Germany" in the English address. Deutschlandticket belongs under "Zeitkarte" on DB's form.

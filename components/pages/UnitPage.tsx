@@ -46,6 +46,7 @@ import { Figure } from "../Figure";
 import { Rich } from "../Rich";
 import { RouteText } from "../RouteText";
 import { TrainShare } from "../ShareButton";
+import { claimFormHref } from "@/lib/claimLink";
 import { TrackedLink } from "../WhatNow";
 import wnStyles from "../WhatNow.module.css";
 import { Columns, StopLine } from "../charts";
@@ -115,6 +116,9 @@ function TrainRights({ train, endsAbroad, lang }: { train: string; endsAbroad: b
           <p className={wnStyles.links}>
             <TrackedLink name="static-comp" href={route(lang, "compensation")}>
               {t("wn.calc")}
+            </TrackedLink>
+            <TrackedLink name="static-claimform" href={claimFormHref(lang, { train })}>
+              {t("cf.link")}
             </TrackedLink>
             {links.map((g) => (
               <TrackedLink
