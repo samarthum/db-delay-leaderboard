@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 5 December 2026 (waitlist branch, review round 2 fixes). Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated: 6 December 2026 (FlixTrain hub, lite view, and the switched-off waitlist merged to main). Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -43,7 +43,7 @@ Analytics & edge protection (Nov 2026):
 - Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
 - Vercel Firewall (Hobby plan, 2 active custom rules): `Block scrapers and bots on /api/` (`403` on `/api/*` for the China Unicom `AS4837` / `Chrome/99.0.4844.51` / JA4 `t13d190900_9dc949149365_97f8aa674fd9` scraper and crawlers ignoring `robots.txt`), plus `Rate limit /api/live/ per IP` (`429` above 30 req/min/IP).
 
-Built but switched off (Dec 2026, `docs/notes/alerts.md`):
+Built but switched off (on main since 6 Dec 2026, `docs/notes/alerts.md`):
 - Privacy page (`/privacy/`, `/de/datenschutz/`, EN + DE: hosting and logs, Web Analytics, live times, device storage,
   emails, rights). Publishes, with a footer link, as soon as the owner sets `NEXT_PUBLIC_CONTROLLER_NAME` / `_ADDRESS` /
   `_EMAIL` (real values; dummies such as Max Mustermann are refused) in Vercel, independent of the waitlist (the site
@@ -192,8 +192,8 @@ e2e at production; `CHROMIUM=` to pick a browser binary.
   60+ and cancellations against ICE+IC, month chart) has never been built with real figures. Until then the hub's only
   figure is the 60+ share (FLX 16.0% against ICE 7.2%), which breaks the RULES headline order (average first, 15+
   second); no other verified FLX figure for the window exists in committed data (`compensation.json` also has a 120+
-  share, 5.0%, left out: one number per view, and it would not fix the order). Shipping the lite view first needs the
-  owner's explicit yes. To produce the file: `gh workflow run monthly.yml --ref flixtrain-hub -f recompute=true` (a dry
+  share, 5.0%, left out: one number per view, and it would not fix the order). The lite view went live on the owner's yes
+  (6 Dec 2026). To produce the file: `gh workflow run monthly.yml --ref <branch off main> -f recompute=true` (a dry
   run on a branch), check the job summary (gate, `types.json FLX/ICE+IC` lines) and commit only `data/types.json` from
   the `monthly-data` artifact (the other files stay as committed); after a merge, `gh workflow run monthly.yml -f
   recompute=true` commits it to `main` (or the next month's run does). Then a browser pass of `/flixtrain/` and

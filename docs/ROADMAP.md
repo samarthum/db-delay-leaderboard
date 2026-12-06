@@ -78,14 +78,14 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     ticket counts. Picked from the "Beyond delays" research (D-Ticket searches ~165k/month; the open gap is "which
     ICE/IC trains", cancel/buy terms are owned by sellers). No affiliate: DB's Awin programme excludes the D-Ticket
     and TicketPlus+ pays about €1 per new customer. Research, sources and review rounds: `docs/notes/deutschlandticket.md`.
-26. FlixTrain hub (5 Dec 2026, branch `flixtrain-hub`): `/flixtrain/` + `/de/flixtrain/` with FlixTrain against DB's
+26. FlixTrain hub (built 5 Dec 2026, lite view on main since 6 Dec 2026): `/flixtrain/` + `/de/flixtrain/` with FlixTrain against DB's
     ICE and IC, every FLX train, and a closed "Compensation from FlixTrain" fold (claim with Flix, not DB); FLX train
     pages carry the brand and point to that fold, also from the live box; search "flixtrain"/"flix" opens it; in the
     phone Menu and footer next to the Deutschlandticket. New `data/types.json` (per-type figures from `compute.py`,
     recounted by `verify_monthly.py`, cross-checked against `compensation.json` by the gate, committed by `monthly.yml`).
     Rights + German review round 2 (5 Dec 2026): no must-fix in either, polish applied. Own share card from the same
-    figures as the page. **Left before the merge:** produce `types.json` from real data (`gh workflow run monthly.yml
-    --ref flixtrain-hub -f recompute=true`, a dry run on a branch; commit only `data/types.json` from its
+    figures as the page. **Left for the full view:** produce `types.json` from real data (`gh workflow run monthly.yml
+    --ref <branch off main> -f recompute=true`, a dry run on a branch; commit only `data/types.json` from its
     `monthly-data` artifact), then build the full view and do a browser pass of the hub (both states) and an FLX train
     page at 390/320/1280. Without it the hub's only figure is the 60+ share, against the headline rule: the owner's
     explicit yes is needed to ship that lite view first. Optional: a round 3 read of the changed strings. Later: a
@@ -96,7 +96,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
 2. **Notifications** ("your 08:14 is +20"). Needs a server that checks saved trains on a schedule plus push or email.
    Owner: wait until there is traffic (it costs money and upkeep).
-   First step built, switched off (Dec 2026, branch `late-alerts-signup`): an email waitlist on every train page and a
+   First step built, switched off (on main since 6 Dec 2026): an email waitlist on every train page and a
    privacy page (`docs/notes/alerts.md`). The privacy page can go live alone: set the three `NEXT_PUBLIC_CONTROLLER_*`
    env vars after German review, a clean privacy review round, the DPF list check and the DPA question to
    privacy@vercel.com; add an Impressum once there is any income aim (Hobby is non-commercial only). The waitlist, in
