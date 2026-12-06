@@ -1,5 +1,5 @@
 // End-to-end checks for the FlixTrain hub (/flixtrain/, /de/flixtrain/), FLX train pages,
-// brand search ("flixtrain"), #compensation fold auto-open, and switched-off waitlist/privacy gates.
+// brand search ("flixtrain"), #compensation fold auto-open.
 //   node tests/tools/serve.mjs &   then   node tests/e2e/flixtrain.mjs
 import { chromium } from 'playwright';
 
@@ -80,7 +80,6 @@ for (const [url, foldHref] of [
   const flixLink = p.locator(`main a[href="${foldHref}"]`);
   ok((await flixLink.count()) === 1, `${url}: links to ${foldHref}`);
   ok((await p.locator('main a[href="/compensation/"], main a[href="/de/entschaedigung/"]').count()) === 0, `${url}: no DB compensation link`);
-  ok((await p.locator('[data-testid="alert-signup"]').count()) === 0, `${url}: waitlist form hidden while off`);
   ok((await ov(p)) <= 0.5, `${url}: no overflow (${await ov(p)})`);
   // Clicking the Flix compensation link lands on the hub with the fold open
   await flixLink.click();
@@ -106,15 +105,6 @@ for (const [url, foldHref] of [
   await p.context().close();
 }
 
-// 5. Switched-off waitlist & unpublished privacy gates
-for (const [path, method, want] of [
-  ['/privacy/', 'GET', 404],
-  ['/de/datenschutz/', 'GET', 404],
-  ['/api/alerts/', 'POST', 503],
-]) {
-  const r = await fetch(BASE + path, { method });
-  ok(r.status === want, `gate ${method} ${path} -> ${r.status} (want ${want})`);
-}
 
 await b.close();
 console.log(`flixtrain: ${pass} passed, ${fail} failed`);

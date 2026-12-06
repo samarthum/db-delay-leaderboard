@@ -79,7 +79,7 @@ await test("next.config.mjs stops the build on a placeholder Impressum value, no
   assert.throws(() => loadConfig({ NEXT_PUBLIC_IMPRINT_VAT: "TBD" }), /NEXT_PUBLIC_IMPRINT_VAT/);
 });
 
-await test("postbuild: Impressum pruned with the privacy page, kept as a draft on preview, kept when published", async () => {
+await test("postbuild: the privacy notice can publish independently of the Impressum", async () => {
   assert.deepEqual(PRIVACY_DIRS, ["privacy", "de/datenschutz", "imprint", "de/impressum"]);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "legal-out-"));
   const make = () => {
@@ -97,6 +97,13 @@ await test("postbuild: Impressum pruned with the privacy page, kept as a draft o
     assert.deepEqual(prunePrivacy(tmp, { VERCEL_ENV: "preview" }), { published: false, draft: true, removed: [] });
     make();
     assert.deepEqual(prunePrivacy(tmp, { VERCEL_ENV: "production", LEGAL_DRAFT: "1" }), { published: false, removed: PRIVACY_DIRS });
+    make();
+    const noAddress = { ...CONTROLLER, NEXT_PUBLIC_CONTROLLER_ADDRESS: "" };
+    assert.deepEqual(prunePrivacy(tmp, noAddress), { published: true, removed: ["imprint", "de/impressum"] });
+    assert.ok(fs.existsSync(path.join(tmp, "de/datenschutz/index.html")));
+    assert.ok(!fs.existsSync(path.join(tmp, "de/impressum/index.html")));
+    make();
+    assert.deepEqual(prunePrivacy(tmp, { ...noAddress, VERCEL_ENV: "preview" }), { published: true, draft: true, removed: [] });
     make();
     assert.deepEqual(prunePrivacy(tmp, CONTROLLER), { published: true, removed: [] });
     assert.ok(fs.existsSync(path.join(tmp, "de/impressum/index.html")));

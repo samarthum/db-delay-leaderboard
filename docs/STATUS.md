@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 6 December 2026 (FlixTrain hub, switched-off waitlist, Impressum/legal pages, and commuter allowance pages merged to main). Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated: 6 December 2026 (Buttondown waitlist and standalone privacy notice). Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -45,29 +45,13 @@ Analytics & edge protection (Nov 2026):
 - Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
 - Vercel Firewall (Hobby plan, 2 active custom rules): `Block scrapers and bots on /api/` (`403` on `/api/*` for the China Unicom `AS4837` / `Chrome/99.0.4844.51` / JA4 `t13d190900_9dc949149365_97f8aa674fd9` scraper and crawlers ignoring `robots.txt`), plus `Rate limit /api/live/ per IP` (`429` above 30 req/min/IP).
 
-Built but switched off (on main since 6 Dec 2026, `docs/notes/alerts.md`):
-- Privacy page (`/privacy/`, `/de/datenschutz/`, EN + DE: hosting and logs, Web Analytics, live times, device storage,
-  emails, rights). Publishes, with a footer link, as soon as the owner sets `NEXT_PUBLIC_CONTROLLER_NAME` / `_ADDRESS` /
-  `_EMAIL` (real values; dummies such as Max Mustermann are refused) in Vercel, independent of the waitlist (the site
-  already processes personal data). Before that: German review and a clean privacy review round, DPF list check, the
-  DPA-on-Hobby question to privacy@vercel.com, and an Impressum once there is any income aim (Hobby is
-  non-commercial only); see `docs/notes/alerts.md` "Publishing the privacy page alone". Until then the routes are
-  removed from `out/` after the build (`scripts/postbuild.mjs`, which reads the same env files as `next build`), so
-  they are real 404s. Its strings live in a server-only dictionary (`lib/dict/privacy-{en,de}.ts`) and the form's in
-  `lib/dict/alerts-{en,de}.ts`, so the shared client dictionary chunk is unchanged from main.
-- Impressum (`/imprint/`, `/de/impressum/`, `docs/notes/legal.md`): provider, contact, optional phone, KvK number and
-  VAT ID (`NEXT_PUBLIC_IMPRINT_PHONE` / `_KVK` / `_VAT`). Same gate and prune as the privacy page; both go live
-  together with "Privacy" and "Legal notice" footer links. On Vercel preview builds (or `LEGAL_DRAFT=1`) both pages show a
-  draft with bracketed placeholders, noindex, while the details are unset; never on production. The privacy page has
-  an affiliate section ready (shown once `AFFILIATE_NETWORKS` in `lib/privacy.ts` names a programme). Hosting and
-  email comparison, what the law needs for an NL-resident owner and the lawyer list: `docs/notes/legal.md`.
-- "Tell me when this train is late" waitlist on every train page (`components/AlertSignup.tsx`, `api/alerts.js`, one
-  private Vercel Blob per signup). Cannot be switched on yet: it needs the privacy page, a confirmation email at signup
-  (double opt-in; no email service exists, `DOUBLE_OPT_IN = false` in `lib/alerts-config.cjs` fails the build and
-  closes the API), a private Blob store in Frankfurt, a Firewall rate limit (Hobby has one rate-limit rule, used by
-  `/api/live`), a scheduled retention purge (`scripts/alerts-export.mjs --purge waitlist|live`, workflow template in
-  the notes, needs a token secret the owner adds) and the owner's OK for the visible consent line. With the flags off
-  the form, its JS and its CSS are not in any page and the API answers 503.
+Privacy and delay alerts (`docs/notes/alerts.md`):
+- The privacy notice (`/privacy/`, `/de/datenschutz/`) publishes with the operator name and email and is linked in the
+  footer. The Impressum (`/imprint/`, `/de/impressum/`) also needs a postal address. Unpublished routes are pruned from
+  production builds. They can be viewed as drafts on previews.
+- Each train page has a one-field delay-alert waitlist when enabled. The browser posts the email, train slug and
+  language directly to Buttondown, which sends the confirmation email and manages the list. The legacy Blob
+  endpoint is disabled. The waitlist is for the launch email. Automated delay and claim notifications are future work.
 
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped. Switched-off voice search (`api/scribe-token.js`, `VoicePanel`, `lib/voice.ts`, `lib/spoken.ts`) was removed in Dec 2026.
 
@@ -86,10 +70,9 @@ The live-feed collector service (`docs/notes/live-and-international.md`) is stop
 | --- | --- |
 | `LIVE_ENABLED=1`, `DB_CLIENT_ID`, `DB_API_KEY` | DB Timetables API (DB API Marketplace, free plan, 60 calls/min) for all live features. Without them `/api/live/` answers `{ok:false,error:"disabled"}` and pages show no live parts. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL if a custom domain is added (build-time). |
-| `NEXT_PUBLIC_CONTROLLER_NAME`, `NEXT_PUBLIC_CONTROLLER_ADDRESS`, `NEXT_PUBLIC_CONTROLLER_EMAIL` (build-time) | Controller details for the privacy page (`docs/notes/alerts.md`). Unset today: the privacy routes are 404. Set all three (real values, no placeholders) to publish it. |
+| `NEXT_PUBLIC_CONTROLLER_NAME`, `NEXT_PUBLIC_CONTROLLER_EMAIL`, `NEXT_PUBLIC_CONTROLLER_ADDRESS` (build-time) | Name and email publish the privacy notice. A postal address also publishes the Impressum. |
 | `NEXT_PUBLIC_IMPRINT_PHONE`, `NEXT_PUBLIC_IMPRINT_KVK`, `NEXT_PUBLIC_IMPRINT_VAT` (build-time, optional) | Extra Impressum lines (`docs/notes/legal.md`); unset = left out; a placeholder value fails the build. `LEGAL_DRAFT=1` shows the draft view locally. |
-| `NEXT_PUBLIC_ALERTS_ENABLED=1` (build- and run-time), `ALERTS_ENABLED=1` (run-time) | Delay-alert waitlist form and its API. Unset today. The build fails with the first set unless the controller details are set and double opt-in is built; the API needs both flags plus the same conditions. |
-| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when the owner connects the private waitlist Blob store (not created yet). |
+| `NEXT_PUBLIC_ALERTS_ENABLED=1`, `NEXT_PUBLIC_ALERTS_BUTTONDOWN_USERNAME` (build-time) | Enables the train-page form when the privacy notice is publishable. The username is the public Buttondown signup destination. |
 
 For local live testing put the same names in `.env.local` (git-ignored) and start the test server with
 `node --env-file=.env.local tests/tools/serve.mjs`.
@@ -136,7 +119,8 @@ wholesale (see RULES).
 | `data/compare_monthly.py` | `last7.py`'s per-run logic on a September 2026 week of raw files vs piebro's monthly file (the 11-month history's source): per-ride first/last-stop delays must agree 98%+ exactly (PR-only job in `last7.yml`) | Hugging Face (Actions), or `--raw` + `--monthly` |
 | `e2e/skew.mjs` | Version skew: a tab on build A taps links, search suggestions, tabs, menu, recent list after `out/` is swapped for build B; a hung soft navigation ends as a full load. Builds twice (~2-3 min), leaves `out/` as a test build | none (own server on :4612) |
 | `e2e/whatnow.mjs` | "What now?" in every live state (off, next run, no delay, 12/25/70/130 min late, cancelled) on a ranked and a search-built train page, EN+DE, 390/320/1280: tier, closed fold, next-trains list and its single request, click logging, visible line count; FlixTrain excluded; the static per-train fold (in the HTML, numbers equal the data); the cancelled guide (hreflang, sitemap, linked). `OUT=dir` saves a screenshot per state | test server |
-| `e2e/flixtrain.mjs` | FlixTrain hub (`/flixtrain/`, `/de/flixtrain/`) at 320/390/1280 px, `#compensation` fold auto-open + paragraph spacing, FLX train pages (branded heading, no "DB's own rule", link to Flix fold, no DB claim link), `"flixtrain"` brand search, and switched-off waitlist/privacy gates (`/privacy/` 404, `/api/alerts/` 503) | test server |
+| `e2e/flixtrain.mjs` | FlixTrain hub (`/flixtrain/`, `/de/flixtrain/`) at 320/390/1280 px, `#compensation` fold auto-open + paragraph spacing, FLX train pages (branded heading, no "DB's own rule", link to Flix fold, no DB claim link), `"flixtrain"` brand search | test server |
+| `e2e/alert-signup.mjs` | EN/DE train page forms at 320/390/1280 px, native validation, intercepted Buttondown submission, live privacy notice, disabled legacy API | enabled build |
 | `e2e/claim-form.mjs` | Claim form page: prefill from a train-page link (stops, times, live forecast), same-day live arrival (mocked `?claim=`, only trip fields sent, typed time kept), "remember my details" (stored, restored, deleted), destination-only prefill, claim links in the trip block and last-7-days strip (mocked live and week), guide links, last-7-days actual arrival, delay and estimate, IBAN check, "Another station", unknown and FlixTrain trains, the downloaded PDF's fields (EN and DE), pdf-lib loaded only on click, 320/390/1280 layouts, links from the Compensation page and train pages, hreflang, sitemap, llms. `SHOTS=dir` saves screenshots | test server |
 | `unit/claim-form.mjs` | `lib/claimForm.ts`: DB's blank forms unchanged (SHA-256), every field filled and read back with pdf-lib for both editions (late, did not travel, cut short, voucher, BahnCard 100, paper ticket, long station names, foreign postcode, unprintable characters), delay across midnight, Art. 19 shares, IBAN check | none |
 | `unit/live-claim.mjs` | `api/live.js ?claim=` against a mock Transitous on a fixed clock: board at the boarding station, the right train (not ICE 1090 for ICE 109), arrival at the rider's stop (also when spelt differently, matched by planned time), cancelled stop, not arrived yet, older than today, unknown station, departure-time mismatch, 2-min trip cache, input validation | none |

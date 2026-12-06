@@ -143,17 +143,25 @@ try {
     for (const bad of ["mailto:a@b.de", "a@b@c.de", "a@1.2.3.4", "a@b_c.de", "ä".repeat(33) + "@x.de", "a@münchen", "a@-x.de", null, 7])
       assert.equal(config.normaliseEmail(bad), null, String(bad));
   });
-  await test("build guard: form flag needs controller details and double opt-in; flag off never blocks", async () => {
+  const LIST = { NEXT_PUBLIC_ALERTS_BUTTONDOWN_USERNAME: "zugmonitor-list" };
+  const ENABLED = { NEXT_PUBLIC_ALERTS_ENABLED: "1", ...LIST, ...CONTROLLER, NEXT_PUBLIC_CONTROLLER_ADDRESS: "" };
+  await test("form needs privacy contact and a valid Buttondown username, while leaving the Blob API off", async () => {
     assert.deepEqual(config.buildProblems({}), []);
     assert.deepEqual(config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "0" }), []);
-    const noDetails = config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "1" }, true);
-    assert.equal(noDetails.length, 1);
-    assert.match(noDetails[0], /NEXT_PUBLIC_CONTROLLER_NAME/);
-    const noOptIn = config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER });
-    assert.equal(config.DOUBLE_OPT_IN, false, "double opt-in is not built yet");
-    assert.equal(noOptIn.length, 1);
-    assert.match(noOptIn[0], /double opt-in/);
-    assert.deepEqual(config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER }, true), []);
+    const noContact = config.buildProblems({ NEXT_PUBLIC_ALERTS_ENABLED: "1", ...LIST });
+    assert.equal(noContact.length, 1);
+    assert.match(noContact[0], /NEXT_PUBLIC_CONTROLLER_NAME/);
+    assert.match(noContact[0], /NEXT_PUBLIC_CONTROLLER_EMAIL/);
+    assert.doesNotMatch(noContact[0], /NEXT_PUBLIC_CONTROLLER_ADDRESS/);
+    assert.deepEqual(config.buildProblems(ENABLED), []);
+    assert.equal(config.signupAction(ENABLED), "https://buttondown.com/api/emails/embed-subscribe/zugmonitor-list");
+    assert.equal(config.signupAction({ ...ENABLED, NEXT_PUBLIC_ALERTS_ENABLED: "0" }), null);
+    for (const username of ["", "https://other.invalid", "../user", "user?foo=bar"]) {
+      const bad = { ...ENABLED, NEXT_PUBLIC_ALERTS_BUTTONDOWN_USERNAME: username };
+      assert.equal(config.signupAction(bad), null);
+      assert.match(config.buildProblems(bad)[0], /NEXT_PUBLIC_ALERTS_BUTTONDOWN_USERNAME/);
+    }
+    assert.equal(config.apiOpen({ ...ENABLED, ALERTS_ENABLED: "1" }), false);
   });
   const loadConfig = (env) =>
     execFileSync(process.execPath, ["--input-type=module", "-e", "await import('./next.config.mjs')"], {
@@ -165,7 +173,8 @@ try {
     assert.doesNotThrow(() => loadConfig({}));
     assert.doesNotThrow(() => loadConfig(CONTROLLER), "controller details alone (privacy page only) build");
     assert.throws(() => loadConfig({ NEXT_PUBLIC_ALERTS_ENABLED: "1" }), /NEXT_PUBLIC_CONTROLLER_NAME/);
-    assert.throws(() => loadConfig({ NEXT_PUBLIC_ALERTS_ENABLED: "1", ...CONTROLLER }), /double opt-in/);
+    assert.throws(() => loadConfig({ ...ENABLED, NEXT_PUBLIC_ALERTS_BUTTONDOWN_USERNAME: "" }), /NEXT_PUBLIC_ALERTS_BUTTONDOWN_USERNAME/);
+    assert.doesNotThrow(() => loadConfig(ENABLED));
   });
   await test("next.config.mjs stubs the form out while the flag is off", async () => {
     const off = (await import(`../../next.config.mjs?off=${Date.now()}`)).default;
@@ -234,43 +243,6 @@ try {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
-  await test("form source: POST to the API, disabled until hydrated, one live region, inert trap", async () => {
-    const src = fs.readFileSync(path.join(ROOT, "components/AlertSignup.tsx"), "utf8");
-    assert.match(src, /method="post"/);
-    assert.match(src, /action="\/api\/alerts\/"/);
-    assert.match(src, /disabled=\{!ready \|\| state === "sending"\}/);
-    assert.match(src, /role="status"/);
-    assert.ok(!/role="alert"/.test(src), "no second live region");
-    assert.match(src, /inert/);
-    assert.match(src, /name="gp_hp"/);
-    assert.ok(!/name="website"/.test(src), "no autofill-prone trap name");
-    assert.match(src, /autoComplete="off"/);
-  });
-  await test("form source: a returning visitor sees alert.known, never the 'just emailed' line", async () => {
-    const src = fs.readFileSync(path.join(ROOT, "components/AlertSignup.tsx"), "utf8");
-    assert.match(src, /state === "known" \? <p className=\{s\.done\}>\{t\("alert\.known"\)\}<\/p>/);
-    assert.equal((src.match(/t\("alert\.done"\)/g) ?? []).length, 1, "alert.done only for a signup just made");
-    const { loadDict } = await import("../../scripts/dict-load.mjs");
-    assert.equal(loadDict("en", "alerts").map.get("alert.known"), "You've signed up for this train.");
-    assert.equal(loadDict("de", "alerts").map.get("alert.known"), "Du hast dich für diesen Zug eingetragen.");
-    for (const lang of ["en", "de"]) assert.ok(!/\bsoon\b|\bbald\b|coming/i.test(loadDict(lang, "alerts").map.get("alert.lead")), "no roadmap claim");
-  });
-  await test("form source: the client email check uses the API's local-part rule", async () => {
-    const src = fs.readFileSync(path.join(ROOT, "components/AlertSignup.tsx"), "utf8");
-    const atom = src.match(/const ATOM = "((?:[^"\\]|\\.)*)"/)?.[1];
-    assert.ok(atom, "ATOM in AlertSignup.tsx");
-    assert.equal(JSON.parse(`"${atom}"`), config.LOCAL_ATOM);
-    const body = src.match(/const EMAIL_OK = new RegExp\(`(.*)`, "iu"\);/)?.[1];
-    const clientOk = new RegExp(body.replace(/\$\{ATOM\}/g, config.LOCAL_ATOM).replace(/\\\\/g, "\\"), "iu");
-    for (const e of ["jörg@müller.de", "info@xn--mller-kva.de", "a.b+c@x.de", "=x@x.de", "josé@correo.es"]) {
-      assert.ok(clientOk.test(e), `client accepts ${e}`);
-      assert.ok(config.normaliseEmail(e), `API accepts ${e}`);
-    }
-    for (const e of ["a..b@x.de", ".a@x.de", "a.@x.de", "<s>@x.de", "a b@x.de", "mailto:a@x.de", "a@b", "a@b.c"]) {
-      assert.ok(!clientOk.test(e), `client refuses ${e}`);
-      assert.equal(config.normaliseEmail(e), null, `API refuses ${e}`);
-    }
-  });
   await test("dictionaries: privacy and waitlist strings are out of the shared client dictionary", async () => {
     const { loadDict } = await import("../../scripts/dict-load.mjs");
     for (const lang of ["en", "de"]) {
@@ -280,9 +252,7 @@ try {
     const page = fs.readFileSync(path.join(ROOT, "components/pages/PrivacyPage.tsx"), "utf8");
     assert.ok(!/^\s*["']use client["']/.test(page), "PrivacyPage is a server component");
     assert.match(page, /from "@\/lib\/dict\/privacy"/);
-    const priv = fs.readFileSync(path.join(ROOT, "lib/privacy.ts"), "utf8");
-    assert.match(priv, /WAITLIST_MONTHS = config\.WAITLIST_MONTHS/, "one source for the retention numbers");
-    assert.match(priv, /UNCONFIRMED_DAYS = config\.UNCONFIRMED_DAYS/);
+
   });
 
   // ---- API gate: 503, nothing written, unless every switch is on ----

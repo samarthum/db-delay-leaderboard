@@ -105,19 +105,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
 2. **Notifications** ("your 08:14 is +20"). Needs a server that checks saved trains on a schedule plus push or email.
    Owner: wait until there is traffic (it costs money and upkeep).
-   First step built, switched off (on main since 6 Dec 2026): an email waitlist on every train page and a
-   privacy page (`docs/notes/alerts.md`). The privacy page can go live alone: set the three `NEXT_PUBLIC_CONTROLLER_*`
-   env vars after German review, a clean privacy review round, the DPF list check and the DPA question to
-   privacy@vercel.com. Impressum built (Dec 2026, `docs/notes/legal.md`), goes live with the same values; before any
-   income: Vercel Pro (recommended over a Cloudflare move), KvK registration, a second contact channel (phone),
-   and a Transitous permission question (its policy is non-commercial). Email service for double opt-in:
-   Scaleway Transactional Email recommended (EU, pay as you go). The waitlist, in
-   this order: privacy page live and the DPA confirmed for Hobby (or Pro) -> private Blob store in Frankfurt ->
-   Firewall rate limit on `POST /api/alerts` (Hobby has one rate-limit rule, already used by `/api/live`: Pro, or share
-   that rule) -> choose an email service (free tier, owner's account) and build the confirmation email at signup
-   (double opt-in, separate task with a fixed requirements list in the notes; then `DOUBLE_OPT_IN = true`) ->
-   scheduled retention purge (workflow template in the notes, token secret added by the owner) -> owner's OK for the
-   visible consent line -> set the two flags. Open: an e2e suite for the form (Playwright was not available).
+   The delay-alert waitlist uses Buttondown's hosted confirmation flow (`docs/notes/alerts.md`). When alerts are
+   ready, email confirmed subscribers once. Design a separate opt-in for recurring alerts or post-trip claim
+   reminders, with an explicit date and destination stop. Close and clear the launch list when that rollout ends.
 
 ## Data gaps found by the home redesign (story: "how has my train been doing lately?")
 - ~~Last 7 days per train~~: done (item 9), from piebro's raw files (updated every 6 h), not the stopped collector.
@@ -167,4 +157,4 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - Commuter allowance: a tax-software referral fits (WISO Steuer via Awin 17387, smartsteuer via Awin 15043); the owner applies, and first checks the Transitous non-commercial condition. Then one `rel="sponsored"` line under the calculator.
 - Route pages link to bahn.de's journey search (`lib/booking.ts`). Next: an affiliate programme (Trainline / Omio / DB via Awin; the owner applies), then swap the URL and use `rel="sponsored"`.
 - Train pages for live trains lead with "today" in title and description (searches are "ICE 614 heute").
-- Delay alerts by email (a list we own): waitlist built and switched off, see Next item 2. Display ads not worth it at ~200 visitors/day.
+- Delay alerts by email (a list we own): Buttondown waitlist, see Next item 2. Display ads not worth it at ~200 visitors/day.

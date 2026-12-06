@@ -15,7 +15,9 @@ const config = require("../lib/alerts-config.cjs");
 // @next/env is a dependency of next (next/package.json), so resolve it from next's own location: that works whether
 // npm hoisted it to node_modules/@next/env (as today) or nested it under node_modules/next/node_modules.
 const { loadEnvConfig } = createRequire(require.resolve("next/package.json"))("@next/env");
-export const PRIVACY_DIRS = ["privacy", "de/datenschutz", "imprint", "de/impressum"];
+const NOTICE_DIRS = ["privacy", "de/datenschutz"];
+const IMPRINT_DIRS = ["imprint", "de/impressum"];
+export const PRIVACY_DIRS = [...NOTICE_DIRS, ...IMPRINT_DIRS];
 
 /** The env `next build` sees for the project at root: process.env plus its .env files (production mode). */
 export function buildEnv(root = ROOT) {
@@ -24,19 +26,20 @@ export function buildEnv(root = ROOT) {
 }
 
 export function prunePrivacy(outDir, env = process.env) {
-  const missing = config.missingController(config.controllerFrom(env));
-  if (!missing.length) return { published: true, removed: [] };
+  const controller = config.controllerFrom(env);
+  const published = config.missingPrivacyContact(controller).length === 0;
+  const imprintPublished = config.missingController(controller).length === 0;
   // Preview builds keep the draft view (bracketed placeholders, noindex); production never has one.
-  if (config.legalDraft(env)) return { published: false, draft: true, removed: [] };
+  if (config.legalDraft(env, imprintPublished)) return { published, draft: true, removed: [] };
   const removed = [];
-  for (const d of PRIVACY_DIRS) {
+  for (const d of [...(published ? [] : NOTICE_DIRS), ...(imprintPublished ? [] : IMPRINT_DIRS)]) {
     const p = path.join(outDir, d);
     if (fs.existsSync(p)) {
       fs.rmSync(p, { recursive: true, force: true });
       removed.push(d);
     }
   }
-  return { published: false, removed };
+  return { published, removed };
 }
 
 /** The npm postbuild step for the project at root; returns null when root has no out/. */
@@ -53,10 +56,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     process.exit(1);
   }
   console.log(
-    r.published
-      ? "postbuild: privacy page and Impressum published (controller details set)"
-      : r.draft
-      ? "postbuild: privacy page and Impressum kept as a draft with placeholders (preview build, controller details unset)"
-      : `postbuild: privacy page and Impressum not published (controller details unset), removed ${r.removed.map((d) => `/${d}/`).join(", ") || "nothing"}`,
+    `postbuild: privacy notice ${r.published ? "published" : "unpublished"}` +
+      (r.draft ? ", keeping legal drafts on preview" : "") +
+      (r.removed.length ? `, removed ${r.removed.map((d) => `/${d}/`).join(", ")}` : ""),
   );
 }

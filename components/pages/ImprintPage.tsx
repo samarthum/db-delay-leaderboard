@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { route, type Lang } from "@/lib/i18n";
-import { LEGAL_DRAFT, LEGAL_SHOWN, PRIVACY_PUBLISHED, PRIVACY_VERSION, shownController, shownImprint } from "@/lib/privacy";
+import { IMPRINT_DRAFT, IMPRINT_SHOWN, IMPRINT_PUBLISHED, PRIVACY_VERSION, shownController, shownImprint } from "@/lib/privacy";
 import { imprintMetadata } from "@/lib/seo";
 import { makePrivacyT } from "@/lib/dict/privacy";
 import { PageLd } from "../PageLd";
@@ -15,14 +15,14 @@ const telHref = (phone: string) => `tel:${phone.replace(/\(0\)/g, "").replace(/[
 
 /**
  * Impressum (/imprint/, /de/impressum/): who runs the site and how to reach them (Art. 3:15d BW, § 5 DDG; see
- * docs/notes/legal.md). Same gate as the privacy page: published once the controller details are set, a draft with
+ * docs/notes/legal.md). Published once the controller name, address and email are set, a draft with
  * bracketed placeholders on preview builds, otherwise not found and removed from out/ by scripts/postbuild.mjs.
  * The details are plain text, not folds: the law wants them easy to see (a deliberate exception to RULES.md).
  */
 export function ImprintPage({ lang }: { lang: Lang }) {
-  if (!LEGAL_SHOWN) notFound();
+  if (!IMPRINT_SHOWN) notFound();
   const t = makePrivacyT(lang),
-    who = shownController(lang),
+    who = shownController(lang, IMPRINT_DRAFT),
     extra = shownImprint(lang),
     path = route(lang, "imprint"),
     lines = who.address
@@ -40,12 +40,12 @@ export function ImprintPage({ lang }: { lang: Lang }) {
         <>
           <Line>
             {t("imprint.email", { email: "" })}
-            {LEGAL_DRAFT ? who.email : <a href={`mailto:${who.email}`}>{who.email}</a>}
+            {IMPRINT_DRAFT ? who.email : <a href={`mailto:${who.email}`}>{who.email}</a>}
           </Line>
           {extra.phone ? (
             <Line>
               {t("imprint.phone", { phone: "" })}
-              {LEGAL_DRAFT ? extra.phone : <a href={telHref(extra.phone)}>{extra.phone}</a>}
+              {IMPRINT_DRAFT ? extra.phone : <a href={telHref(extra.phone)}>{extra.phone}</a>}
             </Line>
           ) : null}
         </>
@@ -59,7 +59,7 @@ export function ImprintPage({ lang }: { lang: Lang }) {
       <PageLd
         lang={lang}
         path={path}
-        meta={imprintMetadata(lang, PRIVACY_PUBLISHED)}
+        meta={imprintMetadata(lang, IMPRINT_PUBLISHED)}
         name={t("imprint.h1")}
         trail={[]}
         dateModified={PRIVACY_VERSION}
@@ -67,7 +67,7 @@ export function ImprintPage({ lang }: { lang: Lang }) {
       <h1 className="h1" style={{ marginTop: 20 }}>
         {t("imprint.h1")}
       </h1>
-      {LEGAL_DRAFT ? (
+      {IMPRINT_DRAFT ? (
         <p className="basis" style={{ marginTop: 10 }}>
           {t("legal.draft")}
         </p>

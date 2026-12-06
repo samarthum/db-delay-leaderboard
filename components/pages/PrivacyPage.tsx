@@ -2,14 +2,13 @@ import { notFound } from "next/navigation";
 import { route, type Lang } from "@/lib/i18n";
 import {
   AFFILIATE_NETWORKS,
-  ALERTS_UI,
-  LEGAL_DRAFT,
-  LEGAL_SHOWN,
+  ALERTS_ACTION,
+  IMPRINT_PUBLISHED,
+  PRIVACY_DRAFT,
+  PRIVACY_SHOWN,
   PRIVACY_PUBLISHED,
   shownController,
   PRIVACY_VERSION,
-  UNCONFIRMED_DAYS,
-  WAITLIST_MONTHS,
 } from "@/lib/privacy";
 import { privacyMetadata } from "@/lib/seo";
 import { makePrivacyT, type PrivacyKey } from "@/lib/dict/privacy";
@@ -25,8 +24,8 @@ function sections(): { h: PrivacyKey; p: PrivacyKey[] }[] {
     { h: "privacy.hosting.h", p: ["privacy.hosting.p1", "privacy.hosting.p2", "privacy.hosting.p3"] },
     { h: "privacy.stats.h", p: ["privacy.stats.p"] },
     { h: "privacy.live.h", p: ["privacy.live.p"] },
-    { h: "privacy.device.h", p: [ALERTS_UI ? "privacy.device.pAlerts" : "privacy.device.p"] },
-    ...(ALERTS_UI
+    { h: "privacy.device.h", p: ["privacy.device.p"] },
+    ...(ALERTS_ACTION
       ? [
           {
             h: "privacy.alerts.h" as PrivacyKey,
@@ -44,22 +43,16 @@ function sections(): { h: PrivacyKey; p: PrivacyKey[] }[] {
 
 /**
  * Privacy notice. Published when the controller details are set (lib/privacy.ts), independent of the waitlist; a draft
- * with bracketed placeholders on preview builds (LEGAL_DRAFT).
+ * with bracketed placeholders on preview builds.
  * Unpublished, the route renders not-found and scripts/postbuild.mjs removes it from out/ (a real 404).
  */
 export function PrivacyPage({ lang }: { lang: Lang }) {
-  if (!LEGAL_SHOWN) notFound();
+  if (!PRIVACY_SHOWN) notFound();
   const t = makePrivacyT(lang),
     path = route(lang, "privacy"),
-    who = shownController(lang),
-    // A multi-line address (one line per row on the Impressum) reads as one comma-separated line here.
-    address = who.address
-      .split(/\r?\n/)
-      .map((l) => l.trim().replace(/,$/, ""))
-      .filter(Boolean)
-      .join(", "),
+    who = shownController(lang, PRIVACY_DRAFT),
     networks = AFFILIATE_NETWORKS.join(", "),
-    vars = { ...who, address, networks, months: WAITLIST_MONTHS, days: UNCONFIRMED_DAYS, version: fmtDate(PRIVACY_VERSION, lang) };
+    vars = { ...who, networks, version: fmtDate(PRIVACY_VERSION, lang) };
   return (
     <main id="main" className="container page">
       <PageLd
@@ -74,12 +67,16 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
         {t("privacy.h1")}
       </h1>
       <p className="lead" style={{ marginTop: 10, fontSize: 16 }}>
-        {t("privacy.who", vars)}
+        {t("privacy.who", vars)}{" "}
+        {PRIVACY_DRAFT ? who.email : <a href={`mailto:${who.email}`}>{who.email}</a>}
+        {IMPRINT_PUBLISHED ? (
+          <> · <a href={route(lang, "imprint")}>{t("nav.imprint")}</a></>
+        ) : null}
       </p>
       <p className="basis" style={{ marginTop: 6 }}>
         {t("privacy.version", vars)}
       </p>
-      {LEGAL_DRAFT ? (
+      {PRIVACY_DRAFT ? (
         <p className="basis" style={{ marginTop: 6 }}>
           {t("legal.draft")}
         </p>

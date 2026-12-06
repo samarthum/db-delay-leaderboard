@@ -12,19 +12,13 @@
   color: var(--ink);
   text-wrap: pretty;
 }
-.form,
-.done {
+.form {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 48px;
   margin-top: 10px;
   max-width: 480px;
-}
-.done {
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--ink-2);
 }
 .input {
   flex: 1 1 auto;
@@ -45,31 +39,8 @@
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
-.input[aria-invalid="true"] {
-  border-color: var(--ink);
-}
 .button {
   flex: none;
-}
-.button:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-.trap {
-  position: absolute;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-.msg {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink);
-}
-.msg:not(:empty) {
-  margin-top: 6px;
 }
 .consent {
   max-width: 62ch;

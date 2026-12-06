@@ -5,8 +5,7 @@ import alertsConfig from "./lib/alerts-config.cjs";
 // Set on process.env so Next's build workers, which load this file again, see the same value.
 process.env.GP_BUILD_ID ||= `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
 
-// Delay-alert waitlist (docs/notes/alerts.md): the form flag without the privacy page's controller details or
-// without double opt-in stops the build here, before anything is compiled.
+// Delay-alert waitlist (docs/notes/alerts.md): verify the privacy contact and signup destination before compiling.
 const alertProblems = alertsConfig.buildProblems(process.env);
 if (alertProblems.length) throw new Error(`Delay-alert waitlist: ${alertProblems.join(" ")} See docs/notes/alerts.md.`);
 // Impressum (docs/notes/legal.md): an optional value (phone, KvK number, VAT ID) set to a placeholder stops the build,

@@ -7,7 +7,7 @@ The privacy page itself (`/privacy/`, `/de/datenschutz/`) and the waitlist are d
 | Part | Where |
 | --- | --- |
 | Impressum `/imprint/`, `/de/impressum/` (provider, contact, optional KvK number and VAT ID, link to the privacy page) | `components/pages/ImprintPage.tsx`, `Imprint.module.css`, `app/(en)/imprint/`, `app/(de)/de/impressum/` |
-| Gate: same as the privacy page (controller details set), plus optional values | `lib/alerts-config.cjs` (`IMPRINT_ENV`, `badImprint`, `legalDraft`, `legalProblems`), `lib/privacy.ts` (`IMPRINT`, `LEGAL_DRAFT`, `LEGAL_SHOWN`, `shownController`) |
+| Gate: privacy contact plus postal address, with optional extra values | `lib/alerts-config.cjs` (`IMPRINT_ENV`, `badImprint`, `legalDraft`, `legalProblems`), `lib/privacy.ts` (`IMPRINT_PUBLISHED`, `IMPRINT_DRAFT`, `IMPRINT_SHOWN`, `shownController`) |
 | Draft view: on a Vercel preview build (or `LEGAL_DRAFT=1` locally) while the details are unset, both pages render with bracketed placeholders, a "Draft" line and `noindex`, with footer links. Never on production (`VERCEL_ENV=production` wins) | same files; `scripts/postbuild.mjs` keeps the routes in a draft build |
 | Build guard: an optional Impressum value that is set but a placeholder or the wrong shape stops the build | `next.config.mjs` |
 | Footer: "Privacy" and "Legal notice" ("Datenschutz", "Impressum") on every page except Change trains, only when published or draft | `components/shell/RootShell.tsx` |
@@ -30,7 +30,7 @@ Nothing personal is committed. All become public on the pages.
 | `NEXT_PUBLIC_IMPRINT_PHONE` | Second fast contact channel, international form (`+31 ...`); digits, spaces, `( ) -` only, no `/` or extension | strongly advised (see below) |
 | `NEXT_PUBLIC_IMPRINT_KVK` | KvK number, 8 digits | once registered |
 | `NEXT_PUBLIC_IMPRINT_VAT` | btw-id (`NL...B..`), the VAT ID, not the tax-office-only ob-nummer | once he has one |
-Then redeploy. Both pages go live together, with the footer links.
+Then redeploy. The privacy notice and its footer link require the name and email. The address adds the Impressum and its footer link.
 
 ## What the law asks (summary)
 - **Which law.** He is established in the Netherlands, so under the country-of-origin principle (§ 3(2) DDG,
@@ -58,7 +58,7 @@ Then redeploy. Both pages go live together, with the footer links.
   § 5a(4) UWG, § 6 DDG; NL Art. 3:15e BW), use `rel="sponsored"`, and add the network to `AFFILIATE_NETWORKS` in the
   same commit so the privacy section appears.
 - **Emails.** Unsolicited commercial email is outside the country-of-origin principle (§ 3(4) No. 3 DDG; numbering to check), so § 7 UWG
-  applies: double opt-in (already a gate in `lib/alerts-config.cjs`). Dutch ACM: keep proof of consent 5 years after
+  applies: double opt-in (handled by Buttondown for the waitlist). Dutch ACM: keep proof of consent 5 years after
   sending (period to check). Keep affiliate links out of alert emails so they stay non-promotional (lawyer).
 - **Data licences.** Transitous (live times abroad, stops abroad) is used under a non-commercial, open-source policy
   (`docs/notes/live-and-international.md`). Any income aim conflicts with it: ask Transitous for permission or stop
