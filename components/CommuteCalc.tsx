@@ -19,7 +19,7 @@ export function CommuteCalc({ lang, km, tickets }: { lang: Lang; km: number; tic
     [daysIn, setDays] = useState(String(CT_DAYS)),
     [ticketsIn, setTickets] = useState(String(tickets).replace(".", lang === "de" ? "," : ".")),
     [incomeIn, setIncome] = useState("40000");
-  const r = commute(parseAmount(kmIn), Number(daysIn) || 0, Math.min(parseAmount(ticketsIn), 99999)),
+  const r = commute(parseAmount(kmIn, true), Number(daysIn) || 0, Math.min(parseAmount(ticketsIn), 99999)),
     saved = taxBack(Number(incomeIn) || 0, r.overFlat);
   // Small sums keep their cents, so 1 km on 1 day doesn't read "€0".
   const big = euro(r.claim, lang, r.claim < 100 && !Number.isInteger(r.claim) ? 2 : 0);
@@ -38,7 +38,7 @@ export function CommuteCalc({ lang, km, tickets }: { lang: Lang; km: number; tic
         <label htmlFor={`${id}-${key}`}>{label}</label>
         <small id={`${id}-${key}-hint`}>{hint}</small>
       </span>
-      <span className={c.input}>
+      <span className={c.input} onClick={(e) => e.currentTarget.querySelector("input")?.focus()}>
         {unitFirst && unit ? <span aria-hidden="true">{unit}</span> : null}
         <input
           id={`${id}-${key}`}

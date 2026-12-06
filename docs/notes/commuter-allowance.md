@@ -73,3 +73,8 @@ Built 6 Dec 2026 from a morning-brief suggestion the owner added ("commuter-tax 
   characters; Deutschlandticket line for 756-1,230 € says it still saves no tax alone; German fold wording.
 - Left open: doorway-page risk of 125 similar pages (decide after first Search Console data); share image reuses the
   home picture; `dateModified` is the stats date.
+- Round 2: round-1 fixes confirmed in the built pages. Fixed: delay note says long-distance and regional (RB is not an
+  express), German "nicht eingerechnet"; station names shown short like the station pages; station and route links
+  stay on pages without the delay block; whole input box focuses the field; distances parse decimal-only and "0,756"
+  reads as a decimal; delay figures one column below 360 px; stronger station-match test. Note: Bremen-area RS
+  (Regio-S-Bahn) trains are counted although the note says S-Bahn isn't.

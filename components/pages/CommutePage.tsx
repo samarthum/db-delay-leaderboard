@@ -25,6 +25,7 @@ import { getStats } from "@/lib/data";
 import { DT_PRICE } from "@/lib/dticket";
 import { fmt1, fmtDate, fmtInt, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
+import { shortStation } from "@/lib/routeSlug";
 import { commuteMetadata, commuteRouteMetadata } from "@/lib/seo";
 import { makeT, type Key, type T } from "@/lib/t";
 import { Arrow } from "../Arrow";
@@ -259,8 +260,8 @@ export function CommuteRoutePage({ slug, lang }: { slug: string; lang: Lang }) {
         <p className={s.sub}>
           {t("ct.p.lead", {
             km: kmLabel(r.km),
-            from: r.from,
-            to: r.to,
+            from: shortStation(r.from),
+            to: shortStation(r.to),
             day: euro(perDay(r.km), lang, 2),
           })}
         </p>
@@ -285,7 +286,7 @@ export function CommuteRoutePage({ slug, lang }: { slug: string; lang: Lang }) {
             <h2 id="ct-train" className={s.h2}>
               {t("ct.p.train.title")}
             </h2>
-            <div className={s.factsStrip} style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <div className={`${s.factsStrip} ${c.two}`}>
               {[to, from].map((x) => (
                 <div key={x.name}>
                   <b>
@@ -293,7 +294,7 @@ export function CommuteRoutePage({ slug, lang }: { slug: string; lang: Lang }) {
                     {NBSP}
                     {lang === "de" ? "Min." : "min"}
                   </b>
-                  <small>{t("ct.p.train.avg", { station: x.name })}</small>
+                  <small>{t("ct.p.train.avg", { station: shortStation(x.name) })}</small>
                 </div>
               ))}
             </div>
@@ -304,25 +305,25 @@ export function CommuteRoutePage({ slug, lang }: { slug: string; lang: Lang }) {
                 n2: fmtInt(from.n, lang),
               })}
             </p>
-            {stationLinks.length || pages.length ? (
-              <ul className={c.links}>
-                {pages.map((p) => (
-                  <li key={p.slug}>
-                    <Link href={route(lang, "route", p.slug)} className="tl" prefetch={false}>
-                      {t("ct.p.train.route", p.toWork ? { from: r.home, to: r.work } : { from: r.work, to: r.home })}
-                    </Link>
-                  </li>
-                ))}
-                {stationLinks.map((x) => (
-                  <li key={x.page}>
-                    <Link href={route(lang, "station", x.page!)} className="tl" prefetch={false}>
-                      {t("ct.p.train.station", { station: x.name })}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
           </section>
+        ) : null}
+        {stationLinks.length || pages.length ? (
+          <ul className={c.links}>
+            {pages.map((p) => (
+              <li key={p.slug}>
+                <Link href={route(lang, "route", p.slug)} className="tl" prefetch={false}>
+                  {t("ct.p.train.route", p.toWork ? { from: r.home, to: r.work } : { from: r.work, to: r.home })}
+                </Link>
+              </li>
+            ))}
+            {stationLinks.map((x) => (
+              <li key={x.page}>
+                <Link href={route(lang, "station", x.page!)} className="tl" prefetch={false}>
+                  {t("ct.p.train.station", { station: shortStation(x.name) })}
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : null}
         <Rules t={t} lang={lang} pair={r} />
         {related.length ? (

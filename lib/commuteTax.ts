@@ -21,8 +21,9 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 /** A number typed by hand, in German or English style: "2.000", "1,200", "1.200,50", "1,234.5", "32,5" and "32.5"
  * all read as meant. With both marks, the last one is the decimal mark. With one kind, it is a thousands mark when it
- * appears more than once or is followed by exactly three digits at the end, else the decimal mark. Junk reads as 0. */
-export function parseAmount(v: string): number {
+ * appears more than once or is followed by exactly three digits at the end (but "0,756" is a decimal), else the decimal
+ * mark. `decimalOnly` (distances): the mark is always the decimal mark. Junk reads as 0. */
+export function parseAmount(v: string, decimalOnly = false): number {
   const x = v.replace(/[^\d.,]/g, "");
   if (!x) return 0;
   const dot = x.lastIndexOf("."),
@@ -34,7 +35,9 @@ export function parseAmount(v: string): number {
   } else if (dot >= 0 || comma >= 0) {
     const mark = dot >= 0 ? "." : ",",
       parts = x.split(mark);
-    norm = parts.length > 2 || parts[parts.length - 1].length === 3 ? parts.join("") : parts.join(".");
+    const thousands =
+      !decimalOnly && (parts.length > 2 || (parts[parts.length - 1].length === 3 && !/^0?$/.test(parts[0])));
+    norm = thousands ? parts.join("") : parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : parts.join(".");
   } else norm = x;
   const n = Number(norm);
   return Number.isFinite(n) && n > 0 ? n : 0;

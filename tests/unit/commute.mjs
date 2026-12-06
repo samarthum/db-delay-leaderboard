@@ -42,8 +42,10 @@ ok(r.usesTickets && r.claim === 6000, "tickets above the cap count in full");
 r = ct.commute(7.4, 220, 756);
 ok(r.allowance === 585.2 && r.usesTickets && r.claim === 756 && r.overFlat === -474, "7 km: Deutschlandticket (756) beats the allowance (585.20)");
 // Hand-typed amounts in either language style.
-for (const [v, want] of [["2.000", 2000], ["1,200", 1200], ["1.200,50", 1200.5], ["1,234.5", 1234.5], ["32,5", 32.5], ["32.5", 32.5], ["756", 756], ["756,00", 756], ["€ 63", 63], ["abc", 0], ["", 0], ["1.234.567", 1234567]])
+for (const [v, want] of [["2.000", 2000], ["1,200", 1200], ["1.200,50", 1200.5], ["1,234.5", 1234.5], ["32,5", 32.5], ["32.5", 32.5], ["756", 756], ["756,00", 756], ["€ 63", 63], ["abc", 0], ["", 0], ["1.234.567", 1234567], ["0,756", 0.756], ["0.500", 0.5]])
   ok(ct.parseAmount(v) === want, `parseAmount("${v}") = ${want}`);
+for (const [v, want] of [["1.234", 1.234], ["32,5", 32.5], ["32", 32]])
+  ok(ct.parseAmount(v, true) === want, `parseAmount("${v}", decimal only) = ${want}`);
 r = ct.commute(10, 0, 756);
 ok(r.allowance === 0 && r.usesTickets, "0 days: tickets only");
 // § 32a 2026 tariff at the zone edges and in each zone (values from the formula in the law).
@@ -94,10 +96,15 @@ if (fs.existsSync(out)) {
   const capped = read("commuter-allowance/bremen-hamburg"), cappedDe = read("de/pendlerpauschale/bremen-hamburg");
   ok(/<title>[^<]*a day/.test(capped) && /<title>[^<]*pro Tag/.test(cappedDe), "capped route: title gives the day figure");
   ok(capped.includes("by own or company car") && cappedDe.includes("mit eigenem Auto oder Dienstwagen"), "capped route: car figure labelled");
-  // Station delays match the station page (merged the same way).
-  const pb = read("commuter-allowance/potsdam-berlin"), hbf = read("station/berlin-hbf");
-  const m = hbf.match(/(\d+\.\d) ?(?:&nbsp;| )?min/);
-  ok(m && pb.includes(`${m[1]}`), "Berlin Hbf delay matches its station page");
+  // Station delays and arrival counts match each linked station page (merged the same way).
+  for (const s of slugs) {
+    const p = read(`commuter-allowance/${s}`);
+    if (!p.includes('data-testid="ct-train"')) continue;
+    for (const [, href] of p.matchAll(/href="\/station\/([^"/]+)\/"/g)) {
+      const d = read(`station/${href}`).match(/([\d.]+) min (?:average delay|late on average)[^"]*?across all ([\d,]+) arrivals/);
+      ok(d && p.includes(`${d[1]}`) && p.includes(d[2]), `${s}: ${href} delay ${d?.[1]} and ${d?.[2]} arrivals match the station page`);
+    }
+  }
   for (const [hub] of [["commuter-allowance"], ["de/pendlerpauschale"]])
     for (const s of slugs) {
       const d = read(`${hub}/${s}`).match(/<meta name="description" content="([^"]*)"/);
