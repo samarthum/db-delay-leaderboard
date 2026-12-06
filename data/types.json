@@ -1,0 +1,1086 @@
+{
+  "window": {
+    "firstMonth": "2025-12",
+    "lastMonth": "2026-11",
+    "monthCount": 12
+  },
+  "lateMinutes": 15,
+  "types": {
+    "ICE": {
+      "runs": 233275,
+      "measured": 223418,
+      "avgDelayMin": 18.1,
+      "latePct": 37.4,
+      "late6Pct": 56.9,
+      "late60Pct": 7.2,
+      "fullCancelPct": 3.2,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 19986,
+          "measured": 19471,
+          "avgDelayMin": 14.2,
+          "latePct": 31.6,
+          "fullCancelPct": 1.9
+        },
+        {
+          "month": "2026-01",
+          "runs": 20880,
+          "measured": 18888,
+          "avgDelayMin": 23.5,
+          "latePct": 46.7,
+          "fullCancelPct": 9.0
+        },
+        {
+          "month": "2026-02",
+          "runs": 17915,
+          "measured": 16999,
+          "avgDelayMin": 15.5,
+          "latePct": 33.3,
+          "fullCancelPct": 4.2
+        },
+        {
+          "month": "2026-03",
+          "runs": 19342,
+          "measured": 18544,
+          "avgDelayMin": 13.6,
+          "latePct": 29.9,
+          "fullCancelPct": 3.1
+        },
+        {
+          "month": "2026-04",
+          "runs": 18903,
+          "measured": 18320,
+          "avgDelayMin": 13.1,
+          "latePct": 27.3,
+          "fullCancelPct": 1.6
+        },
+        {
+          "month": "2026-05",
+          "runs": 19174,
+          "measured": 18641,
+          "avgDelayMin": 15.6,
+          "latePct": 33.2,
+          "fullCancelPct": 1.6
+        },
+        {
+          "month": "2026-06",
+          "runs": 18533,
+          "measured": 17592,
+          "avgDelayMin": 24.0,
+          "latePct": 44.8,
+          "fullCancelPct": 4.1
+        },
+        {
+          "month": "2026-07",
+          "runs": 19424,
+          "measured": 18393,
+          "avgDelayMin": 21.8,
+          "latePct": 43.8,
+          "fullCancelPct": 3.8
+        },
+        {
+          "month": "2026-08",
+          "runs": 20246,
+          "measured": 19343,
+          "avgDelayMin": 20.5,
+          "latePct": 41.8,
+          "fullCancelPct": 3.1
+        },
+        {
+          "month": "2026-09",
+          "runs": 19866,
+          "measured": 19254,
+          "avgDelayMin": 20.2,
+          "latePct": 43.0,
+          "fullCancelPct": 2.2
+        },
+        {
+          "month": "2026-10",
+          "runs": 20317,
+          "measured": 19709,
+          "avgDelayMin": 17.0,
+          "latePct": 35.8,
+          "fullCancelPct": 2.2
+        },
+        {
+          "month": "2026-11",
+          "runs": 18689,
+          "measured": 18264,
+          "avgDelayMin": 18.5,
+          "latePct": 37.8,
+          "fullCancelPct": 1.7
+        }
+      ]
+    },
+    "IC": {
+      "runs": 70112,
+      "measured": 60536,
+      "avgDelayMin": 14.0,
+      "latePct": 30.2,
+      "late6Pct": 50.2,
+      "late60Pct": 4.5,
+      "fullCancelPct": 5.2,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 6274,
+          "measured": 5576,
+          "avgDelayMin": 12.6,
+          "latePct": 28.0,
+          "fullCancelPct": 4.0
+        },
+        {
+          "month": "2026-01",
+          "runs": 6210,
+          "measured": 4958,
+          "avgDelayMin": 16.5,
+          "latePct": 35.6,
+          "fullCancelPct": 11.9
+        },
+        {
+          "month": "2026-02",
+          "runs": 5463,
+          "measured": 4588,
+          "avgDelayMin": 13.9,
+          "latePct": 30.7,
+          "fullCancelPct": 7.5
+        },
+        {
+          "month": "2026-03",
+          "runs": 5725,
+          "measured": 5018,
+          "avgDelayMin": 13.1,
+          "latePct": 29.8,
+          "fullCancelPct": 5.2
+        },
+        {
+          "month": "2026-04",
+          "runs": 5942,
+          "measured": 5264,
+          "avgDelayMin": 12.7,
+          "latePct": 28.8,
+          "fullCancelPct": 2.9
+        },
+        {
+          "month": "2026-05",
+          "runs": 6159,
+          "measured": 5474,
+          "avgDelayMin": 12.5,
+          "latePct": 26.7,
+          "fullCancelPct": 3.3
+        },
+        {
+          "month": "2026-06",
+          "runs": 5871,
+          "measured": 5032,
+          "avgDelayMin": 15.7,
+          "latePct": 30.4,
+          "fullCancelPct": 6.0
+        },
+        {
+          "month": "2026-07",
+          "runs": 6455,
+          "measured": 5564,
+          "avgDelayMin": 14.1,
+          "latePct": 29.3,
+          "fullCancelPct": 4.8
+        },
+        {
+          "month": "2026-08",
+          "runs": 5951,
+          "measured": 5058,
+          "avgDelayMin": 14.2,
+          "latePct": 32.1,
+          "fullCancelPct": 6.6
+        },
+        {
+          "month": "2026-09",
+          "runs": 5290,
+          "measured": 4487,
+          "avgDelayMin": 16.1,
+          "latePct": 35.2,
+          "fullCancelPct": 5.3
+        },
+        {
+          "month": "2026-10",
+          "runs": 5442,
+          "measured": 4811,
+          "avgDelayMin": 14.0,
+          "latePct": 29.6,
+          "fullCancelPct": 2.2
+        },
+        {
+          "month": "2026-11",
+          "runs": 5330,
+          "measured": 4706,
+          "avgDelayMin": 13.3,
+          "latePct": 27.8,
+          "fullCancelPct": 2.6
+        }
+      ]
+    },
+    "EC": {
+      "runs": 19922,
+      "measured": 14942,
+      "avgDelayMin": 11.8,
+      "latePct": 21.2,
+      "late6Pct": 37.4,
+      "late60Pct": 4.9,
+      "fullCancelPct": 2.2,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 1954,
+          "measured": 1610,
+          "avgDelayMin": 12.6,
+          "latePct": 23.9,
+          "fullCancelPct": 2.7
+        },
+        {
+          "month": "2026-01",
+          "runs": 1859,
+          "measured": 1405,
+          "avgDelayMin": 17.6,
+          "latePct": 30.1,
+          "fullCancelPct": 6.1
+        },
+        {
+          "month": "2026-02",
+          "runs": 1466,
+          "measured": 881,
+          "avgDelayMin": 16.3,
+          "latePct": 24.4,
+          "fullCancelPct": 3.0
+        },
+        {
+          "month": "2026-03",
+          "runs": 1598,
+          "measured": 1188,
+          "avgDelayMin": 13.8,
+          "latePct": 22.0,
+          "fullCancelPct": 1.4
+        },
+        {
+          "month": "2026-04",
+          "runs": 1481,
+          "measured": 1136,
+          "avgDelayMin": 8.3,
+          "latePct": 15.5,
+          "fullCancelPct": 0.2
+        },
+        {
+          "month": "2026-05",
+          "runs": 1608,
+          "measured": 1283,
+          "avgDelayMin": 8.2,
+          "latePct": 15.9,
+          "fullCancelPct": 0.7
+        },
+        {
+          "month": "2026-06",
+          "runs": 1636,
+          "measured": 1284,
+          "avgDelayMin": 15.4,
+          "latePct": 25.8,
+          "fullCancelPct": 3.9
+        },
+        {
+          "month": "2026-07",
+          "runs": 1730,
+          "measured": 1152,
+          "avgDelayMin": 12.4,
+          "latePct": 22.5,
+          "fullCancelPct": 2.3
+        },
+        {
+          "month": "2026-08",
+          "runs": 1727,
+          "measured": 1154,
+          "avgDelayMin": 11.1,
+          "latePct": 23.1,
+          "fullCancelPct": 1.5
+        },
+        {
+          "month": "2026-09",
+          "runs": 1636,
+          "measured": 1311,
+          "avgDelayMin": 9.5,
+          "latePct": 19.5,
+          "fullCancelPct": 1.5
+        },
+        {
+          "month": "2026-10",
+          "runs": 1677,
+          "measured": 1355,
+          "avgDelayMin": 7.9,
+          "latePct": 15.9,
+          "fullCancelPct": 0.8
+        },
+        {
+          "month": "2026-11",
+          "runs": 1550,
+          "measured": 1183,
+          "avgDelayMin": 8.4,
+          "latePct": 14.8,
+          "fullCancelPct": 1.2
+        }
+      ]
+    },
+    "RJ": {
+      "runs": 13476,
+      "measured": 13169,
+      "avgDelayMin": 13.6,
+      "latePct": 28.3,
+      "late6Pct": 46.3,
+      "late60Pct": 5.2,
+      "fullCancelPct": 1.6,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 824,
+          "measured": 805,
+          "avgDelayMin": 9.8,
+          "latePct": 20.0,
+          "fullCancelPct": 2.2
+        },
+        {
+          "month": "2026-01",
+          "runs": 1011,
+          "measured": 995,
+          "avgDelayMin": 11.8,
+          "latePct": 27.2,
+          "fullCancelPct": 1.6
+        },
+        {
+          "month": "2026-02",
+          "runs": 980,
+          "measured": 968,
+          "avgDelayMin": 10.0,
+          "latePct": 19.6,
+          "fullCancelPct": 1.2
+        },
+        {
+          "month": "2026-03",
+          "runs": 1067,
+          "measured": 1057,
+          "avgDelayMin": 9.1,
+          "latePct": 19.7,
+          "fullCancelPct": 0.7
+        },
+        {
+          "month": "2026-04",
+          "runs": 1007,
+          "measured": 996,
+          "avgDelayMin": 8.8,
+          "latePct": 20.1,
+          "fullCancelPct": 0.6
+        },
+        {
+          "month": "2026-05",
+          "runs": 1211,
+          "measured": 1177,
+          "avgDelayMin": 10.8,
+          "latePct": 24.5,
+          "fullCancelPct": 2.1
+        },
+        {
+          "month": "2026-06",
+          "runs": 1200,
+          "measured": 1157,
+          "avgDelayMin": 21.3,
+          "latePct": 36.9,
+          "fullCancelPct": 2.9
+        },
+        {
+          "month": "2026-07",
+          "runs": 1317,
+          "measured": 1268,
+          "avgDelayMin": 18.7,
+          "latePct": 36.0,
+          "fullCancelPct": 2.4
+        },
+        {
+          "month": "2026-08",
+          "runs": 1435,
+          "measured": 1385,
+          "avgDelayMin": 14.3,
+          "latePct": 30.1,
+          "fullCancelPct": 2.2
+        },
+        {
+          "month": "2026-09",
+          "runs": 1136,
+          "measured": 1116,
+          "avgDelayMin": 15.6,
+          "latePct": 35.8,
+          "fullCancelPct": 0.9
+        },
+        {
+          "month": "2026-10",
+          "runs": 1152,
+          "measured": 1128,
+          "avgDelayMin": 15.8,
+          "latePct": 34.5,
+          "fullCancelPct": 1.6
+        },
+        {
+          "month": "2026-11",
+          "runs": 1136,
+          "measured": 1117,
+          "avgDelayMin": 13.5,
+          "latePct": 28.3,
+          "fullCancelPct": 0.8
+        }
+      ]
+    },
+    "ECE": {
+      "runs": 9993,
+      "measured": 9361,
+      "avgDelayMin": 14.9,
+      "latePct": 31.3,
+      "late6Pct": 54.4,
+      "late60Pct": 4.9,
+      "fullCancelPct": 5.3,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 631,
+          "measured": 623,
+          "avgDelayMin": 13.4,
+          "latePct": 28.3,
+          "fullCancelPct": 1.1
+        },
+        {
+          "month": "2026-01",
+          "runs": 748,
+          "measured": 722,
+          "avgDelayMin": 21.1,
+          "latePct": 41.8,
+          "fullCancelPct": 2.8
+        },
+        {
+          "month": "2026-02",
+          "runs": 786,
+          "measured": 744,
+          "avgDelayMin": 11.8,
+          "latePct": 25.1,
+          "fullCancelPct": 5.0
+        },
+        {
+          "month": "2026-03",
+          "runs": 929,
+          "measured": 867,
+          "avgDelayMin": 13.3,
+          "latePct": 29.9,
+          "fullCancelPct": 5.5
+        },
+        {
+          "month": "2026-04",
+          "runs": 874,
+          "measured": 839,
+          "avgDelayMin": 10.3,
+          "latePct": 21.9,
+          "fullCancelPct": 3.2
+        },
+        {
+          "month": "2026-05",
+          "runs": 991,
+          "measured": 922,
+          "avgDelayMin": 17.4,
+          "latePct": 38.9,
+          "fullCancelPct": 6.6
+        },
+        {
+          "month": "2026-06",
+          "runs": 1027,
+          "measured": 895,
+          "avgDelayMin": 19.2,
+          "latePct": 40.2,
+          "fullCancelPct": 12.7
+        },
+        {
+          "month": "2026-07",
+          "runs": 923,
+          "measured": 849,
+          "avgDelayMin": 17.6,
+          "latePct": 34.9,
+          "fullCancelPct": 6.9
+        },
+        {
+          "month": "2026-08",
+          "runs": 1060,
+          "measured": 941,
+          "avgDelayMin": 14.3,
+          "latePct": 30.6,
+          "fullCancelPct": 7.6
+        },
+        {
+          "month": "2026-09",
+          "runs": 762,
+          "measured": 744,
+          "avgDelayMin": 12.0,
+          "latePct": 25.5,
+          "fullCancelPct": 1.8
+        },
+        {
+          "month": "2026-10",
+          "runs": 661,
+          "measured": 640,
+          "avgDelayMin": 11.9,
+          "latePct": 24.1,
+          "fullCancelPct": 2.0
+        },
+        {
+          "month": "2026-11",
+          "runs": 601,
+          "measured": 575,
+          "avgDelayMin": 14.4,
+          "latePct": 31.0,
+          "fullCancelPct": 3.5
+        }
+      ]
+    },
+    "FLX": {
+      "runs": 6527,
+      "measured": 6048,
+      "avgDelayMin": 31.2,
+      "latePct": 51.8,
+      "late6Pct": 69.1,
+      "late60Pct": 16.0,
+      "fullCancelPct": 6.5,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 508,
+          "measured": 491,
+          "avgDelayMin": 25.4,
+          "latePct": 46.4,
+          "fullCancelPct": 3.0
+        },
+        {
+          "month": "2026-01",
+          "runs": 465,
+          "measured": 434,
+          "avgDelayMin": 41.3,
+          "latePct": 61.8,
+          "fullCancelPct": 6.0
+        },
+        {
+          "month": "2026-02",
+          "runs": 391,
+          "measured": 387,
+          "avgDelayMin": 24.3,
+          "latePct": 45.2,
+          "fullCancelPct": 0.8
+        },
+        {
+          "month": "2026-03",
+          "runs": 439,
+          "measured": 434,
+          "avgDelayMin": 22.9,
+          "latePct": 40.3,
+          "fullCancelPct": 0.2
+        },
+        {
+          "month": "2026-04",
+          "runs": 482,
+          "measured": 467,
+          "avgDelayMin": 21.0,
+          "latePct": 36.8,
+          "fullCancelPct": 1.0
+        },
+        {
+          "month": "2026-05",
+          "runs": 661,
+          "measured": 602,
+          "avgDelayMin": 37.7,
+          "latePct": 58.6,
+          "fullCancelPct": 8.2
+        },
+        {
+          "month": "2026-06",
+          "runs": 572,
+          "measured": 426,
+          "avgDelayMin": 41.8,
+          "latePct": 68.8,
+          "fullCancelPct": 24.7
+        },
+        {
+          "month": "2026-07",
+          "runs": 625,
+          "measured": 555,
+          "avgDelayMin": 33.1,
+          "latePct": 52.4,
+          "fullCancelPct": 10.7
+        },
+        {
+          "month": "2026-08",
+          "runs": 644,
+          "measured": 587,
+          "avgDelayMin": 30.6,
+          "latePct": 51.6,
+          "fullCancelPct": 7.8
+        },
+        {
+          "month": "2026-09",
+          "runs": 587,
+          "measured": 551,
+          "avgDelayMin": 30.4,
+          "latePct": 56.6,
+          "fullCancelPct": 5.6
+        },
+        {
+          "month": "2026-10",
+          "runs": 616,
+          "measured": 589,
+          "avgDelayMin": 34.6,
+          "latePct": 52.3,
+          "fullCancelPct": 3.4
+        },
+        {
+          "month": "2026-11",
+          "runs": 537,
+          "measured": 525,
+          "avgDelayMin": 28.6,
+          "latePct": 48.2,
+          "fullCancelPct": 0.6
+        }
+      ]
+    },
+    "TGV": {
+      "runs": 5069,
+      "measured": 4854,
+      "avgDelayMin": 11.9,
+      "latePct": 26.9,
+      "late6Pct": 50.5,
+      "late60Pct": 3.0,
+      "fullCancelPct": 2.2,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 430,
+          "measured": 420,
+          "avgDelayMin": 11.0,
+          "latePct": 27.4,
+          "fullCancelPct": 1.6
+        },
+        {
+          "month": "2026-01",
+          "runs": 441,
+          "measured": 421,
+          "avgDelayMin": 14.5,
+          "latePct": 31.4,
+          "fullCancelPct": 4.3
+        },
+        {
+          "month": "2026-02",
+          "runs": 383,
+          "measured": 377,
+          "avgDelayMin": 10.6,
+          "latePct": 26.5,
+          "fullCancelPct": 1.6
+        },
+        {
+          "month": "2026-03",
+          "runs": 418,
+          "measured": 411,
+          "avgDelayMin": 9.4,
+          "latePct": 20.2,
+          "fullCancelPct": 1.4
+        },
+        {
+          "month": "2026-04",
+          "runs": 400,
+          "measured": 388,
+          "avgDelayMin": 9.6,
+          "latePct": 24.0,
+          "fullCancelPct": 2.8
+        },
+        {
+          "month": "2026-05",
+          "runs": 427,
+          "measured": 390,
+          "avgDelayMin": 12.7,
+          "latePct": 30.0,
+          "fullCancelPct": 2.6
+        },
+        {
+          "month": "2026-06",
+          "runs": 428,
+          "measured": 411,
+          "avgDelayMin": 17.3,
+          "latePct": 35.0,
+          "fullCancelPct": 3.7
+        },
+        {
+          "month": "2026-07",
+          "runs": 439,
+          "measured": 426,
+          "avgDelayMin": 10.6,
+          "latePct": 24.2,
+          "fullCancelPct": 2.3
+        },
+        {
+          "month": "2026-08",
+          "runs": 427,
+          "measured": 405,
+          "avgDelayMin": 11.1,
+          "latePct": 23.7,
+          "fullCancelPct": 1.6
+        },
+        {
+          "month": "2026-09",
+          "runs": 420,
+          "measured": 386,
+          "avgDelayMin": 12.6,
+          "latePct": 27.7,
+          "fullCancelPct": 1.0
+        },
+        {
+          "month": "2026-10",
+          "runs": 433,
+          "measured": 413,
+          "avgDelayMin": 12.4,
+          "latePct": 28.6,
+          "fullCancelPct": 2.8
+        },
+        {
+          "month": "2026-11",
+          "runs": 423,
+          "measured": 406,
+          "avgDelayMin": 10.8,
+          "latePct": 24.1,
+          "fullCancelPct": 1.2
+        }
+      ]
+    },
+    "WB": {
+      "runs": 3984,
+      "measured": 3952,
+      "avgDelayMin": 5.5,
+      "latePct": 11.4,
+      "late6Pct": 24.6,
+      "late60Pct": 1.7,
+      "fullCancelPct": 0.1,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 372,
+          "measured": 370,
+          "avgDelayMin": 5.7,
+          "latePct": 10.3,
+          "fullCancelPct": 0.3
+        },
+        {
+          "month": "2026-01",
+          "runs": 326,
+          "measured": 310,
+          "avgDelayMin": 7.8,
+          "latePct": 20.0,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-02",
+          "runs": 335,
+          "measured": 332,
+          "avgDelayMin": 6.0,
+          "latePct": 9.6,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-03",
+          "runs": 370,
+          "measured": 370,
+          "avgDelayMin": 4.8,
+          "latePct": 8.4,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-04",
+          "runs": 353,
+          "measured": 352,
+          "avgDelayMin": 5.3,
+          "latePct": 9.4,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-05",
+          "runs": 372,
+          "measured": 371,
+          "avgDelayMin": 6.2,
+          "latePct": 7.5,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-06",
+          "runs": 326,
+          "measured": 325,
+          "avgDelayMin": 6.9,
+          "latePct": 12.3,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-07",
+          "runs": 310,
+          "measured": 310,
+          "avgDelayMin": 1.7,
+          "latePct": 8.1,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-08",
+          "runs": 310,
+          "measured": 306,
+          "avgDelayMin": 1.8,
+          "latePct": 8.5,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-09",
+          "runs": 300,
+          "measured": 297,
+          "avgDelayMin": 5.4,
+          "latePct": 14.1,
+          "fullCancelPct": 0.3
+        },
+        {
+          "month": "2026-10",
+          "runs": 310,
+          "measured": 310,
+          "avgDelayMin": 8.3,
+          "latePct": 19.4,
+          "fullCancelPct": 0.0
+        },
+        {
+          "month": "2026-11",
+          "runs": 300,
+          "measured": 299,
+          "avgDelayMin": 5.9,
+          "latePct": 11.4,
+          "fullCancelPct": 0.0
+        }
+      ]
+    },
+    "RJX": {
+      "runs": 5354,
+      "measured": 3636,
+      "avgDelayMin": 13.0,
+      "latePct": 30.0,
+      "late6Pct": 51.7,
+      "late60Pct": 4.0,
+      "fullCancelPct": 3.2,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 476,
+          "measured": 318,
+          "avgDelayMin": 11.5,
+          "latePct": 27.0,
+          "fullCancelPct": 0.6
+        },
+        {
+          "month": "2026-01",
+          "runs": 402,
+          "measured": 351,
+          "avgDelayMin": 14.9,
+          "latePct": 37.9,
+          "fullCancelPct": 2.7
+        },
+        {
+          "month": "2026-02",
+          "runs": 406,
+          "measured": 290,
+          "avgDelayMin": 15.6,
+          "latePct": 29.3,
+          "fullCancelPct": 2.2
+        },
+        {
+          "month": "2026-03",
+          "runs": 439,
+          "measured": 289,
+          "avgDelayMin": 11.6,
+          "latePct": 29.4,
+          "fullCancelPct": 2.3
+        },
+        {
+          "month": "2026-04",
+          "runs": 422,
+          "measured": 279,
+          "avgDelayMin": 10.3,
+          "latePct": 24.0,
+          "fullCancelPct": 1.2
+        },
+        {
+          "month": "2026-05",
+          "runs": 465,
+          "measured": 303,
+          "avgDelayMin": 13.2,
+          "latePct": 28.7,
+          "fullCancelPct": 3.7
+        },
+        {
+          "month": "2026-06",
+          "runs": 450,
+          "measured": 302,
+          "avgDelayMin": 10.7,
+          "latePct": 25.5,
+          "fullCancelPct": 2.7
+        },
+        {
+          "month": "2026-07",
+          "runs": 467,
+          "measured": 306,
+          "avgDelayMin": 11.2,
+          "latePct": 28.4,
+          "fullCancelPct": 3.4
+        },
+        {
+          "month": "2026-08",
+          "runs": 464,
+          "measured": 302,
+          "avgDelayMin": 13.4,
+          "latePct": 30.5,
+          "fullCancelPct": 6.0
+        },
+        {
+          "month": "2026-09",
+          "runs": 450,
+          "measured": 300,
+          "avgDelayMin": 10.4,
+          "latePct": 27.0,
+          "fullCancelPct": 3.6
+        },
+        {
+          "month": "2026-10",
+          "runs": 466,
+          "measured": 304,
+          "avgDelayMin": 16.5,
+          "latePct": 38.8,
+          "fullCancelPct": 3.2
+        },
+        {
+          "month": "2026-11",
+          "runs": 447,
+          "measured": 292,
+          "avgDelayMin": 16.7,
+          "latePct": 31.2,
+          "fullCancelPct": 6.0
+        }
+      ]
+    }
+  },
+  "groups": {
+    "ICE+IC": {
+      "types": [
+        "ICE",
+        "IC"
+      ],
+      "runs": 303387,
+      "measured": 283954,
+      "avgDelayMin": 17.2,
+      "latePct": 35.9,
+      "late6Pct": 55.5,
+      "late60Pct": 6.6,
+      "fullCancelPct": 3.7,
+      "monthly": [
+        {
+          "month": "2025-12",
+          "runs": 26260,
+          "measured": 25047,
+          "avgDelayMin": 13.9,
+          "latePct": 30.8,
+          "fullCancelPct": 2.4
+        },
+        {
+          "month": "2026-01",
+          "runs": 27090,
+          "measured": 23846,
+          "avgDelayMin": 22.0,
+          "latePct": 44.4,
+          "fullCancelPct": 9.7
+        },
+        {
+          "month": "2026-02",
+          "runs": 23378,
+          "measured": 21587,
+          "avgDelayMin": 15.1,
+          "latePct": 32.8,
+          "fullCancelPct": 5.0
+        },
+        {
+          "month": "2026-03",
+          "runs": 25067,
+          "measured": 23562,
+          "avgDelayMin": 13.5,
+          "latePct": 29.9,
+          "fullCancelPct": 3.5
+        },
+        {
+          "month": "2026-04",
+          "runs": 24845,
+          "measured": 23584,
+          "avgDelayMin": 13.0,
+          "latePct": 27.6,
+          "fullCancelPct": 1.9
+        },
+        {
+          "month": "2026-05",
+          "runs": 25333,
+          "measured": 24115,
+          "avgDelayMin": 14.9,
+          "latePct": 31.7,
+          "fullCancelPct": 2.0
+        },
+        {
+          "month": "2026-06",
+          "runs": 24404,
+          "measured": 22624,
+          "avgDelayMin": 22.1,
+          "latePct": 41.6,
+          "fullCancelPct": 4.6
+        },
+        {
+          "month": "2026-07",
+          "runs": 25879,
+          "measured": 23957,
+          "avgDelayMin": 20.0,
+          "latePct": 40.5,
+          "fullCancelPct": 4.0
+        },
+        {
+          "month": "2026-08",
+          "runs": 26197,
+          "measured": 24401,
+          "avgDelayMin": 19.2,
+          "latePct": 39.8,
+          "fullCancelPct": 3.9
+        },
+        {
+          "month": "2026-09",
+          "runs": 25156,
+          "measured": 23741,
+          "avgDelayMin": 19.4,
+          "latePct": 41.5,
+          "fullCancelPct": 2.8
+        },
+        {
+          "month": "2026-10",
+          "runs": 25759,
+          "measured": 24520,
+          "avgDelayMin": 16.4,
+          "latePct": 34.6,
+          "fullCancelPct": 2.2
+        },
+        {
+          "month": "2026-11",
+          "runs": 24019,
+          "measured": 22970,
+          "avgDelayMin": 17.4,
+          "latePct": 35.7,
+          "fullCancelPct": 1.9
+        }
+      ]
+    }
+  }
+}

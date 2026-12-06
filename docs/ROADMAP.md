@@ -78,21 +78,18 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     ticket counts. Picked from the "Beyond delays" research (D-Ticket searches ~165k/month; the open gap is "which
     ICE/IC trains", cancel/buy terms are owned by sellers). No affiliate: DB's Awin programme excludes the D-Ticket
     and TicketPlus+ pays about €1 per new customer. Research, sources and review rounds: `docs/notes/deutschlandticket.md`.
-26. FlixTrain hub (built 5 Dec 2026, lite view on main since 6 Dec 2026): `/flixtrain/` + `/de/flixtrain/` with FlixTrain against DB's
-    ICE and IC, every FLX train, and a closed "Compensation from FlixTrain" fold (claim with Flix, not DB); FLX train
-    pages carry the brand and point to that fold, also from the live box; search "flixtrain"/"flix" opens it; in the
-    phone Menu and footer next to the Deutschlandticket. New `data/types.json` (per-type figures from `compute.py`,
-    recounted by `verify_monthly.py`, cross-checked against `compensation.json` by the gate, committed by `monthly.yml`).
-    Rights + German review round 2 (5 Dec 2026) and round-3 DE spot-check (6 Dec 2026): no must-fix, polish applied.
-    Lite view, FLX train pages, search and gates browser-verified at 320/390/1280 px (`tests/e2e/flixtrain.mjs`). Own
-    share card from the same figures as the page. **Left for the full view:** produce `types.json` from real data
-    (`gh workflow run monthly.yml --ref <branch off main> -f recompute=true`, a dry run on a branch; commit only
-    `data/types.json` from its `monthly-data` artifact), then build and browser-check the full view. Later: a FlixTrain
-    route view if FLX-only route figures are ever computed.
+26. FlixTrain hub (built 5 Dec 2026, full view live on main 6 Dec 2026): `/flixtrain/` + `/de/flixtrain/` with
+    FlixTrain against DB's ICE and IC (average delay, 15+ and 6+ bars, 60+ and cancellations, monthly chart from
+    `data/types.json`), every FLX train, and a closed "Compensation from FlixTrain" fold (claim with Flix, not DB);
+    FLX train pages carry the brand and point to that fold, also from the live box; search "flixtrain"/"flix" opens it;
+    in the phone Menu and footer next to the Deutschlandticket. Rights + German review round 2 (5 Dec 2026) and round-3
+    DE spot-check (6 Dec 2026): no must-fix, polish applied. Full view, FLX train pages, search and gates
+    browser-verified at 320/390/1280 px (`tests/e2e/flixtrain.mjs`). Own share card from the same figures as the page.
+    Later: a FlixTrain route view if FLX-only route figures are ever computed.
 
-26. Commuter allowance pages (6 Dec 2026, branch `claude/project-thread-or6m4w`): hub `/commuter-allowance/` with a
-    calculator and 125 town-pair pages (shortest road distance, allowance, Deutschlandticket vs allowance, delay at both
-    stations). Mid-tail and town-pair searches; head terms belong to the tax sites. Notes: `docs/notes/commuter-allowance.md`.
+27. Commuter allowance pages (6 Dec 2026, live on main): hub `/commuter-allowance/` with a calculator and 125
+    town-pair pages (shortest road distance, allowance, Deutschlandticket vs allowance, delay at both stations).
+    Mid-tail and town-pair searches; head terms belong to the tax sites. Notes: `docs/notes/commuter-allowance.md`.
 
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,

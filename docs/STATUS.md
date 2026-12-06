@@ -198,18 +198,4 @@ e2e at production; `CHROMIUM=` to pick a browser binary.
 - Transitous may only be used while the site is open source and non-commercial (see RULES).
 - Per-month history charts exist only for the 49 ranked train pages; the remaining ~1,716 train pages and search cards
   have 12-month, latest-month, per-weekday, and last-7-days figures.
-- FlixTrain hub, before the merge (adversarial review, 5 Dec 2026): `data/types.json` (per-type figures) is not
-  committed: the Dec 2026 change was built where Hugging Face was unreachable, so the pipeline, its verifier and the
-  gate were tested on synthetic months only, and the hub's full view (average delay as the headline, 15+ and 6+ bars,
-  60+ and cancellations against ICE+IC, month chart) has never been built with real figures. Until then the hub's only
-  figure is the 60+ share (FLX 16.0% against ICE 7.2%), which breaks the RULES headline order (average first, 15+
-  second); no other verified FLX figure for the window exists in committed data (`compensation.json` also has a 120+
-  share, 5.0%, left out: one number per view, and it would not fix the order). The lite view went live on the owner's yes
-  (6 Dec 2026). To produce the file: `gh workflow run monthly.yml --ref <branch off main> -f recompute=true` (a dry
-  run on a branch), check the job summary (gate, `types.json FLX/ICE+IC` lines) and commit only `data/types.json` from
-  the `monthly-data` artifact (the other files stay as committed); after a merge, `gh workflow run monthly.yml -f
-  recompute=true` commits it to `main` (or the next month's run does). The lite view, FLX train pages, brand search,
-  and switched-off waitlist/privacy gates were browser-verified at 320, 390 and 1280 px (`tests/e2e/flixtrain.mjs`),
-  and round-3 German review fixes were applied on 6 Dec 2026; once `data/types.json` is committed, do a browser pass
-  of the full view too.
 - `/more/` and `/de/mehr/` still exist (`noindex, follow`) but are unlinked (owner to decide: delete or redirect).
