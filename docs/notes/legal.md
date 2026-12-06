@@ -15,16 +15,19 @@ The privacy page itself (`/privacy/`, `/de/datenschutz/`) and the waitlist are d
 | Strings: `imprint.*`, `legal.*`, `seo.imprint.*`, `nav.imprint` live in the server-only legal group with the privacy strings | `lib/dict/privacy-{en,de}.ts`, `scripts/check-dict.mjs` |
 | Tests | `node tests/unit/legal.mjs` (plus `tests/unit/alerts.mjs`) |
 
-Neither page is in the sitemap or llms files (like the privacy page); both are linked from the footer.
+Neither page is in the sitemap or llms files (like the privacy page); both are linked from the footer. The footer is
+hidden on Change trains (`/change/`), so those pages carry no link (lawyer: whether "easily reachable" needs one there).
+The Impressum shows every line open, with no folds: a deliberate exception to the folds rule in `docs/RULES.md`,
+because the law wants the details directly visible.
 
 ## Values (Vercel -> project `german-punctuality` -> Settings -> Environment Variables, Production)
 Nothing personal is committed. All become public on the pages.
 | Name | What | Needed |
 | --- | --- | --- |
 | `NEXT_PUBLIC_CONTROLLER_NAME` | Full name (as a registered sole trader: the name, optionally "trading as Zugmonitor") | yes |
-| `NEXT_PUBLIC_CONTROLLER_ADDRESS` | Postal address where legal papers can be served, with country ("..., Niederlande"). Line breaks allowed. Not a PO box | yes |
+| `NEXT_PUBLIC_CONTROLLER_ADDRESS` | Postal address where legal papers can be served, with country ("..., Niederlande"). Line breaks allowed (a real line break in the Vercel field, not the characters `\\n`). Not a PO box | yes |
 | `NEXT_PUBLIC_CONTROLLER_EMAIL` | A mailbox he reads | yes |
-| `NEXT_PUBLIC_IMPRINT_PHONE` | Second fast contact channel, international form (`+31 ...`) | strongly advised (see below) |
+| `NEXT_PUBLIC_IMPRINT_PHONE` | Second fast contact channel, international form (`+31 ...`); digits, spaces, `( ) -` only, no `/` or extension | strongly advised (see below) |
 | `NEXT_PUBLIC_IMPRINT_KVK` | KvK number, 8 digits | once registered |
 | `NEXT_PUBLIC_IMPRINT_VAT` | btw-id (`NL...B..`), the VAT ID, not the tax-office-only ob-nummer | once he has one |
 Then redeploy. Both pages go live together, with the footer links.
@@ -38,13 +41,13 @@ Then redeploy. Both pages go live together, with the footer links.
   required (CJEU C-298/07: a contact form answered by email also works), but there is no contact form, so the phone
   line is the simple way to meet it.
 - **Address.** A PO box is not enough. A c/o or virtual office address works only if papers can really be served
-  there (OLG München 29 U 8/17 refused one where they could not) (lawyer). KvK shows a sole trader's business address
+  there (a German appeal court ruling, cited as OLG München 29 U 8/17, refused one where they could not; citation to check) (lawyer). KvK shows a sole trader's business address
   publicly unless he asks KvK to shield it; shielding the register does not remove the Impressum duty.
 - **Not needed:** an ODR platform link (Regulation 524/2013 repealed from 20 July 2025 by Regulation 2024/3228), a
   § 36 VSBG statement (10 or fewer staff), a § 18(2) MStV editor line (§ 1(7) MStV: only providers established in
   Germany) (lawyer).
 - **Netherlands business side.** With affiliate or ad income KvK expects registration as an eenmanszaak (fee €85.15
-  on kvk.nl, page edited 1 Jan 2026). VAT status, the KOR (turnover up to €20,000) and VAT on commissions from
+  on kvk.nl, page edited 1 Jan 2026; check before paying). VAT status, the KOR (turnover up to €20,000) and VAT on commissions from
   foreign affiliate networks are questions for an accountant.
 - **Privacy.** GDPR lead authority: Autoriteit Persoonsgegevens (NL). Cookie rules: German § 25 TDDDG (market
   location) and/or Dutch Telecommunicatiewet 11.7a; meet the stricter German one. Saved trains in local storage are
@@ -54,9 +57,9 @@ Then redeploy. Both pages go live together, with the footer links.
 - **Affiliate links.** Label each one next to the link (EN "affiliate link", DE "Affiliate-Link" or "Anzeige";
   § 5a(4) UWG, § 6 DDG; NL Art. 3:15e BW), use `rel="sponsored"`, and add the network to `AFFILIATE_NETWORKS` in the
   same commit so the privacy section appears.
-- **Emails.** Unsolicited commercial email is outside the country-of-origin principle (§ 3(4) No. 3 DDG), so § 7 UWG
+- **Emails.** Unsolicited commercial email is outside the country-of-origin principle (§ 3(4) No. 3 DDG; numbering to check), so § 7 UWG
   applies: double opt-in (already a gate in `lib/alerts-config.cjs`). Dutch ACM: keep proof of consent 5 years after
-  sending. Keep affiliate links out of alert emails so they stay non-promotional (lawyer).
+  sending (period to check). Keep affiliate links out of alert emails so they stay non-promotional (lawyer).
 - **Data licences.** Transitous (live times abroad, stops abroad) is used under a non-commercial, open-source policy
   (`docs/notes/live-and-international.md`). Any income aim conflicts with it: ask Transitous for permission or stop
   using it before monetising. DB Timetables API and piebro data are CC BY 4.0 (commercial use allowed).
@@ -83,7 +86,7 @@ aws.amazon.com/ses/pricing, resend.com/pricing.
 ## For a lawyer (or accountant)
 1. Whether to meet § 5 DDG on top of Art. 3:15d BW, and the page as built.
 2. Whether a c/o or virtual office address can replace the home address (German and Dutch practice).
-3. § 18 MStV not applying; the privacy text as a whole (EN and DE).
+3. § 18 MStV not applying; the privacy text as a whole (EN and DE); no Impressum link on Change trains pages.
 4. § 25 TDDDG vs Telecommunicatiewet 11.7a for Vercel Web Analytics and "recently viewed".
 5. Alert emails with affiliate links as advertising; double opt-in wording.
 6. Accountant: KvK timing, business vs "overig werk", VAT on foreign affiliate commissions, KOR, ICP return.

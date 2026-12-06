@@ -42,6 +42,16 @@ await test("optional Impressum values: real shapes pass, placeholders and wrong 
     "NEXT_PUBLIC_IMPRINT_KVK",
   ], "phone must be international (+...), KvK 8 digits");
   assert.deepEqual(config.imprintFrom({ NEXT_PUBLIC_IMPRINT_KVK: " 12345678 " }), { phone: "", kvk: "12345678", vat: "" });
+  assert.deepEqual(config.badImprint({ phone: "", kvk: "1234 5678", vat: "NL 1234.56789 B01" }), [], "spaces and dots are fine");
+  for (const vat of ["NLXXXXXXXXXB01", "ABCD", "XX00", "NL000000000B00", "NL12345678B01", "DEABCDEFGHI"])
+    assert.deepEqual(config.badImprint({ phone: "", kvk: "", vat }), ["NEXT_PUBLIC_IMPRINT_VAT"], `VAT ${vat} rejected`);
+  assert.deepEqual(config.badImprint({ phone: "", kvk: "00000000", vat: "" }), ["NEXT_PUBLIC_IMPRINT_KVK"], "all zeros rejected");
+  assert.deepEqual(config.badImprint({ phone: "+31 20 123 4567 ext 2", kvk: "", vat: "" }), ["NEXT_PUBLIC_IMPRINT_PHONE"]);
+  assert.deepEqual(config.normaliseImprint({ phone: "+31 6 12345678", kvk: "1234 5678", vat: "nl 123456789 b01" }), {
+    phone: "+31 6 12345678",
+    kvk: "12345678",
+    vat: "NL123456789B01",
+  });
 });
 
 await test("draft view only on preview (or LEGAL_DRAFT=1), never on production, never once details are set", async () => {
@@ -50,6 +60,8 @@ await test("draft view only on preview (or LEGAL_DRAFT=1), never on production, 
   assert.equal(config.legalDraft({ LEGAL_DRAFT: "1" }), true);
   assert.equal(config.legalDraft({ VERCEL_ENV: "production" }), false);
   assert.equal(config.legalDraft({ VERCEL_ENV: "production", LEGAL_DRAFT: "1" }), false, "production wins");
+  assert.equal(config.legalDraft({ VERCEL: "1", LEGAL_DRAFT: "1" }), false, "on Vercel only VERCEL_ENV=preview counts");
+  assert.equal(config.legalDraft({ VERCEL_ENV: "development", LEGAL_DRAFT: "1" }), false);
   assert.equal(config.legalDraft({ VERCEL_ENV: "preview", ...CONTROLLER }), false, "real details: published, not a draft");
   assert.equal(config.apiOpen({ VERCEL_ENV: "preview", ALERTS_ENABLED: "1", NEXT_PUBLIC_ALERTS_ENABLED: "1" }, true), false, "draft never opens the API");
 });

@@ -3,6 +3,7 @@
 const config = require("./alerts-config.cjs") as {
   missingController: (c: { name: string; address: string; email: string }) => string[];
   imprintFrom: (env: Record<string, string | undefined>) => { phone: string; kvk: string; vat: string };
+  normaliseImprint: (i: { phone: string; kvk: string; vat: string }) => { phone: string; kvk: string; vat: string };
   legalDraft: (env: Record<string, string | undefined>) => boolean;
   UNCONFIRMED_DAYS: number;
   WAITLIST_MONTHS: number;
@@ -34,6 +35,7 @@ export const LEGAL_DRAFT = config.legalDraft({
   NEXT_PUBLIC_CONTROLLER_NAME: process.env.NEXT_PUBLIC_CONTROLLER_NAME,
   NEXT_PUBLIC_CONTROLLER_ADDRESS: process.env.NEXT_PUBLIC_CONTROLLER_ADDRESS,
   NEXT_PUBLIC_CONTROLLER_EMAIL: process.env.NEXT_PUBLIC_CONTROLLER_EMAIL,
+  VERCEL: process.env.VERCEL,
   VERCEL_ENV: process.env.VERCEL_ENV,
   LEGAL_DRAFT: process.env.LEGAL_DRAFT,
 });
@@ -42,11 +44,21 @@ export const LEGAL_DRAFT = config.legalDraft({
 export const LEGAL_SHOWN = PRIVACY_PUBLISHED || LEGAL_DRAFT;
 
 /** Optional Impressum lines; "" leaves the line out. next.config.mjs fails the build on a placeholder value. */
-export const IMPRINT = config.imprintFrom({
+export const IMPRINT = config.normaliseImprint(
+  config.imprintFrom({
   NEXT_PUBLIC_IMPRINT_PHONE: process.env.NEXT_PUBLIC_IMPRINT_PHONE,
   NEXT_PUBLIC_IMPRINT_KVK: process.env.NEXT_PUBLIC_IMPRINT_KVK,
   NEXT_PUBLIC_IMPRINT_VAT: process.env.NEXT_PUBLIC_IMPRINT_VAT,
-});
+  }),
+);
+
+/** The Impressum's optional lines as the draft view shows them, so the owner sees where each would go. */
+export function shownImprint(lang: "en" | "de") {
+  if (!LEGAL_DRAFT) return IMPRINT;
+  return lang === "de"
+    ? { phone: "[Telefonnummer]", kvk: "[KvK-Nummer, sobald eingetragen]", vat: "[USt-IdNr., falls vorhanden]" }
+    : { phone: "[Phone number]", kvk: "[KvK number, once registered]", vat: "[VAT ID, if any]" };
+}
 
 /** What the pages print for the controller: the real details, or in the draft view the placeholders. */
 export function shownController(lang: "en" | "de") {

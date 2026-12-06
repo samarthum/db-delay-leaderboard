@@ -52,8 +52,8 @@ privacy notice today (privacy review round 2).
 4. **Hobby is non-commercial.** Vercel's Hobby terms (section 4) allow only personal or non-commercial use. With any
    income aim (ads, affiliate links, sponsorship) the project belongs on Pro, which also settles step 3.
 5. **Impressum.** Needed as soon as there is any income aim, and cheap insurance now: one page with name, postal
-   address and email (covers § 5 DDG and the equivalent rule of another EU country of establishment). Not built
-   (separate task).
+   address and email (covers § 5 DDG and the equivalent rule of another EU country of establishment). Built on the
+   same gate as this page: see `docs/notes/legal.md`.
 6. **Controller details.** Vercel -> project `german-punctuality` -> Settings -> Environment Variables (Production,
    and Preview if previews should show the page): `NEXT_PUBLIC_CONTROLLER_NAME`, `NEXT_PUBLIC_CONTROLLER_ADDRESS`
    (a postal address where you can be reached), `NEXT_PUBLIC_CONTROLLER_EMAIL` (a mailbox you read). They become
@@ -281,7 +281,7 @@ command line exiting 2 with no stdout).
   Clauses.
 - Hobby is for non-commercial use only; any income aim means Pro.
 - Hobby's single rate-limit rule (waitlist step 3).
-- Impressum (§ 5 DDG): needed with any income aim; not built.
+- Impressum (§ 5 DDG): built, goes live with this page (`docs/notes/legal.md`).
 - The open consent line under the form vs RULES.md's closed folds (waitlist step 6).
 - Open, not must-fix (privacy review round 2): cookieless Web Analytics without consent is common but untested under
   § 25 TDDDG / EDPB Guidelines 2/2023; "recently viewed pages" is written to local storage without a user action

@@ -22,41 +22,23 @@ import { PageLd } from "../PageLd";
  */
 function sections(): { h: PrivacyKey; p: PrivacyKey[] }[] {
   return [
-    {
-      h: "privacy.hosting.h",
-      p: ["privacy.hosting.p1", "privacy.hosting.p2", "privacy.hosting.p3"],
-    },
+    { h: "privacy.hosting.h", p: ["privacy.hosting.p1", "privacy.hosting.p2", "privacy.hosting.p3"] },
     { h: "privacy.stats.h", p: ["privacy.stats.p"] },
     { h: "privacy.live.h", p: ["privacy.live.p"] },
-    {
-      h: "privacy.device.h",
-      p: [ALERTS_UI ? "privacy.device.pAlerts" : "privacy.device.p"],
-    },
+    { h: "privacy.device.h", p: [ALERTS_UI ? "privacy.device.pAlerts" : "privacy.device.p"] },
     ...(ALERTS_UI
       ? [
           {
             h: "privacy.alerts.h" as PrivacyKey,
-            p: [
-              "privacy.alerts.p1",
-              "privacy.alerts.p2",
-              "privacy.alerts.p3",
-            ] as PrivacyKey[],
+            p: ["privacy.alerts.p1", "privacy.alerts.p2", "privacy.alerts.p3"] as PrivacyKey[],
           },
         ]
       : []),
     ...(AFFILIATE_NETWORKS.length
-      ? [
-          {
-            h: "privacy.affiliate.h" as PrivacyKey,
-            p: ["privacy.affiliate.p"] as PrivacyKey[],
-          },
-        ]
+      ? [{ h: "privacy.affiliate.h" as PrivacyKey, p: ["privacy.affiliate.p"] as PrivacyKey[] }]
       : []),
     { h: "privacy.contact.h", p: ["privacy.contact.p"] },
-    {
-      h: "privacy.rights.h",
-      p: ["privacy.rights.p1", "privacy.rights.p2", "privacy.rights.p3"],
-    },
+    { h: "privacy.rights.h", p: ["privacy.rights.p1", "privacy.rights.p2", "privacy.rights.p3"] },
   ];
 }
 
@@ -70,19 +52,14 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
   const t = makePrivacyT(lang),
     path = route(lang, "privacy"),
     who = shownController(lang),
-    vars = {
-      ...who,
-      // A multi-line address (fine on the Impressum) reads as one line here.
-      address: who.address
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .join(", "),
-      networks: AFFILIATE_NETWORKS.join(", "),
-      months: WAITLIST_MONTHS,
-      days: UNCONFIRMED_DAYS,
-      version: fmtDate(PRIVACY_VERSION, lang),
-    };
+    // A multi-line address (one line per row on the Impressum) reads as one comma-separated line here.
+    address = who.address
+      .split(/\r?\n/)
+      .map((l) => l.trim().replace(/,$/, ""))
+      .filter(Boolean)
+      .join(", "),
+    networks = AFFILIATE_NETWORKS.join(", "),
+    vars = { ...who, address, networks, months: WAITLIST_MONTHS, days: UNCONFIRMED_DAYS, version: fmtDate(PRIVACY_VERSION, lang) };
   return (
     <main id="main" className="container page">
       <PageLd
