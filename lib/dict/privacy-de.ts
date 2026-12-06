@@ -1,12 +1,24 @@
 import type { PRIVACY_EN } from "./privacy-en";
 
-// Privacy page strings (server components only: PrivacyPage, privacyMetadata, the footer link). Kept out of the
+// Privacy page and Impressum strings (server components only: PrivacyPage, ImprintPage, their metadata, the footer links). Kept out of the
 // shared client dictionary so no page ships the privacy notice in its JS. Never import from a "use client" file
 // (scripts/check-dict.mjs fails the check). Parity: scripts/check-dict.mjs.
 export const PRIVACY_DE: Record<keyof typeof PRIVACY_EN, string> = {
   "nav.privacy": "Datenschutz",
   "seo.privacy.title": "Datenschutzerklärung",
   "seo.privacy.desc": "Was Zugmonitor speichert, warum, wie lange und welche Rechte du hast.",
+  "nav.imprint": "Impressum",
+  "seo.imprint.title": "Impressum",
+  "seo.imprint.desc": "Wer Zugmonitor betreibt und wie du uns erreichst.",
+  "imprint.h1": "Impressum",
+  "imprint.provider": "Anbieter",
+  "imprint.contact": "Kontakt",
+  "imprint.email": "E-Mail: {email}",
+  "imprint.phone": "Telefon: {phone}",
+  "imprint.register": "Handelsregister",
+  "imprint.kvk": "Kamer van Koophandel (KvK), Niederlande, Nr.\u00a0{kvk}",
+  "imprint.vat": "Umsatzsteuer-Identifikationsnummer",
+  "legal.draft": "Entwurf: Die Angaben in Klammern werden vor der Veröffentlichung ausgefüllt.",
   "privacy.h1": "Datenschutzerklärung",
   "privacy.version": "Stand: {version}.",
   "privacy.who": "Verantwortlich für die Datenverarbeitung auf dieser Website im Sinne der DSGVO: {name}, {address}. E-Mail: {email}.",
@@ -25,10 +37,12 @@ export const PRIVACY_DE: Record<keyof typeof PRIVACY_EN, string> = {
   "privacy.alerts.p1": "E-Mail-Benachrichtigungen bei Verspätung gibt es noch nicht. Wenn du dich auf einer Zugseite einträgst, speichern wir deine E-Mail-Adresse, den Zug, die gewählten Halte (falls vorhanden), die Sprache der Seite, den Zeitpunkt der Anmeldung und die Fassung dieses Textes. Deine IP-Adresse und Angaben zu deinem Browser speichern wir dabei nicht. Die Angabe deiner E-Mail-Adresse ist freiwillig; ohne sie kannst du dich nicht eintragen.",
   "privacy.alerts.p2": "Wozu: Wir schreiben dir, wenn die Benachrichtigungen für deinen Zug starten. Direkt nach dem Eintragen schicken wir dir eine E-Mail, in der wir dich bitten, deine Adresse zu bestätigen; bis du bestätigst, schicken wir dir nichts weiter. Wo: in einem nicht öffentlichen Vercel-Blob-Speicher in Frankfurt am Main; Zugriff darauf haben nur wir und Vercel als unser Auftragsverarbeiter.",
   "privacy.alerts.p3": "Rechtsgrundlage: deine Einwilligung (Art.\u00a06 Abs.\u00a01 lit.\u00a0a DSGVO). Bestätigst du deine Adresse nicht innerhalb von {days} Tagen, löschen wir deinen Eintrag. Starten die Benachrichtigungen nicht innerhalb von {months} Monaten nach deiner Anmeldung, löschen wir ihn ebenfalls. Laufen die Benachrichtigungen, behalten wir einen bestätigten Eintrag, bis du dich abmeldest. Du kannst deine Einwilligung jederzeit per E-Mail an {email} widerrufen und den Eintrag löschen lassen; die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt davon unberührt.",
+  "privacy.affiliate.h": "Affiliate-Links",
+  "privacy.affiliate.p": "Einige Links zu Ticketanbietern sind Affiliate-Links und als solche gekennzeichnet. Kaufst du nach einem Klick darauf etwas, erhalten wir unter Umständen eine Provision; am Preis ändert sich für dich nichts. Der Link führt zuerst über das Partnernetzwerk ({networks}), das den Klick zusammen mit dem Anbieter erfasst, meist mit einem Cookie auf der eigenen Website, um uns den Kauf zuzuordnen. Wer du bist, erfahren wir dabei nicht, nur dass ein Kauf zustande kam und welche Provision dafür anfällt. Ab deinem Klick gelten die Datenschutzhinweise des Netzwerks und des Anbieters. Rechtsgrundlage: unser berechtigtes Interesse, die Website zu finanzieren (Art.\u00a06 Abs.\u00a01 lit.\u00a0f DSGVO).",
   "privacy.contact.h": "E-Mails an uns",
   "privacy.contact.p": "Schreibst du uns eine E-Mail, nutzen wir deine Adresse und deine Nachricht nur, um dir zu antworten, und löschen sie, wenn die Sache erledigt ist, sofern wir sie nicht von Gesetzes wegen aufbewahren müssen. Rechtsgrundlage: unser berechtigtes Interesse, Anfragen zu beantworten (Art.\u00a06 Abs.\u00a01 lit.\u00a0f DSGVO).",
   "privacy.rights.h": "Deine Rechte",
   "privacy.rights.p1": "Du hast das Recht auf Auskunft (Art.\u00a015 DSGVO), Berichtigung (Art.\u00a016), Löschung (Art.\u00a017), Einschränkung der Verarbeitung (Art.\u00a018) und Datenübertragbarkeit (Art.\u00a020). Schreib an {email}. Automatisierte Entscheidungen oder Profiling gibt es bei uns nicht.",
   "privacy.rights.p2": "Widerspruchsrecht: Soweit wir uns auf unser berechtigtes Interesse stützen (Hosting, Besucherstatistik, E-Mails an uns), kannst du der Verarbeitung aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen (Art.\u00a021 DSGVO). Schreib an {email}.",
-  "privacy.rights.p3": "Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art.\u00a077 DSGVO), zum Beispiel bei der Aufsichtsbehörde an deinem Wohnort.",
+  "privacy.rights.p3": "Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art.\u00a077 DSGVO), zum Beispiel bei der Aufsichtsbehörde an deinem Wohnort. Für uns zuständig ist die niederländische Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl).",
 };

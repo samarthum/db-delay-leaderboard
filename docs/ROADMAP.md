@@ -88,7 +88,10 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    First step built, switched off (Dec 2026, branch `late-alerts-signup`): an email waitlist on every train page and a
    privacy page (`docs/notes/alerts.md`). The privacy page can go live alone: set the three `NEXT_PUBLIC_CONTROLLER_*`
    env vars after German review, a clean privacy review round, the DPF list check and the DPA question to
-   privacy@vercel.com; add an Impressum once there is any income aim (Hobby is non-commercial only). The waitlist, in
+   privacy@vercel.com. Impressum built (Dec 2026, `docs/notes/legal.md`), goes live with the same values; before any
+   income: Vercel Pro (recommended over a Cloudflare move), KvK registration, a second contact channel (phone),
+   and a Transitous permission question (its policy is non-commercial). Email service for double opt-in:
+   Scaleway Transactional Email recommended (EU, pay as you go). The waitlist, in
    this order: privacy page live and the DPA confirmed for Hobby (or Pro) -> private Blob store in Frankfurt ->
    Firewall rate limit on `POST /api/alerts` (Hobby has one rate-limit rule, already used by `/api/live`: Pro, or share
    that rule) -> choose an email service (free tier, owner's account) and build the confirmation email at signup

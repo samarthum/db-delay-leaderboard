@@ -4,7 +4,7 @@
 //  - {placeholders} match in both languages
 //  - no key is defined twice, in one file or across the shared dictionary and the groups
 //  - no empty string, no leftover TODO
-//  - waitlist (alert.*) and privacy (privacy.*, seo.privacy.*, nav.privacy) keys live only in their groups, so the
+//  - waitlist (alert.*) and legal (privacy.*, imprint.*, legal.*, seo.privacy.*, seo.imprint.*, nav.privacy, nav.imprint) keys live only in their groups, so the
 //    shared client chunk stays free of them, and no "use client" file imports the server-only privacy dictionary
 // Dictionary files hold one `"key": "value",` entry per line, which is what the regex reads.
 import fs from "node:fs";
@@ -17,7 +17,7 @@ const vars = (s) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))]
 const problems = [];
 const seen = new Map(); // key -> file, across the shared dictionary and every group
 // Which group a key belongs in ("" = the shared dictionary).
-const groupOf = (k) => (k.startsWith("alert.") ? "alerts" : /^(?:privacy\.|seo\.privacy\.|nav\.privacy$)/.test(k) ? "privacy" : "");
+const groupOf = (k) => (k.startsWith("alert.") ? "alerts" : /^(?:privacy\.|imprint\.|legal\.|seo\.(?:privacy|imprint)\.|nav\.(?:privacy|imprint)$)/.test(k) ? "privacy" : "");
 
 let shared = [0, 0];
 for (const group of ["", ...GROUPS]) {
