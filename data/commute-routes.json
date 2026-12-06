@@ -97,7 +97,7 @@
     {"slug": "leipzig-dresden", "home": "Leipzig", "work": "Dresden", "from": "Leipzig Hbf", "to": "Dresden Hbf", "km": 112.1},
     {"slug": "kiel-hamburg", "home": "Kiel", "work": "Hamburg", "from": "Kiel Hbf", "to": "Hamburg Hbf", "km": 98.1},
     {"slug": "bremerhaven-bremen", "home": "Bremerhaven", "work": "Bremen", "from": "Bremerhaven Hbf", "to": "Bremen Hbf", "km": 58.9},
-    {"slug": "oldenburg-oldenburg-bremen", "home": "Oldenburg (Oldenburg)", "work": "Bremen", "from": "Oldenburg (Oldb) Hbf", "to": "Bremen Hbf", "km": 51.0},
+    {"slug": "oldenburg-bremen", "home": "Oldenburg", "work": "Bremen", "from": "Oldenburg (Oldb) Hbf", "to": "Bremen Hbf", "km": 51.0},
     {"slug": "neuss-koeln", "home": "Neuss", "work": "Köln", "from": "Neuss Hbf", "to": "Köln Hbf", "km": 39.5},
     {"slug": "aachen-koeln", "home": "Aachen", "work": "Köln", "from": "Aachen Hbf", "to": "Köln Hbf", "km": 78.2},
     {"slug": "ingolstadt-muenchen", "home": "Ingolstadt", "work": "München", "from": "Ingolstadt Hbf", "to": "München Hbf", "km": 79.9},

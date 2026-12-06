@@ -19,6 +19,27 @@ export const CT_DAYS = 220;
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
+/** A number typed by hand, in German or English style: "2.000", "1,200", "1.200,50", "1,234.5", "32,5" and "32.5"
+ * all read as meant. With both marks, the last one is the decimal mark. With one kind, it is a thousands mark when it
+ * appears more than once or is followed by exactly three digits at the end, else the decimal mark. Junk reads as 0. */
+export function parseAmount(v: string): number {
+  const x = v.replace(/[^\d.,]/g, "");
+  if (!x) return 0;
+  const dot = x.lastIndexOf("."),
+    comma = x.lastIndexOf(",");
+  let norm: string;
+  if (dot >= 0 && comma >= 0) {
+    const i = Math.max(dot, comma);
+    norm = x.slice(0, i).replace(/[.,]/g, "") + "." + x.slice(i + 1).replace(/[.,]/g, "");
+  } else if (dot >= 0 || comma >= 0) {
+    const mark = dot >= 0 ? "." : ",",
+      parts = x.split(mark);
+    norm = parts.length > 2 || parts[parts.length - 1].length === 3 ? parts.join("") : parts.join(".");
+  } else norm = x;
+  const n = Number(norm);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 /** Allowance per day for a one-way distance; only full kilometres count. */
 export function perDay(km: number, year: 2025 | 2026 = 2026): number {
   const k = Math.max(0, Math.floor(km));

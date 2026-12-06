@@ -41,6 +41,9 @@ r = ct.commute(65, 220, 6000);
 ok(r.usesTickets && r.claim === 6000, "tickets above the cap count in full");
 r = ct.commute(7.4, 220, 756);
 ok(r.allowance === 585.2 && r.usesTickets && r.claim === 756 && r.overFlat === -474, "7 km: Deutschlandticket (756) beats the allowance (585.20)");
+// Hand-typed amounts in either language style.
+for (const [v, want] of [["2.000", 2000], ["1,200", 1200], ["1.200,50", 1200.5], ["1,234.5", 1234.5], ["32,5", 32.5], ["32.5", 32.5], ["756", 756], ["756,00", 756], ["€ 63", 63], ["abc", 0], ["", 0], ["1.234.567", 1234567]])
+  ok(ct.parseAmount(v) === want, `parseAmount("${v}") = ${want}`);
 r = ct.commute(10, 0, 756);
 ok(r.allowance === 0 && r.usesTickets, "0 days: tickets only");
 // § 32a 2026 tariff at the zone edges and in each zone (values from the formula in the law).
@@ -87,6 +90,19 @@ if (fs.existsSync(out)) {
       }
     }
   }
+  // Capped routes never state a yearly figure that contradicts the per-day one.
+  const capped = read("commuter-allowance/bremen-hamburg"), cappedDe = read("de/pendlerpauschale/bremen-hamburg");
+  ok(/<title>[^<]*a day/.test(capped) && /<title>[^<]*pro Tag/.test(cappedDe), "capped route: title gives the day figure");
+  ok(capped.includes("by own or company car") && cappedDe.includes("mit eigenem Auto oder Dienstwagen"), "capped route: car figure labelled");
+  // Station delays match the station page (merged the same way).
+  const pb = read("commuter-allowance/potsdam-berlin"), hbf = read("station/berlin-hbf");
+  const m = hbf.match(/(\d+\.\d) ?(?:&nbsp;| )?min/);
+  ok(m && pb.includes(`${m[1]}`), "Berlin Hbf delay matches its station page");
+  for (const [hub] of [["commuter-allowance"], ["de/pendlerpauschale"]])
+    for (const s of slugs) {
+      const d = read(`${hub}/${s}`).match(/<meta name="description" content="([^"]*)"/);
+      ok(d && d[1].replace(/&[a-z#0-9]+;/g, "x").length <= 160, `${hub} ${s}: description at most 160 characters`);
+    }
   const map = fs.readFileSync(path.join(out, "sitemap.xml"), "utf8");
   ok(map.includes("/commuter-allowance/potsdam-berlin/") && map.includes("/de/pendlerpauschale/potsdam-berlin/"), "sitemap lists the route pages");
 }

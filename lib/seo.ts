@@ -18,7 +18,7 @@ import type { StationPageData } from "./stations";
 import type { CrossBorderRoute } from "./crossBorderRoutes";
 import { activeSections, dtNextPrice, dtPriceNow, dtToday, fmtEuro, sectionLabel } from "./dticket";
 import { getCommuteRoutes, type CommuteRoute } from "./commute";
-import { CT_DAYS, CT_FLAT, commute, euro, perDay } from "./commuteTax";
+import { CT_CAP, CT_DAYS, CT_FLAT, commute, euro, perDay } from "./commuteTax";
 import { makeT, type Key } from "./t";
 import { getCompGuideById, type CompGuideId } from "./compGuides";
 import { shortStation } from "./routeSlug";
@@ -241,20 +241,26 @@ export function commuteMetadata(lang: Lang): Metadata {
 export function commuteRouteMetadata(r: CommuteRoute, lang: Lang): Metadata {
   const t = makeT(lang),
     km = `${Math.floor(r.km)}\u00a0km`,
-    amount = euro(commute(r.km, CT_DAYS).allowance, lang),
-    title = t("ct.p.seoTitle", { home: r.home, work: r.work, km, amount });
+    res = commute(r.km, CT_DAYS),
+    day = euro(perDay(r.km), lang, 2),
+    vars = {
+      home: r.home,
+      work: r.work,
+      km,
+      day,
+      amount: euro(res.capped ? res.raw : res.allowance, lang),
+      days: CT_DAYS,
+      cap: euro(CT_CAP, lang),
+    },
+    title = t(res.capped ? "ct.p.seoTitleCap" : "ct.p.seoTitle", vars);
+  // Long town names push the description past what search results show: drop the closing sentence then.
+  const full = t(res.capped ? "ct.p.seoDescCap" : "ct.p.seoDesc", vars),
+    description = full.length > 160 ? full.slice(0, full.lastIndexOf(". ", full.length - 3) + 1) || full : full;
   return pageMetadata({
     lang,
     title: absTitle(title),
     socialTitle: title,
-    description: t("ct.p.seoDesc", {
-      home: r.home,
-      work: r.work,
-      km,
-      day: euro(perDay(r.km), lang, 2),
-      amount,
-      days: CT_DAYS,
-    }),
+    description,
     path: route(lang, "commute", r.slug),
   });
 }

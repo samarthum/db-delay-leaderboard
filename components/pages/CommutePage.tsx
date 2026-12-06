@@ -34,9 +34,21 @@ import c from "../Commute.module.css";
 import { PageLd } from "../PageLd";
 
 const NBSP = " ";
-/** What a Deutschlandticket costs for all of the tax year (the price in force that year). */
-const DT_YEAR = DT_PRICE.now * 12;
+/** What a Deutschlandticket costs for all of the tax year (the price in force that year), in cents so a price like
+ * 66.80 doesn't print as 801.5999. When DT_PRICE.now moves to the next year's price, CT_YEAR must move with it. */
+const DT_YEAR = Math.round(DT_PRICE.now * 12 * 100) / 100;
+/** Station delay figures are shown only when both stations have this many measured arrivals in the window: below it
+ * the station is served mostly by S-Bahn trains, which the figures leave out. */
+const MIN_ARRIVALS = 5000;
 const kmLabel = (km: number) => `${Math.floor(km)}${NBSP}km`;
+
+/** List row: the yearly allowance at CT_DAYS, or, above the cap, the car figure and the cap. */
+function rowText(t: T, lang: Lang, km: number) {
+  const r = commute(km, CT_DAYS);
+  return r.capped
+    ? t("ct.list.rowCap", { km: kmLabel(km), amount: euro(r.raw, lang), cap: euro(CT_CAP, lang) })
+    : t("ct.list.row", { km: kmLabel(km), amount: euro(r.allowance, lang) });
+}
 
 const SRC: { key: Key; href: string }[] = [
   { key: "ct.src.estg9", href: "https://www.gesetze-im-internet.de/estg/__9.html" },
@@ -110,11 +122,12 @@ function Rules({ t, lang, pair }: { t: T; lang: Lang; pair?: CommuteRoute }) {
         <div className="body">
           <p style={{ marginTop: 0 }}>
             {pair && y25
-              ? t("ct.fold.y25.pair", {
+              ? t(y25.capped ? "ct.fold.y25.pairCap" : "ct.fold.y25.pair", {
                   km: kmLabel(pair.km),
                   day: euro(perDay(pair.km, 2025), lang, 2),
-                  amount: euro(y25.allowance, lang),
+                  amount: euro(y25.raw, lang),
                   days: CT_DAYS,
+                  cap: euro(CT_CAP, lang),
                 })
               : t("ct.fold.y25.hub", { flat: euro(CT_FLAT, lang), cap: euro(CT_CAP, lang) })}
           </p>
@@ -186,12 +199,7 @@ export function CommutePage({ lang }: { lang: Lang }) {
                   <li key={r.slug}>
                     <Link href={route(lang, "commute", r.slug)} prefetch={false}>
                       <b>{r.home}</b>
-                      <span>
-                        {t("ct.list.row", {
-                          km: kmLabel(r.km),
-                          amount: euro(commute(r.km, CT_DAYS).allowance, lang),
-                        })}
-                      </span>
+                      <span>{rowText(t, lang, r.km)}</span>
                     </Link>
                   </li>
                 ))}
@@ -218,14 +226,21 @@ export function CommuteRoutePage({ slug, lang }: { slug: string; lang: Lang }) {
     w = getStats().window,
     pages = routePages(r),
     related = relatedRoutes(r);
-  const tiles: [string, string][] = [
-    [kmLabel(r.km), t("ct.p.f.km")],
-    [euro(res.allowance, lang), t("ct.p.f.year", { days: CT_DAYS })],
-    [
-      euro(Math.abs(res.allowance - CT_FLAT), lang),
-      t(res.allowance >= CT_FLAT ? "ct.p.f.over" : "ct.p.f.under", { flat: euro(CT_FLAT, lang) }),
-    ],
-  ];
+  const tiles: [string, string][] = res.capped
+    ? [
+        [kmLabel(r.km), t("ct.p.f.km")],
+        [euro(res.raw, lang), t("ct.p.f.yearCar", { days: CT_DAYS })],
+        [euro(CT_CAP, lang), t("ct.p.f.cap")],
+      ]
+    : [
+        [kmLabel(r.km), t("ct.p.f.km")],
+        [euro(res.allowance, lang), t("ct.p.f.year", { days: CT_DAYS })],
+        [
+          euro(Math.abs(res.allowance - CT_FLAT), lang),
+          t(res.allowance >= CT_FLAT ? "ct.p.f.over" : "ct.p.f.under", { flat: euro(CT_FLAT, lang) }),
+        ],
+      ];
+  const showTrain = Boolean(from && to && from.n >= MIN_ARRIVALS && to.n >= MIN_ARRIVALS);
   const stationLinks = [from, to].filter((x): x is NonNullable<typeof x> => Boolean(x?.page));
   return (
     <main id="main" className="container page">
@@ -258,14 +273,14 @@ export function CommuteRoutePage({ slug, lang }: { slug: string; lang: Lang }) {
           ))}
         </div>
         <p className={c.dtLine} data-testid="ct-dt">
-          {t(res.allowance >= DT_YEAR ? "ct.p.dt.more" : "ct.p.dt.less", {
+          {t(res.allowance < DT_YEAR ? "ct.p.dt.less" : res.allowance < CT_FLAT ? "ct.p.dt.moreLow" : "ct.p.dt.more", {
             year: CT_YEAR,
             dt: euro(DT_YEAR, lang),
             flat: euro(CT_FLAT, lang),
           })}
         </p>
         <CommuteCalc lang={lang} km={r.km} tickets={DT_YEAR} />
-        {from && to ? (
+        {showTrain && from && to ? (
           <section className={s.block} aria-labelledby="ct-train" data-testid="ct-train">
             <h2 id="ct-train" className={s.h2}>
               {t("ct.p.train.title")}
@@ -322,9 +337,7 @@ export function CommuteRoutePage({ slug, lang }: { slug: string; lang: Lang }) {
                     <b>
                       {x.home}–{x.work}
                     </b>
-                    <span>
-                      {t("ct.p.more.row", { km: kmLabel(x.km), amount: euro(commute(x.km, CT_DAYS).allowance, lang) })}
-                    </span>
+                    <span>{rowText(t, lang, x.km)}</span>
                   </Link>
                 </li>
               ))}
