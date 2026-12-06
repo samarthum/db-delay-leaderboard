@@ -69,8 +69,15 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
   if (!LEGAL_SHOWN) notFound();
   const t = makePrivacyT(lang),
     path = route(lang, "privacy"),
+    who = shownController(lang),
     vars = {
-      ...shownController(lang),
+      ...who,
+      // A multi-line address (fine on the Impressum) reads as one line here.
+      address: who.address
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join(", "),
       networks: AFFILIATE_NETWORKS.join(", "),
       months: WAITLIST_MONTHS,
       days: UNCONFIRMED_DAYS,

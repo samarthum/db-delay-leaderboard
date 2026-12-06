@@ -54,7 +54,7 @@ Built but switched off (Dec 2026, `docs/notes/alerts.md`):
   `lib/dict/alerts-{en,de}.ts`, so the shared client dictionary chunk is unchanged from main.
 - Impressum (`/imprint/`, `/de/impressum/`, `docs/notes/legal.md`): provider, contact, optional phone, KvK number and
   VAT ID (`NEXT_PUBLIC_IMPRINT_PHONE` / `_KVK` / `_VAT`). Same gate and prune as the privacy page; both go live
-  together with "Privacy" and "Imprint" footer links. On Vercel preview builds (or `LEGAL_DRAFT=1`) both pages show a
+  together with "Privacy" and "Legal notice" footer links. On Vercel preview builds (or `LEGAL_DRAFT=1`) both pages show a
   draft with bracketed placeholders, noindex, while the details are unset; never on production. The privacy page has
   an affiliate section ready (shown once `AFFILIATE_NETWORKS` in `lib/privacy.ts` names a programme). Hosting and
   email comparison, what the law needs for an NL-resident owner and the lawyer list: `docs/notes/legal.md`.

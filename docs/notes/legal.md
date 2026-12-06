@@ -10,7 +10,7 @@ The privacy page itself (`/privacy/`, `/de/datenschutz/`) and the waitlist are d
 | Gate: same as the privacy page (controller details set), plus optional values | `lib/alerts-config.cjs` (`IMPRINT_ENV`, `badImprint`, `legalDraft`, `legalProblems`), `lib/privacy.ts` (`IMPRINT`, `LEGAL_DRAFT`, `LEGAL_SHOWN`, `shownController`) |
 | Draft view: on a Vercel preview build (or `LEGAL_DRAFT=1` locally) while the details are unset, both pages render with bracketed placeholders, a "Draft" line and `noindex`, with footer links. Never on production (`VERCEL_ENV=production` wins) | same files; `scripts/postbuild.mjs` keeps the routes in a draft build |
 | Build guard: an optional Impressum value that is set but a placeholder or the wrong shape stops the build | `next.config.mjs` |
-| Footer: "Privacy" and "Imprint" ("Datenschutz", "Impressum") on every page except Change trains, only when published or draft | `components/shell/RootShell.tsx` |
+| Footer: "Privacy" and "Legal notice" ("Datenschutz", "Impressum") on every page except Change trains, only when published or draft | `components/shell/RootShell.tsx` |
 | Privacy page additions: affiliate section (shown only while `AFFILIATE_NETWORKS` in `lib/privacy.ts` names a programme), the Dutch Autoriteit Persoonsgegevens as the authority for us; `PRIVACY_VERSION` / `CONSENT_VERSION` 2026-12-06 | `lib/dict/privacy-{en,de}.ts`, `components/pages/PrivacyPage.tsx` |
 | Strings: `imprint.*`, `legal.*`, `seo.imprint.*`, `nav.imprint` live in the server-only legal group with the privacy strings | `lib/dict/privacy-{en,de}.ts`, `scripts/check-dict.mjs` |
 | Tests | `node tests/unit/legal.mjs` (plus `tests/unit/alerts.mjs`) |
