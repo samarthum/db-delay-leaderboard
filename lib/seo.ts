@@ -27,6 +27,7 @@ import type { StationPageData } from "./stations";
 import type { CrossBorderRoute } from "./crossBorderRoutes";
 import { activeSections, dtNextPrice, dtPriceNow, dtToday, fmtEuro, sectionLabel } from "./dticket";
 import { makeT, type Key } from "./t";
+import { makePrivacyT } from "./dict/privacy";
 import { getCompGuideById, type CompGuideId } from "./compGuides";
 import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
@@ -305,6 +306,20 @@ export function moreMetadata(lang: Lang): Metadata {
     description: t("seo.more.desc"),
     path: route(lang, "more"),
     noindex: true,
+  });
+}
+
+/** Privacy page: noindex unless the controller details are filled in (lib/privacy.ts); unpublished, the route is also removed from out/. */
+export function privacyMetadata(lang: Lang, indexable: boolean): Metadata {
+  const t = makePrivacyT(lang),
+    title = t("seo.privacy.title");
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description: t("seo.privacy.desc"),
+    path: route(lang, "privacy"),
+    noindex: !indexable,
   });
 }
 

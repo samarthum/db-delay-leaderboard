@@ -96,6 +96,16 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
 2. **Notifications** ("your 08:14 is +20"). Needs a server that checks saved trains on a schedule plus push or email.
    Owner: wait until there is traffic (it costs money and upkeep).
+   First step built, switched off (Dec 2026, branch `late-alerts-signup`): an email waitlist on every train page and a
+   privacy page (`docs/notes/alerts.md`). The privacy page can go live alone: set the three `NEXT_PUBLIC_CONTROLLER_*`
+   env vars after German review, a clean privacy review round, the DPF list check and the DPA question to
+   privacy@vercel.com; add an Impressum once there is any income aim (Hobby is non-commercial only). The waitlist, in
+   this order: privacy page live and the DPA confirmed for Hobby (or Pro) -> private Blob store in Frankfurt ->
+   Firewall rate limit on `POST /api/alerts` (Hobby has one rate-limit rule, already used by `/api/live`: Pro, or share
+   that rule) -> choose an email service (free tier, owner's account) and build the confirmation email at signup
+   (double opt-in, separate task with a fixed requirements list in the notes; then `DOUBLE_OPT_IN = true`) ->
+   scheduled retention purge (workflow template in the notes, token secret added by the owner) -> owner's OK for the
+   visible consent line -> set the two flags. Open: an e2e suite for the form (Playwright was not available).
 
 ## Data gaps found by the home redesign (story: "how has my train been doing lately?")
 - ~~Last 7 days per train~~: done (item 9), from piebro's raw files (updated every 6 h), not the stopped collector.
@@ -144,4 +154,4 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - Deutschlandticket: no worthwhile referral found (DB Awin 14964 excludes it; TicketPlus+ about €1 per new customer). A direct deal with a seller (they get €2.72 per ticket sold, likely €2.99 from 2027) is the only route; the owner would ask.
 - Route pages link to bahn.de's journey search (`lib/booking.ts`). Next: an affiliate programme (Trainline / Omio / DB via Awin; the owner applies), then swap the URL and use `rel="sponsored"`.
 - Train pages for live trains lead with "today" in title and description (searches are "ICE 614 heute").
-- Later: delay alerts by email (a list we own), once traffic is bigger. Display ads not worth it at ~200 visitors/day.
+- Delay alerts by email (a list we own): waitlist built and switched off, see Next item 2. Display ads not worth it at ~200 visitors/day.

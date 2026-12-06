@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 5 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated: 5 December 2026 (waitlist branch, review round 2 fixes). Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -43,6 +43,24 @@ Analytics & edge protection (Nov 2026):
 - Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).
 - Vercel Firewall (Hobby plan, 2 active custom rules): `Block scrapers and bots on /api/` (`403` on `/api/*` for the China Unicom `AS4837` / `Chrome/99.0.4844.51` / JA4 `t13d190900_9dc949149365_97f8aa674fd9` scraper and crawlers ignoring `robots.txt`), plus `Rate limit /api/live/ per IP` (`429` above 30 req/min/IP).
 
+Built but switched off (Dec 2026, `docs/notes/alerts.md`):
+- Privacy page (`/privacy/`, `/de/datenschutz/`, EN + DE: hosting and logs, Web Analytics, live times, device storage,
+  emails, rights). Publishes, with a footer link, as soon as the owner sets `NEXT_PUBLIC_CONTROLLER_NAME` / `_ADDRESS` /
+  `_EMAIL` (real values; dummies such as Max Mustermann are refused) in Vercel, independent of the waitlist (the site
+  already processes personal data). Before that: German review and a clean privacy review round, DPF list check, the
+  DPA-on-Hobby question to privacy@vercel.com, and an Impressum once there is any income aim (Hobby is
+  non-commercial only); see `docs/notes/alerts.md` "Publishing the privacy page alone". Until then the routes are
+  removed from `out/` after the build (`scripts/postbuild.mjs`, which reads the same env files as `next build`), so
+  they are real 404s. Its strings live in a server-only dictionary (`lib/dict/privacy-{en,de}.ts`) and the form's in
+  `lib/dict/alerts-{en,de}.ts`, so the shared client dictionary chunk is unchanged from main.
+- "Tell me when this train is late" waitlist on every train page (`components/AlertSignup.tsx`, `api/alerts.js`, one
+  private Vercel Blob per signup). Cannot be switched on yet: it needs the privacy page, a confirmation email at signup
+  (double opt-in; no email service exists, `DOUBLE_OPT_IN = false` in `lib/alerts-config.cjs` fails the build and
+  closes the API), a private Blob store in Frankfurt, a Firewall rate limit (Hobby has one rate-limit rule, used by
+  `/api/live`), a scheduled retention purge (`scripts/alerts-export.mjs --purge waitlist|live`, workflow template in
+  the notes, needs a token secret the owner adds) and the owner's OK for the visible consent line. With the flags off
+  the form, its JS and its CSS are not in any page and the API answers 503.
+
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped. Switched-off voice search (`api/scribe-token.js`, `VoicePanel`, `lib/voice.ts`, `lib/spoken.ts`) was removed in Dec 2026.
 
 ## Data at a glance (as committed)
@@ -60,6 +78,9 @@ The live-feed collector service (`docs/notes/live-and-international.md`) is stop
 | --- | --- |
 | `LIVE_ENABLED=1`, `DB_CLIENT_ID`, `DB_API_KEY` | DB Timetables API (DB API Marketplace, free plan, 60 calls/min) for all live features. Without them `/api/live/` answers `{ok:false,error:"disabled"}` and pages show no live parts. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL if a custom domain is added (build-time). |
+| `NEXT_PUBLIC_CONTROLLER_NAME`, `NEXT_PUBLIC_CONTROLLER_ADDRESS`, `NEXT_PUBLIC_CONTROLLER_EMAIL` (build-time) | Controller details for the privacy page (`docs/notes/alerts.md`). Unset today: the privacy routes are 404. Set all three (real values, no placeholders) to publish it. |
+| `NEXT_PUBLIC_ALERTS_ENABLED=1` (build- and run-time), `ALERTS_ENABLED=1` (run-time) | Delay-alert waitlist form and its API. Unset today. The build fails with the first set unless the controller details are set and double opt-in is built; the API needs both flags plus the same conditions. |
+| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when the owner connects the private waitlist Blob store (not created yet). |
 
 For local live testing put the same names in `.env.local` (git-ignored) and start the test server with
 `node --env-file=.env.local tests/tools/serve.mjs`.
@@ -92,6 +113,7 @@ wholesale (see RULES).
 | `unit/route-search.mjs`, `unit/upcoming-window.mjs`, `unit/live-trip.mjs`, `unit/live-station.mjs`, `unit/live-train-variants.mjs`, `unit/flixtrain.mjs` | Unit tests for cross-border route search, upcoming-trains rail-day window, `tripNow()` (`liveFrom`, `next`, DB/Transitous mixing), station live board, multi-variant train lookups (fails on `ICE 624` as of 5 Dec 2026, on `main` too, so not caused by the FlixTrain change), and which search queries open the FlixTrain hub (never a station name or FLX number) | none |
 | `unit/dticket.mjs` | `lib/dticket.ts` on the real data: every section station exists in `data/stops.json`, every section matches a train, reused train numbers never mix two run patterns (IC 2843, IC 2604, IC 2260), trains ending abroad, expiry by date, price switch, euro format | none |
 | `e2e/dticket.mjs` | Hub and ICE/IC page EN+DE at 390/320/1280 (overflow, console, no raw placeholders, folds closed, every train link resolves, hub anchors exist), the train-page line on six trains and its absence on three, hreflang, canonical, footer and guide links, sitemap. Not run yet: this container has no browser (`PLAYWRIGHT_DOWNLOAD_HOST` blocked) | test server |
+| `unit/alerts.mjs`, `unit/alerts-export.mjs` | Waitlist API (`api/alerts.js`, mocked Blob `put`: flag off, method, origin, size, honeypot, validation incl. IDN emails, exact blob path and keys, no IP/UA stored, 429 guard), controller gate (dummies refused), postbuild env files, form source, dictionary split; the export/erase/purge script against a fake store (both purge modes, strict arguments, CLI exit codes) | none |
 | `data/test_abroad_history.py`, `data/verify_abroad_history.py` | History abroad on synthetic RdT/Infrabel files; independent recount of every cell from the raw files | Python deps / `--cache` |
 | `e2e/abroad-live.mjs` | Departure abroad in the live box (`TRAINS="ICE 74,RJ 88"` running now) | live keys |
 | `tools/crawl-overflow.mjs` | Every sitemap page at 390 px: overflow + console errors | test server |

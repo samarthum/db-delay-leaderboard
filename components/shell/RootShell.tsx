@@ -4,6 +4,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { fontClasses } from "@/lib/fonts";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
+import { PRIVACY_PUBLISHED } from "@/lib/privacy";
+import { makePrivacyT } from "@/lib/dict/privacy";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { FOOTER_LINKS } from "./nav";
 import { DeployGuard, DesktopNav, HideOn, LangSwitch, PagesMenu, SearchSheet, TabBar } from "./ShellClient";
@@ -36,10 +38,16 @@ export function RootShell({ lang, children }: { lang: Lang; children: ReactNode 
         <HideOn paths={["/change/", "/de/umsteigen/"]}>
           <nav className={styles.footer} aria-label={t("nav.other")}>
             <ul className={`container ${styles.footerList}`}>
-              {FOOTER_LINKS.map((item) => (
-                <li key={item.key}>
-                  <Link href={item.href(lang)} prefetch={false}>
-                    {t(item.label)}
+              {/* One list, so an unpublished privacy page leaves no empty child in any page's payload. */}
+              {[
+                ...FOOTER_LINKS.map((item) => ({ key: item.key, href: item.href(lang), label: t(item.label) })),
+                ...(PRIVACY_PUBLISHED
+                  ? [{ key: "privacy", href: route(lang, "privacy"), label: makePrivacyT(lang)("nav.privacy") }]
+                  : []),
+              ].map((l) => (
+                <li key={l.key}>
+                  <Link href={l.href} prefetch={false}>
+                    {l.label}
                   </Link>
                 </li>
               ))}
