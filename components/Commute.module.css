@@ -16,6 +16,7 @@
   color: var(--muted);
 }
 .input {
+  cursor: text;
   display: flex;
   flex: none;
   align-items: center;
@@ -112,5 +113,15 @@
 @media (max-width: 359px) {
   .field {
     flex-wrap: wrap;
+  }
+}
+
+/* Two delay figures side by side; one column on the narrowest phones, like the other fact strips. */
+.two.two {
+  grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 359px) {
+  .two.two {
+    grid-template-columns: 1fr;
   }
 }

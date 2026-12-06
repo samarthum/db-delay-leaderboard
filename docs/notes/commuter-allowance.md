@@ -63,3 +63,18 @@ Built 6 Dec 2026 from a morning-brief suggestion the owner added ("commuter-tax 
   subsidies).
 - German copy: independent reviewer; doubled "km km" bug and ~40 wording fixes applied ("erste Tätigkeitsstätte",
   "das Finanzamt ohne Nachweis ansetzt").
+- QA and adversarial review of the branch, round 1: rules and § 32a tariff confirmed. Fixed: routes of 54 km and more
+  now give the per-day figure in the title and the car figure plus the €4,500 cap everywhere (they used to state
+  "€4,500 a year" next to "€45.98 a day"); station delays merged by short name like `lib/stations.ts` (Berlin and
+  München pairs disagreed with their station pages); delay block retitled and described as station-wide, all
+  directions, no S-Bahn, hidden below 5,000 arrivals; ticket field reads "2.000", "1,200" and "1.200,50" right
+  (`parseAmount`); days capped at 366 in the field; small results keep cents; tax line says income tax, single
+  person; hints tied to fields with `aria-describedby`, only the big figure is announced; descriptions kept to 160
+  characters; Deutschlandticket line for 756-1,230 € says it still saves no tax alone; German fold wording.
+- Left open: doorway-page risk of 125 similar pages (decide after first Search Console data); share image reuses the
+  home picture; `dateModified` is the stats date.
+- Round 2: round-1 fixes confirmed in the built pages. Fixed: delay note says long-distance and regional (RB is not an
+  express), German "nicht eingerechnet"; station names shown short like the station pages; station and route links
+  stay on pages without the delay block; whole input box focuses the field; distances parse decimal-only and "0,756"
+  reads as a decimal; delay figures one column below 360 px; stronger station-match test. Note: Bremen-area RS
+  (Regio-S-Bahn) trains are counted although the note says S-Bahn isn't.

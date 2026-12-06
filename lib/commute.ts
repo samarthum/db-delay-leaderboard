@@ -20,7 +20,6 @@ export interface CommuteRoute {
 }
 
 const ROUTES = (RAW as { routes: CommuteRoute[] }).routes;
-export const COMMUTE_CHECKED = (RAW as { checked: string }).checked;
 
 export const getCommuteRoutes = () => ROUTES;
 export const getCommuteSlugs = () => ROUTES.map((r) => r.slug);
@@ -51,11 +50,16 @@ export interface StationFacts {
   page: string | null;
 }
 
+/** Station-wide average arrival delay, merged over every entry with the same short name, weighted by arrivals,
+ * the same way the station pages do it (lib/stations.ts), so the two never disagree. */
 export function stationFacts(name: string): StationFacts | null {
-  const s = getStations().stations.find((x) => x.name === name);
-  if (!s) return null;
+  const key = shortStation(name),
+    all = getStations().stations.filter((x) => shortStation(x.name) === key);
+  if (!all.length) return null;
+  const n = all.reduce((a, x) => a + x.n, 0),
+    avg = Math.round((all.reduce((a, x) => a + x.avg * x.n, 0) / n) * 10) / 10;
   const map = getStationSlugMap();
-  return { name: s.name, avg: s.avg, n: s.n, page: map.get(s.name) ?? map.get(shortStation(s.name)) ?? null };
+  return { name, avg, n, page: map.get(name) ?? map.get(key) ?? null };
 }
 
 /** Long-distance route pages between the two stations, either way (`toWork`: home to work). */
