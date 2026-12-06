@@ -309,6 +309,20 @@ export function moreMetadata(lang: Lang): Metadata {
   });
 }
 
+/** Impressum: noindex unless the controller details are filled in, like the privacy page (same gate, same prune). */
+export function imprintMetadata(lang: Lang, indexable: boolean): Metadata {
+  const t = makePrivacyT(lang),
+    title = t("seo.imprint.title");
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description: t("seo.imprint.desc"),
+    path: route(lang, "imprint"),
+    noindex: !indexable,
+  });
+}
+
 /** Privacy page: noindex unless the controller details are filled in (lib/privacy.ts); unpublished, the route is also removed from out/. */
 export function privacyMetadata(lang: Lang, indexable: boolean): Metadata {
   const t = makePrivacyT(lang),

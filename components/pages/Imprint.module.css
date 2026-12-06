@@ -1,0 +1,23 @@
+.list {
+  margin-top: 24px;
+  max-width: 62ch;
+  border-top: 1px solid var(--rule);
+}
+.row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.term {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.value {
+  margin-top: 2px;
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.value a {
+  color: inherit;
+}

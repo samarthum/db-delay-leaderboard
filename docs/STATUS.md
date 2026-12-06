@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 6 December 2026 (FlixTrain hub, lite view, and the switched-off waitlist merged to main). Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated: 6 December 2026 (FlixTrain hub, switched-off waitlist, Impressum/legal pages, and commuter allowance pages merged to main). Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -53,6 +53,12 @@ Built but switched off (on main since 6 Dec 2026, `docs/notes/alerts.md`):
   removed from `out/` after the build (`scripts/postbuild.mjs`, which reads the same env files as `next build`), so
   they are real 404s. Its strings live in a server-only dictionary (`lib/dict/privacy-{en,de}.ts`) and the form's in
   `lib/dict/alerts-{en,de}.ts`, so the shared client dictionary chunk is unchanged from main.
+- Impressum (`/imprint/`, `/de/impressum/`, `docs/notes/legal.md`): provider, contact, optional phone, KvK number and
+  VAT ID (`NEXT_PUBLIC_IMPRINT_PHONE` / `_KVK` / `_VAT`). Same gate and prune as the privacy page; both go live
+  together with "Privacy" and "Legal notice" footer links. On Vercel preview builds (or `LEGAL_DRAFT=1`) both pages show a
+  draft with bracketed placeholders, noindex, while the details are unset; never on production. The privacy page has
+  an affiliate section ready (shown once `AFFILIATE_NETWORKS` in `lib/privacy.ts` names a programme). Hosting and
+  email comparison, what the law needs for an NL-resident owner and the lawyer list: `docs/notes/legal.md`.
 - "Tell me when this train is late" waitlist on every train page (`components/AlertSignup.tsx`, `api/alerts.js`, one
   private Vercel Blob per signup). Cannot be switched on yet: it needs the privacy page, a confirmation email at signup
   (double opt-in; no email service exists, `DOUBLE_OPT_IN = false` in `lib/alerts-config.cjs` fails the build and
@@ -79,6 +85,7 @@ The live-feed collector service (`docs/notes/live-and-international.md`) is stop
 | `LIVE_ENABLED=1`, `DB_CLIENT_ID`, `DB_API_KEY` | DB Timetables API (DB API Marketplace, free plan, 60 calls/min) for all live features. Without them `/api/live/` answers `{ok:false,error:"disabled"}` and pages show no live parts. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL if a custom domain is added (build-time). |
 | `NEXT_PUBLIC_CONTROLLER_NAME`, `NEXT_PUBLIC_CONTROLLER_ADDRESS`, `NEXT_PUBLIC_CONTROLLER_EMAIL` (build-time) | Controller details for the privacy page (`docs/notes/alerts.md`). Unset today: the privacy routes are 404. Set all three (real values, no placeholders) to publish it. |
+| `NEXT_PUBLIC_IMPRINT_PHONE`, `NEXT_PUBLIC_IMPRINT_KVK`, `NEXT_PUBLIC_IMPRINT_VAT` (build-time, optional) | Extra Impressum lines (`docs/notes/legal.md`); unset = left out; a placeholder value fails the build. `LEGAL_DRAFT=1` shows the draft view locally. |
 | `NEXT_PUBLIC_ALERTS_ENABLED=1` (build- and run-time), `ALERTS_ENABLED=1` (run-time) | Delay-alert waitlist form and its API. Unset today. The build fails with the first set unless the controller details are set and double opt-in is built; the API needs both flags plus the same conditions. |
 | `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | Added by Vercel when the owner connects the private waitlist Blob store (not created yet). |
 
@@ -113,6 +120,7 @@ wholesale (see RULES).
 | `unit/route-search.mjs`, `unit/upcoming-window.mjs`, `unit/live-trip.mjs`, `unit/live-station.mjs`, `unit/live-train-variants.mjs`, `unit/flixtrain.mjs` | Unit tests for cross-border route search, upcoming-trains rail-day window, `tripNow()` (`liveFrom`, `next`, DB/Transitous mixing), station live board, multi-variant train lookups (fails on `ICE 624` as of 5 Dec 2026, on `main` too, so not caused by the FlixTrain change), and which search queries open the FlixTrain hub (never a station name or FLX number) | none |
 | `unit/dticket.mjs` | `lib/dticket.ts` on the real data: every section station exists in `data/stops.json`, every section matches a train, reused train numbers never mix two run patterns (IC 2843, IC 2604, IC 2260), trains ending abroad, expiry by date, price switch, euro format | none |
 | `e2e/dticket.mjs` | Hub and ICE/IC page EN+DE at 390/320/1280 (overflow, console, no raw placeholders, folds closed, every train link resolves, hub anchors exist), the train-page line on six trains and its absence on three, hreflang, canonical, footer and guide links, sitemap. Not run yet: this container has no browser (`PLAYWRIGHT_DOWNLOAD_HOST` blocked) | test server |
+| `unit/legal.mjs` | Impressum values (shapes, placeholders), draft view only on preview, build guard, postbuild prune/draft, routes, legal dictionary group, nothing personal in `.env.example` | none |
 | `unit/alerts.mjs`, `unit/alerts-export.mjs` | Waitlist API (`api/alerts.js`, mocked Blob `put`: flag off, method, origin, size, honeypot, validation incl. IDN emails, exact blob path and keys, no IP/UA stored, 429 guard), controller gate (dummies refused), postbuild env files, form source, dictionary split; the export/erase/purge script against a fake store (both purge modes, strict arguments, CLI exit codes) | none |
 | `data/test_abroad_history.py`, `data/verify_abroad_history.py` | History abroad on synthetic RdT/Infrabel files; independent recount of every cell from the raw files | Python deps / `--cache` |
 | `e2e/abroad-live.mjs` | Departure abroad in the live box (`TRAINS="ICE 74,RJ 88"` running now) | live keys |

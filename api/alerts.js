@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const config = require("../lib/alerts-config.cjs");
 
 // Must equal PRIVACY_VERSION in lib/privacy.ts (tests/unit/alerts.mjs checks): the privacy text the visitor agreed to.
-const CONSENT_VERSION = "2026-12-05";
+const CONSENT_VERSION = "2026-12-06";
 const MAX_BODY = 2048;
 // Train page slugs are "<type>-<number>" (lib/searchCore.ts trainPageSlug), e.g. ice-1541, ic-2013, flx-1802.
 const TRAIN_RE = /^(?:ice|ic|ec|ece|rj|rjx|tgv|flx|wb|nj|en)-\d{1,5}[a-z]?$/;

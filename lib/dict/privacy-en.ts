@@ -1,10 +1,22 @@
-// Privacy page strings (server components only: PrivacyPage, privacyMetadata, the footer link). Kept out of the
+// Privacy page and Impressum strings (server components only: PrivacyPage, ImprintPage, their metadata, the footer links). Kept out of the
 // shared client dictionary so no page ships the privacy notice in its JS. Never import from a "use client" file
 // (scripts/check-dict.mjs fails the check). Parity: scripts/check-dict.mjs.
 export const PRIVACY_EN = {
   "nav.privacy": "Privacy",
   "seo.privacy.title": "Privacy",
   "seo.privacy.desc": "What Zugmonitor stores, why, for how long, and your rights.",
+  "nav.imprint": "Legal notice",
+  "seo.imprint.title": "Legal notice",
+  "seo.imprint.desc": "Who is behind Zugmonitor and how to reach us: name, address and contact details.",
+  "imprint.h1": "Legal notice",
+  "imprint.provider": "Provider",
+  "imprint.contact": "Contact",
+  "imprint.email": "Email: {email}",
+  "imprint.phone": "Phone: {phone}",
+  "imprint.register": "Business register",
+  "imprint.kvk": "Chamber of Commerce (KvK), Netherlands, no. {kvk}",
+  "imprint.vat": "VAT ID",
+  "legal.draft": "Draft: the details in brackets are filled in before this page goes live.",
   "privacy.h1": "Privacy",
   "privacy.version": "Last updated {version}.",
   "privacy.who": "Responsible for data processing on this site under the GDPR: {name}, {address}. Email: {email}.",
@@ -23,10 +35,12 @@ export const PRIVACY_EN = {
   "privacy.alerts.p1": "Delay alerts by email are not live yet. If you sign up on a train page, we store your email address, the train, the stops you picked (if any), the page language, the time you signed up and the version of this text. We do not store your IP address or browser details with it. Giving your email address is voluntary; without it you cannot join the waitlist.",
   "privacy.alerts.p2": "Why: to email you when alerts start for your train. Right after you sign up, we send one email asking you to confirm your address; until you confirm, we send nothing else. Where: in a non-public Vercel Blob store in Frankfurt am Main; only we and Vercel, as our processor, have access to it.",
   "privacy.alerts.p3": "Legal basis: your consent (Art.\u00a06(1)(a) GDPR). If you do not confirm your address within {days} days, we delete your entry. If alerts have not started within {months} months of your signup, we delete it too. Once alerts run, we keep a confirmed entry until you unsubscribe. You can withdraw your consent and have your entry deleted any time by email to {email}; this does not affect anything done before.",
+  "privacy.affiliate.h": "Affiliate links",
+  "privacy.affiliate.p": "Some links to ticket sellers are affiliate links, marked as such. If you buy something after clicking one, we may get a commission; you pay no more for it. These links first go through an affiliate network ({networks}). The network and the ticket seller record the click, usually with cookies or an ID in the link, so the sale can be credited to us; they are responsible for this themselves, and their privacy notices apply. We are not told who you are: the network reports only details of the sale without your name or contact details, such as the time, amount, commission and device type. Legal basis: our legitimate interest in funding the site (Art.\u00a06(1)(f) GDPR).",
   "privacy.contact.h": "Email to us",
   "privacy.contact.p": "If you email us, we use your address and message only to reply, and delete them once the matter is closed unless the law requires us to keep them. Legal basis: our legitimate interest in answering (Art.\u00a06(1)(f) GDPR).",
   "privacy.rights.h": "Your rights",
   "privacy.rights.p1": "You can ask for access to your data (Art.\u00a015 GDPR), correction (Art.\u00a016), deletion (Art.\u00a017), restriction (Art.\u00a018) and a copy to take elsewhere (Art.\u00a020). Email {email}. We make no automated decisions about you and do no profiling.",
-  "privacy.rights.p2": "Right to object: where we rely on our legitimate interest (hosting, statistics, emails to us), you can object at any time on grounds relating to your particular situation (Art.\u00a021 GDPR). Email {email}.",
-  "privacy.rights.p3": "You can also complain to a data protection supervisory authority (Art.\u00a077 GDPR), for example the one where you live.",
+  "privacy.rights.p2": "Right to object: where we rely on our legitimate interest (Art.\u00a06(1)(f) GDPR), you can object at any time on grounds relating to your particular situation (Art.\u00a021 GDPR). Email {email}.",
+  "privacy.rights.p3": "You can also complain to a data protection supervisory authority (Art.\u00a077 GDPR), for example the one where you live. The authority where we are based is the Dutch Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl).",
 };

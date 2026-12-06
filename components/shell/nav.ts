@@ -85,6 +85,7 @@ const GERMAN: Record<string, string> = {
   mehr: "more",
   entschaedigung: "compensation",
   datenschutz: "privacy",
+  impressum: "imprint",
 };
 export function isActive(item: NavItem, pathname: string): boolean {
   const parts = pathname.split("/").filter(Boolean),

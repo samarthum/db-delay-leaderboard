@@ -9,6 +9,10 @@ process.env.GP_BUILD_ID ||= `${Date.now().toString(36)}-${randomBytes(4).toStrin
 // without double opt-in stops the build here, before anything is compiled.
 const alertProblems = alertsConfig.buildProblems(process.env);
 if (alertProblems.length) throw new Error(`Delay-alert waitlist: ${alertProblems.join(" ")} See docs/notes/alerts.md.`);
+// Impressum (docs/notes/legal.md): an optional value (phone, KvK number, VAT ID) set to a placeholder stops the build,
+// so a bracketed dummy can never go out on the page.
+const legalProblems = alertsConfig.legalProblems(process.env);
+if (legalProblems.length) throw new Error(`Impressum: ${legalProblems.join(" ")} See docs/notes/legal.md.`);
 const alertsForm = process.env.NEXT_PUBLIC_ALERTS_ENABLED === "1";
 
 /** @type {import('next').NextConfig} */
