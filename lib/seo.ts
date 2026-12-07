@@ -438,14 +438,13 @@ export function unitMetadata(
 
 /** A page the data window dropped (components/pages/RetiredPage.tsx): noindex, out of the sitemap, the home card. */
 export function retiredMetadata(kind: RetiredKind, slug: string, e: RetiredEntry, lang: Lang): Metadata {
-  const t = makeT(lang),
-    title = retiredTitle(kind, e, lang),
+  const title = retiredTitle(kind, e, lang),
     key = kind === "trains" ? "train" : kind === "lines" ? "line" : "route";
   return pageMetadata({
     lang,
     title: absTitle(title),
     socialTitle: title,
-    description: t(retiredLead(kind, e)),
+    description: retiredLead(kind, e, lang),
     path: route(lang, key, slug),
     noindex: true,
   });

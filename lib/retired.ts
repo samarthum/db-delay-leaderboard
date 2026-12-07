@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getCrossBorderRoute, getCrossBorderRoutes } from "./crossBorderRoutes";
-import { getAllTrainSlugs, getRoutes, getStats, getUnitSlugs } from "./data";
+import { getAllTrainSlugs, getRoutes, getSearchTrain, getStats, getUnitSlugs } from "./data";
 import { brandedTrainName } from "./flixtrain";
 import type { Lang } from "./i18n";
 import { shortStation } from "./routeSlug";
@@ -49,14 +49,34 @@ export const getRetired = (kind: RetiredKind, slug: string): RetiredEntry | null
   isLive(kind, slug) ? null : (file()[kind]?.[slug] ?? null);
 
 /** A live page that carries on where the retired one stopped: a regional line whose slug changed (same name, one end
- *  station the same, e.g. RE 2 Hof - München now listed from München), or a route's other direction. */
+ *  station the same, e.g. RE 2 Hof - München now listed from München), a train relabelled with the same number and the
+ *  same two end stations (EC 172 now RJ 172), or a route's other direction. */
 export interface RetiredNext {
   slug: string;
   from: string;
   to: string;
   name?: string;
 }
+/** "Berlin Hauptbahnhof" and "Berlin Hbf" are one station. */
+const sameStation = (a: string, b: string) => shortStation(a) === shortStation(b);
+let byNumber: Map<string, string[]> | null = null;
 export function getRetiredNext(kind: RetiredKind, e: RetiredEntry): RetiredNext | null {
+  if (kind === "trains") {
+    const num = (e.name ?? "").split(" ").at(-1) ?? "";
+    if (!byNumber) {
+      byNumber = new Map();
+      for (const slug of getAllTrainSlugs()) {
+        const n = slug.split("-").at(-1)!;
+        (byNumber.get(n) ?? byNumber.set(n, []).get(n)!).push(slug);
+      }
+    }
+    for (const slug of byNumber.get(num) ?? []) {
+      const u = getSearchTrain(slug);
+      if (u && String(u.num) === num && sameStation(u.origin, e.from) && sameStation(u.dest, e.to))
+        return { slug, from: u.origin, to: u.dest, name: `${u.type} ${u.num}` };
+    }
+    return null;
+  }
   if (kind === "lines") {
     const r = getStats().rankings.regional;
     const same = [...r.minutes, ...r.percent].filter(
@@ -65,25 +85,23 @@ export function getRetiredNext(kind: RetiredKind, e: RetiredEntry): RetiredNext 
     const best = same.find((u) => [u.origin, u.dest].includes(e.from) && [u.origin, u.dest].includes(e.to)) ?? same[0];
     return best ? { slug: best.slug, from: best.origin, to: best.dest, name: best.name } : null;
   }
-  if (kind === "routes") {
-    const back = getRoutes().routes.find((x) => x.from === e.to && x.to === e.from);
-    if (back) return { slug: back.slug, from: back.from, to: back.to };
-    const abroad = getCrossBorderRoutes().find((x) => x.fromFull === e.to && x.toFull === e.from) ??
-      getCrossBorderRoutes().find((x) => x.from === e.to && x.to === e.from);
-    return abroad ? { slug: abroad.slug, from: abroad.from, to: abroad.to } : null;
-  }
-  return null;
+  const back = getRoutes().routes.find((x) => x.from === e.to && x.to === e.from);
+  if (back) return { slug: back.slug, from: back.from, to: back.to };
+  const abroad =
+    getCrossBorderRoutes().find((x) => x.fromFull === e.to && x.toFull === e.from) ??
+    getCrossBorderRoutes().find((x) => x.from === e.to && x.to === e.from);
+  return abroad ? { slug: abroad.slug, from: abroad.from, to: abroad.to } : null;
 }
 
 /** The one sentence a retired page leads with (also its meta description). */
-export const retiredLead = (kind: RetiredKind, e: RetiredEntry) =>
-  kind === "lines" && getRetiredNext(kind, e)
-    ? ("retired.moved" as const)
-    : kind === "routes"
-      ? e.abroad
-        ? ("retired.abroad" as const)
-        : ("retired.route" as const)
-      : ("retired.runs" as const);
+export function retiredLead(kind: RetiredKind, e: RetiredEntry, lang: Lang): string {
+  const t = makeT(lang),
+    next = kind === "routes" ? null : getRetiredNext(kind, e);
+  if (next && kind === "trains") return t("retired.renamed", { name: brandedTrainName(next.name ?? "") });
+  if (next) return t("retired.moved");
+  if (kind === "routes") return t(e.abroad ? "retired.abroad" : "retired.route");
+  return t("retired.runs");
+}
 
 /** The page title: a route's two stations, a line's name and ends (two RE 2 lines must not share a tab title), a train's name. */
 export function retiredTitle(kind: RetiredKind, e: RetiredEntry, lang: Lang): string {

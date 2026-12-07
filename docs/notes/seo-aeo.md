@@ -87,10 +87,14 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   404 and not a redirect to a different page: people reach these from bookmarks, "Your trains" and old search results,
   and the page may come back next month. A 404 for removed content does not hurt rankings and the Search Console rows
   clear once Google re-reads the sitemap; the page is for people. Self-canonical, hreflang pair, no JSON-LD, not in the
-  sitemap or llms files. Where an equivalent live page exists (a regional line whose slug moved, a route's other
-  direction) the page links it.
+  sitemap or llms files. Where an equivalent live page exists (a regional line whose slug moved, a train relabelled
+  with the same number and ends, a route's other direction) the page links it.
+- Not covered: station pages also use `dynamicParams = false` and could drop the same way (none has so far).
 - The lead sentence (also the meta description) names what was measured: "Too few long-distance trips were measured on
   this route in the last 12 months to show figures here." (routes), "Too few trips were measured …" (trains, lines),
-  "The current timetable lists too few trains on this route …" (cross-border). German reviewed: "Fahrten im
-  Fernverkehr", never "Fernfahrten".
+  "Our current data has too few direct long-distance trains on this route …" (cross-border: under 3 trains in the
+  stops data, which is not the same as the timetable). A moved line: "This line now has a new page with its current
+  figures."; a train relabelled with the same number and both ends (EC 172 now RJ 172, 9 on 7 Dec 2026): "This train is
+  now listed as {name} and has a new page with its current figures." Both link the live page and drop the search box.
+  German reviewed (two rounds): "Fahrten im Fernverkehr", never "Fernfahrten"; "direkte Fernzüge" as on cb.desc.
 - `tests/tools/seo-check.py` skips the FlixTrain checks for FLX slugs in `data/retired.json` (they have no figures).

@@ -113,9 +113,10 @@ const size = (p) => KINDS.reduce((n, k) => n + p[k].size, 0);
 /** A safety stop: a broken lister or data folder must not mark the whole site as retired. */
 export const MAX_ADDED = 600;
 export function sanity(before, now, changes) {
-  const newest = before.at(-1);
-  if (newest && size(now) < 0.8 * size(newest))
-    return `the working tree builds ${size(now)} pages, under 80% of the ${size(newest)} the last commit read built`;
+  // The most any commit read built (the newest one is usually the working tree itself, so it proves nothing).
+  const most = Math.max(0, ...before.map(size));
+  if (most && size(now) < 0.8 * most)
+    return `the working tree builds ${size(now)} pages, under 80% of the ${most} a commit in the window built`;
   if (changes.added > MAX_ADDED) return `${changes.added} pages would be added (more than ${MAX_ADDED})`;
   return null;
 }

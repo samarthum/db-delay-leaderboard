@@ -60,7 +60,7 @@ Privacy and delay alerts (`docs/notes/alerts.md`):
   timetable) keeps its address as a quiet `noindex, follow` page instead of a 404: name, one line on why there are no
   figures, the search box filled with its two stations, its station pages, and the route's other direction when that
   is live. A regional line whose slug moved (same name, a shared end station, e.g. RE 2 Hof - München now listed from
-  München) links its live page instead. Not in the sitemap, llms files or JSON-LD. List: `data/retired.json`, kept by
+  München) or a train relabelled with the same number and both ends (EC 172 now RJ 172) links its live page instead. Not in the sitemap, llms files or JSON-LD. List: `data/retired.json`, kept by
   `scripts/retired.mjs` (the "Retired pages" workflow); pages: `lib/retired.ts`, `components/pages/RetiredPage.tsx`.
   Why: Search Console reported the sitemap pages the 2 Dec refresh dropped as 404 (`docs/notes/seo-aeo.md`).
 
@@ -183,8 +183,8 @@ e2e at production; `CHROMIUM=` to pick a browser binary.
   "8 days ago"` lists the pages every `main` commit of the window (plus the last one before it) built, with that
   commit's own `data/` and `lib/` (`scripts/pages-list.mjs` runs the site's code under `node --experimental-strip-types`
   with `scripts/ts/register.mjs`), and adds those today's data no longer builds to `data/retired.json`; entries live
-  again or older than 18 months leave. It stops without writing if today's tree builds under 80% of the last commit's
-  pages or more than 600 would be added, and fails if no commit could be listed. Commits only `data/retired.json`. On
+  again or older than 18 months leave. It stops without writing if today's tree builds under 80% of the most pages any
+  commit in the window built or more than 600 would be added, and fails if no commit could be listed. Commits only `data/retired.json`. On
   pull requests touching it: a dry run. Between a refresh's deploy and this job's commit (minutes) the dropped pages
   404.
 - Vercel builds on push (~2-10 min; ~10 min when all share cards redraw).

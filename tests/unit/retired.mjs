@@ -58,6 +58,7 @@ const pages = (lastMonth, trains = {}, lines = {}, routes = {}) => ({
   const many = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`t-${i}`, { name: "X", from: "A", to: "B" }]));
   const before = [pages("2026-11", many(1000))];
   ok(sanity(before, pages("2026-11"), { added: 0 })?.includes("under 80%"), "empty working tree stops");
+  ok(sanity([...before, pages("2026-11", many(500))], pages("2026-11", many(500)), { added: 0 })?.includes("under 80%"), "a broken newest commit is caught against the window");
   ok(sanity(before, pages("2026-11", many(900)), { added: 100 }) === null, "a normal drop passes");
   ok(sanity(before, pages("2026-11", many(900)), { added: MAX_ADDED + 1 })?.includes("would be added"), "too many additions stop");
   ok(sanity([], pages("2026-11"), { added: 0 }) === null, "no commits read: nothing to compare");
@@ -93,6 +94,19 @@ if (!process.argv.includes("--no-out") && fs.existsSync(path.join(out, "sitemap.
     const both = same.find(([, u]) => [u.from, u.to].includes(e.from) && [u.from, u.to].includes(e.to));
     return (both ?? same[0])?.[0] ?? null;
   };
+  // A train relabelled with the same number and both end stations (EC 172 now RJ 172) links the live train.
+  // lib/routeSlug.ts shortStation()
+  const st = (x) => {
+    let n = x.replace("Hauptbahnhof", "Hbf");
+    if (n === "Frankfurt am Main Flughafen Fernbahnhof") return "Frankfurt Flughafen";
+    n = n.replace("Frankfurt (Main) ", "Frankfurt ");
+    for (const f of [" (Westf)", " (Breisgau)", " (Saale)", " (Oder)"]) n = n.replace(f, "");
+    return n;
+  };
+  const nextTrain = (e) => {
+    const num = e.name.split(" ").at(-1);
+    return [...live.trains].find(([s, u]) => s.endsWith(`-${num}`) && u.name.split(" ").at(-1) === num && st(u.from) === st(e.from) && st(u.to) === st(e.to))?.[0] ?? null;
+  };
   let n = 0;
   for (const kind of Object.keys(seg))
     for (const slug of Object.keys(file[kind]))
@@ -106,8 +120,8 @@ if (!process.argv.includes("--no-out") && fs.existsSync(path.join(out, "sitemap.
         const html = fs.readFileSync(f, "utf8");
         ok(html.includes('<meta name="robots" content="noindex, follow"/>'), `${p}: noindex`);
         ok(html.includes(`<html lang="${lang}"`), `${p}: lang`);
-        const moved = kind === "lines" ? nextLine(file.lines[slug]) : null;
-        if (moved) ok(html.includes(`href="${lang === "en" ? "" : "/de"}/${seg.lines[lang === "en" ? 0 : 1]}/${moved}/"`), `${p}: links its live line ${moved}`);
+        const moved = kind === "lines" ? nextLine(file.lines[slug]) : kind === "trains" ? nextTrain(file.trains[slug]) : null;
+        if (moved) ok(html.includes(`href="${lang === "en" ? "" : "/de"}/${seg[kind][lang === "en" ? 0 : 1]}/${moved}/"`), `${p}: links its live page ${moved}`);
         else ok(/<form[^>]*role="search"/.test(html), `${p}: search box`);
         ok(/<p class="lead"[^>]*>[^<]{20,}<\/p>/.test(html), `${p}: lead sentence`);
         ok(!html.includes("{") || !/\{[a-z]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, "")), `${p}: no raw placeholder`);
