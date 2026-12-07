@@ -764,6 +764,8 @@ export const EN = {
   "notfound.title2": "This page doesn’t exist",
   "notfound.text2": "It may have moved, or the link is incomplete. Look up a train, route or station:",
   "notfound.go": "Look up",
+  "retired.runs": "Too few runs in the last 12 months for a page of its own.",
+  "retired.route": "Too few trips on this route in the last 12 months for a page of its own.",
   "recap.facts": "Also over the period",
   "method.q.rule": "What is Deutsche Bahn’s own 6-minute rule?",
   "method.a.rule": "Deutsche Bahn’s own punctuality figure counts a train as late from 6 minutes. We count from 15 minutes and show both: the two bars at the top of a page use the same trips and the same scale.",

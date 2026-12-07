@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { getRetired, getRetiredSlugs } from "@/lib/retired";
+import { RetiredPage } from "@/components/pages/RetiredPage";
 import { getCrossBorderRoute, getCrossBorderRoutes } from "@/lib/crossBorderRoutes";
 import { getRoute, getRoutes } from "@/lib/data";
-import { crossBorderRouteMetadata, routeMetadata } from "@/lib/seo";
+import { crossBorderRouteMetadata, retiredMetadata, routeMetadata } from "@/lib/seo";
 import { CrossBorderRoutePage, RoutePage } from "@/components/pages/RoutePage";
 
 type Params = { slug: string };
@@ -18,17 +20,22 @@ export function generateStaticParams(): Params[] {
   for (const r of getCrossBorderRoutes()) {
     if (!seen.has(r.slug)) out.push({ slug: r.slug });
   }
+  for (const slug of getRetiredSlugs("routes")) if (!seen.has(slug)) out.push({ slug });
   return out;
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
+  const retired = getRetired("routes", slug);
+  if (retired) return retiredMetadata("routes", slug, retired, "de");
   const cb = getCrossBorderRoute(slug);
   return cb ? crossBorderRouteMetadata(cb, "de") : routeMetadata(getRoute(slug), "de");
 }
 
 export default async function Page({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
+  const retired = getRetired("routes", slug);
+  if (retired) return <RetiredPage kind="routes" entry={retired} lang="de" />;
   const cb = getCrossBorderRoute(slug);
   return cb ? <CrossBorderRoutePage r={cb} lang="de" /> : <RoutePage r={getRoute(slug)} lang="de" />;
 }

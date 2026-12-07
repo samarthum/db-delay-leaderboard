@@ -1,0 +1,1588 @@
+{
+ "trains": {
+  "ec-110": {
+   "name": "EC 110",
+   "from": "Rosenheim",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ec-111": {
+   "name": "EC 111",
+   "from": "München Hbf",
+   "to": "Klagenfurt Hbf",
+   "until": "2026-10"
+  },
+  "ec-170": {
+   "name": "EC 170",
+   "from": "Bad Schandau",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ec-172": {
+   "name": "EC 172",
+   "from": "Bad Schandau",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ec-173": {
+   "name": "EC 173",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Budapest-Nyugati",
+   "until": "2026-10"
+  },
+  "ec-174": {
+   "name": "EC 174",
+   "from": "Bad Schandau",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ec-175": {
+   "name": "EC 175",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Praha hl.n.",
+   "until": "2026-10"
+  },
+  "ec-177": {
+   "name": "EC 177",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Praha hl.n.",
+   "until": "2026-10"
+  },
+  "ec-178": {
+   "name": "EC 178",
+   "from": "Bad Schandau",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ec-179": {
+   "name": "EC 179",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Praha hl.n.",
+   "until": "2026-10"
+  },
+  "ec-297": {
+   "name": "EC 297",
+   "from": "Lindau-Reutin",
+   "to": "Lindau-Reutin",
+   "until": "2026-10"
+  },
+  "ec-378": {
+   "name": "EC 378",
+   "from": "Bad Schandau",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ec-379": {
+   "name": "EC 379",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Praha hl.n.",
+   "until": "2026-10"
+  },
+  "ec-390": {
+   "name": "EC 390",
+   "from": "Hamburg Hbf",
+   "to": "Koebenhavn H",
+   "until": "2026-10"
+  },
+  "ec-391": {
+   "name": "EC 391",
+   "from": "Schleswig",
+   "to": "Hamburg Hbf",
+   "until": "2026-10"
+  },
+  "ec-392": {
+   "name": "EC 392",
+   "from": "Hamburg Hbf",
+   "to": "Koebenhavn H",
+   "until": "2026-10"
+  },
+  "ec-395": {
+   "name": "EC 395",
+   "from": "Schleswig",
+   "to": "Hamburg Hbf",
+   "until": "2026-10"
+  },
+  "ec-6": {
+   "name": "EC 6",
+   "from": "Freiburg (Breisgau) Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-10"
+  },
+  "ec-7": {
+   "name": "EC 7",
+   "from": "Hamburg-Altona",
+   "to": "Basel SBB",
+   "until": "2026-10"
+  },
+  "ec-8": {
+   "name": "EC 8",
+   "from": "Freiburg (Breisgau) Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ec-9": {
+   "name": "EC 9",
+   "from": "Dortmund Hbf",
+   "to": "Basel SBB",
+   "until": "2026-10"
+  },
+  "ece-296": {
+   "name": "ECE 296",
+   "from": "München Hbf",
+   "to": "Lindau-Reutin",
+   "until": "2026-10"
+  },
+  "ece-297": {
+   "name": "ECE 297",
+   "from": "Lindau-Reutin",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "flx-1230": {
+   "name": "FLX 1230",
+   "from": "Dresden Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "flx-1232": {
+   "name": "FLX 1232",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "flx-1233": {
+   "name": "FLX 1233",
+   "from": "Köln Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "flx-1248": {
+   "name": "FLX 1248",
+   "from": "Stuttgart Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "flx-1249": {
+   "name": "FLX 1249",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "flx-1347": {
+   "name": "FLX 1347",
+   "from": "Hamburg Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "flx-1360": {
+   "name": "FLX 1360",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg Hbf",
+   "until": "2026-10"
+  },
+  "flx-1363": {
+   "name": "FLX 1363",
+   "from": "Hamburg Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "flx-1366": {
+   "name": "FLX 1366",
+   "from": "Berlin Ostbahnhof",
+   "to": "Hamburg Hbf",
+   "until": "2026-10"
+  },
+  "ic-1295": {
+   "name": "IC 1295",
+   "from": "München Hbf",
+   "to": "Salzburg Hbf",
+   "until": "2026-10"
+  },
+  "ic-1744": {
+   "name": "IC 1744",
+   "from": "Wuppertal Hbf",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ic-1745": {
+   "name": "IC 1745",
+   "from": "Stuttgart Hbf",
+   "to": "Wuppertal Hbf",
+   "until": "2026-10"
+  },
+  "ic-1746": {
+   "name": "IC 1746",
+   "from": "Wuppertal Hbf",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ic-1747": {
+   "name": "IC 1747",
+   "from": "Stuttgart Hbf",
+   "to": "Wuppertal Hbf",
+   "until": "2026-10"
+  },
+  "ic-1748": {
+   "name": "IC 1748",
+   "from": "Wuppertal Hbf",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ic-1749": {
+   "name": "IC 1749",
+   "from": "Stuttgart Hbf",
+   "to": "Wuppertal Hbf",
+   "until": "2026-10"
+  },
+  "ic-1905": {
+   "name": "IC 1905",
+   "from": "Leer (Ostfriesl)",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ic-1906": {
+   "name": "IC 1906",
+   "from": "Köln Hbf",
+   "to": "Leer (Ostfriesl)",
+   "until": "2026-10"
+  },
+  "ic-1952": {
+   "name": "IC 1952",
+   "from": "Leipzig Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ic-1959": {
+   "name": "IC 1959",
+   "from": "Köln Hbf",
+   "to": "Leipzig Hbf",
+   "until": "2026-10"
+  },
+  "ic-2002": {
+   "name": "IC 2002",
+   "from": "Köln Hbf",
+   "to": "Emden Hbf",
+   "until": "2026-10"
+  },
+  "ic-2004": {
+   "name": "IC 2004",
+   "from": "Köln Hbf",
+   "to": "Emden Hbf",
+   "until": "2026-10"
+  },
+  "ic-2005": {
+   "name": "IC 2005",
+   "from": "Emden Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ic-2061": {
+   "name": "IC 2061",
+   "from": "Nürnberg Hbf",
+   "to": "Leipzig Hbf",
+   "until": "2026-10"
+  },
+  "ic-2080": {
+   "name": "IC 2080",
+   "from": "München Hbf",
+   "to": "Nürnberg Hbf",
+   "until": "2026-10"
+  },
+  "ic-2081": {
+   "name": "IC 2081",
+   "from": "Nürnberg Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ic-2340": {
+   "name": "IC 2340",
+   "from": "Wuppertal Hbf",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ic-2341": {
+   "name": "IC 2341",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-10"
+  },
+  "ic-2342": {
+   "name": "IC 2342",
+   "from": "Dortmund Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ic-2343": {
+   "name": "IC 2343",
+   "from": "Koblenz Hbf",
+   "to": "Wuppertal Hbf",
+   "until": "2026-10"
+  },
+  "ic-2344": {
+   "name": "IC 2344",
+   "from": "Wuppertal Hbf",
+   "to": "Koblenz Hbf",
+   "until": "2026-10"
+  },
+  "ic-2479": {
+   "name": "IC 2479",
+   "from": "Berlin Gesundbrunnen",
+   "to": "Leipzig Hbf",
+   "until": "2026-10"
+  },
+  "ic-2506": {
+   "name": "IC 2506",
+   "from": "Stuttgart Hbf",
+   "to": "Hagen Hbf",
+   "until": "2026-10"
+  },
+  "ic-2525": {
+   "name": "IC 2525",
+   "from": "Köln Hbf",
+   "to": "Bielefeld Hbf",
+   "until": "2026-10"
+  },
+  "ic-2562": {
+   "name": "IC 2562",
+   "from": "Tuttlingen",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ic-2563": {
+   "name": "IC 2563",
+   "from": "Stuttgart Hbf",
+   "to": "Tuttlingen",
+   "until": "2026-10"
+  },
+  "ic-268": {
+   "name": "IC 268",
+   "from": "Freilassing",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ic-2806": {
+   "name": "IC 2806",
+   "from": "Köln Hbf",
+   "to": "Leer (Ostfriesl)",
+   "until": "2026-10"
+  },
+  "ic-2911": {
+   "name": "IC 2911",
+   "from": "Kassel-Wilhelmshöhe",
+   "to": "Dresden Hbf",
+   "until": "2026-10"
+  },
+  "ic-2913": {
+   "name": "IC 2913",
+   "from": "Dortmund Hbf",
+   "to": "Dresden Hbf",
+   "until": "2026-10"
+  },
+  "ic-2915": {
+   "name": "IC 2915",
+   "from": "Köln Hbf",
+   "to": "Weimar",
+   "until": "2026-10"
+  },
+  "ic-381": {
+   "name": "IC 381",
+   "from": "Singen (Hohentwiel)",
+   "to": "Zürich HB",
+   "until": "2026-10"
+  },
+  "ic-481": {
+   "name": "IC 481",
+   "from": "Singen (Hohentwiel)",
+   "to": "Zürich HB",
+   "until": "2026-10"
+  },
+  "ic-483": {
+   "name": "IC 483",
+   "from": "Singen (Hohentwiel)",
+   "to": "Zürich HB",
+   "until": "2026-10"
+  },
+  "ic-485": {
+   "name": "IC 485",
+   "from": "Singen (Hohentwiel)",
+   "to": "Zürich HB",
+   "until": "2026-10"
+  },
+  "ic-487": {
+   "name": "IC 487",
+   "from": "Singen (Hohentwiel)",
+   "to": "Zürich HB",
+   "until": "2026-10"
+  },
+  "ic-489": {
+   "name": "IC 489",
+   "from": "Singen (Hohentwiel)",
+   "to": "Zürich HB",
+   "until": "2026-10"
+  },
+  "ic-494": {
+   "name": "IC 494",
+   "from": "Passau Hbf",
+   "to": "Rostock Hbf",
+   "until": "2026-10"
+  },
+  "ic-495": {
+   "name": "IC 495",
+   "from": "Rostock Hbf",
+   "to": "Wien Hbf",
+   "until": "2026-10"
+  },
+  "ic-60406": {
+   "name": "IC 60406",
+   "from": "München Hbf",
+   "to": "Warszawa Wschodnia",
+   "until": "2026-10"
+  },
+  "ic-60407": {
+   "name": "IC 60407",
+   "from": "Rosenheim",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ic-675": {
+   "name": "IC 675",
+   "from": "Rostock Hbf",
+   "to": "Magdeburg Hbf",
+   "until": "2026-10"
+  },
+  "ic-676": {
+   "name": "IC 676",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Rostock Hbf",
+   "until": "2026-10"
+  },
+  "ice-1001": {
+   "name": "ICE 1001",
+   "from": "Berlin Gesundbrunnen",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-1018": {
+   "name": "ICE 1018",
+   "from": "München Hbf",
+   "to": "Berlin Gesundbrunnen",
+   "until": "2026-10"
+  },
+  "ice-1019": {
+   "name": "ICE 1019",
+   "from": "Berlin Hauptbahnhof",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-1030": {
+   "name": "ICE 1030",
+   "from": "Köln Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1031": {
+   "name": "ICE 1031",
+   "from": "Hamburg-Altona",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-1034": {
+   "name": "ICE 1034",
+   "from": "Saarbrücken Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1035": {
+   "name": "ICE 1035",
+   "from": "Berlin Ostbahnhof",
+   "to": "Saarbrücken Hbf",
+   "until": "2026-10"
+  },
+  "ice-1038": {
+   "name": "ICE 1038",
+   "from": "Köln Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1039": {
+   "name": "ICE 1039",
+   "from": "Berlin Ostbahnhof",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-1051": {
+   "name": "ICE 1051",
+   "from": "Aachen Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1065": {
+   "name": "ICE 1065",
+   "from": "Karlsruhe Hbf",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ice-1075": {
+   "name": "ICE 1075",
+   "from": "Stralsund Hbf",
+   "to": "Berlin Gesundbrunnen",
+   "until": "2026-10"
+  },
+  "ice-1076": {
+   "name": "ICE 1076",
+   "from": "Berlin Gesundbrunnen",
+   "to": "Stralsund Hbf",
+   "until": "2026-10"
+  },
+  "ice-1088": {
+   "name": "ICE 1088",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Kiel Hbf",
+   "until": "2026-10"
+  },
+  "ice-1118": {
+   "name": "ICE 1118",
+   "from": "Stuttgart Hbf",
+   "to": "Wiesbaden Hbf",
+   "until": "2026-10"
+  },
+  "ice-1132": {
+   "name": "ICE 1132",
+   "from": "Berlin Ostbahnhof",
+   "to": "Bremen Hbf",
+   "until": "2026-10"
+  },
+  "ice-114": {
+   "name": "ICE 114",
+   "from": "Freilassing",
+   "to": "Dortmund Hbf",
+   "until": "2026-10"
+  },
+  "ice-115": {
+   "name": "ICE 115",
+   "from": "Münster (Westf) Hbf",
+   "to": "Klagenfurt Hbf",
+   "until": "2026-10"
+  },
+  "ice-1168": {
+   "name": "ICE 1168",
+   "from": "Stuttgart Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-1171": {
+   "name": "ICE 1171",
+   "from": "Kiel Hbf",
+   "to": "Basel SBB",
+   "until": "2026-10"
+  },
+  "ice-1178": {
+   "name": "ICE 1178",
+   "from": "Freiburg (Breisgau) Hbf",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ice-1218": {
+   "name": "ICE 1218",
+   "from": "Rosenheim",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1219": {
+   "name": "ICE 1219",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Innsbruck Hbf",
+   "until": "2026-10"
+  },
+  "ice-1222": {
+   "name": "ICE 1222",
+   "from": "München Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-10"
+  },
+  "ice-1223": {
+   "name": "ICE 1223",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-1574": {
+   "name": "ICE 1574",
+   "from": "Karlsruhe Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1575": {
+   "name": "ICE 1575",
+   "from": "Hamburg-Altona",
+   "to": "Karlsruhe Hbf",
+   "until": "2026-10"
+  },
+  "ice-1578": {
+   "name": "ICE 1578",
+   "from": "Stuttgart Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1579": {
+   "name": "ICE 1579",
+   "from": "Hamburg-Altona",
+   "to": "Karlsruhe Hbf",
+   "until": "2026-10"
+  },
+  "ice-1581": {
+   "name": "ICE 1581",
+   "from": "Donauwörth",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-1586": {
+   "name": "ICE 1586",
+   "from": "München Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1594": {
+   "name": "ICE 1594",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1606": {
+   "name": "ICE 1606",
+   "from": "Erfurt Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1609": {
+   "name": "ICE 1609",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1614": {
+   "name": "ICE 1614",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1615": {
+   "name": "ICE 1615",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1616": {
+   "name": "ICE 1616",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1617": {
+   "name": "ICE 1617",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1627": {
+   "name": "ICE 1627",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Erfurt Hbf",
+   "until": "2026-10"
+  },
+  "ice-1631": {
+   "name": "ICE 1631",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1632": {
+   "name": "ICE 1632",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1633": {
+   "name": "ICE 1633",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1634": {
+   "name": "ICE 1634",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1658": {
+   "name": "ICE 1658",
+   "from": "Leipzig Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-1672": {
+   "name": "ICE 1672",
+   "from": "Karlsruhe Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1676": {
+   "name": "ICE 1676",
+   "from": "Kassel-Wilhelmshöhe",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1677": {
+   "name": "ICE 1677",
+   "from": "Hamburg-Altona",
+   "to": "Hannover Hbf",
+   "until": "2026-10"
+  },
+  "ice-1678": {
+   "name": "ICE 1678",
+   "from": "Hannover Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1683": {
+   "name": "ICE 1683",
+   "from": "Hamburg-Altona",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-1694": {
+   "name": "ICE 1694",
+   "from": "München Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1695": {
+   "name": "ICE 1695",
+   "from": "Berlin Hauptbahnhof",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-1718": {
+   "name": "ICE 1718",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1720": {
+   "name": "ICE 1720",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1721": {
+   "name": "ICE 1721",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1725": {
+   "name": "ICE 1725",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1727": {
+   "name": "ICE 1727",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1731": {
+   "name": "ICE 1731",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1734": {
+   "name": "ICE 1734",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-1735": {
+   "name": "ICE 1735",
+   "from": "Kiel Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-1736": {
+   "name": "ICE 1736",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-2521": {
+   "name": "ICE 2521",
+   "from": "Köln Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-2541": {
+   "name": "ICE 2541",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Dresden Hbf",
+   "until": "2026-10"
+  },
+  "ice-2547": {
+   "name": "ICE 2547",
+   "from": "Hamburg Hbf",
+   "to": "Dresden Hbf",
+   "until": "2026-10"
+  },
+  "ice-2549": {
+   "name": "ICE 2549",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Dresden Hbf",
+   "until": "2026-10"
+  },
+  "ice-2562": {
+   "name": "ICE 2562",
+   "from": "Freiburg (Breisgau) Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-2564": {
+   "name": "ICE 2564",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Aachen Hbf",
+   "until": "2026-10"
+  },
+  "ice-2569": {
+   "name": "ICE 2569",
+   "from": "Düsseldorf Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-2573": {
+   "name": "ICE 2573",
+   "from": "Düsseldorf Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-2575": {
+   "name": "ICE 2575",
+   "from": "Düsseldorf Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-2579": {
+   "name": "ICE 2579",
+   "from": "Düsseldorf Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-270": {
+   "name": "ICE 270",
+   "from": "Karlsruhe Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-2904": {
+   "name": "ICE 2904",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-2944": {
+   "name": "ICE 2944",
+   "from": "München Hbf",
+   "to": "Berlin Hbf",
+   "until": "2026-10"
+  },
+  "ice-2946": {
+   "name": "ICE 2946",
+   "from": "München Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-2949": {
+   "name": "ICE 2949",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-3": {
+   "name": "ICE 3",
+   "from": "Karlsruhe Hbf",
+   "to": "Zürich HB",
+   "until": "2026-10"
+  },
+  "ice-474": {
+   "name": "ICE 474",
+   "from": "Freiburg (Breisgau) Hbf",
+   "to": "Kiel Hbf",
+   "until": "2026-10"
+  },
+  "ice-5": {
+   "name": "ICE 5",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Basel SBB",
+   "until": "2026-10"
+  },
+  "ice-532": {
+   "name": "ICE 532",
+   "from": "München Hbf",
+   "to": "Hannover Hbf",
+   "until": "2026-10"
+  },
+  "ice-533": {
+   "name": "ICE 533",
+   "from": "Hannover Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-535": {
+   "name": "ICE 535",
+   "from": "Bremen Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-536": {
+   "name": "ICE 536",
+   "from": "München Hbf",
+   "to": "Bremen Hbf",
+   "until": "2026-10"
+  },
+  "ice-537": {
+   "name": "ICE 537",
+   "from": "Bremen Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-538": {
+   "name": "ICE 538",
+   "from": "München Hbf",
+   "to": "Bremen Hbf",
+   "until": "2026-10"
+  },
+  "ice-570": {
+   "name": "ICE 570",
+   "from": "Stuttgart Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-580": {
+   "name": "ICE 580",
+   "from": "München Hbf",
+   "to": "Kassel-Wilhelmshöhe",
+   "until": "2026-10"
+  },
+  "ice-630": {
+   "name": "ICE 630",
+   "from": "München Hbf",
+   "to": "Bremen Hbf",
+   "until": "2026-10"
+  },
+  "ice-631": {
+   "name": "ICE 631",
+   "from": "Bremen Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-633": {
+   "name": "ICE 633",
+   "from": "Bremen Hbf",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-634": {
+   "name": "ICE 634",
+   "from": "München Hbf",
+   "to": "Bremen Hbf",
+   "until": "2026-10"
+  },
+  "ice-635": {
+   "name": "ICE 635",
+   "from": "Bremen Hbf",
+   "to": "Nürnberg Hbf",
+   "until": "2026-10"
+  },
+  "ice-636": {
+   "name": "ICE 636",
+   "from": "Hannover Hbf",
+   "to": "Bremen Hbf",
+   "until": "2026-10"
+  },
+  "ice-672": {
+   "name": "ICE 672",
+   "from": "Wiesbaden Hbf",
+   "to": "Hamburg Hbf",
+   "until": "2026-10"
+  },
+  "ice-687": {
+   "name": "ICE 687",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-689": {
+   "name": "ICE 689",
+   "from": "Hamburg-Altona",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-704": {
+   "name": "ICE 704",
+   "from": "München Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-708": {
+   "name": "ICE 708",
+   "from": "München Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-709": {
+   "name": "ICE 709",
+   "from": "Berlin Hauptbahnhof",
+   "to": "München Hbf",
+   "until": "2026-10"
+  },
+  "ice-731": {
+   "name": "ICE 731",
+   "from": "Hamburg-Altona",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-757": {
+   "name": "ICE 757",
+   "from": "Aachen Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-758": {
+   "name": "ICE 758",
+   "from": "Berlin Ostbahnhof",
+   "to": "Aachen Hbf",
+   "until": "2026-10"
+  },
+  "ice-810": {
+   "name": "ICE 810",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-811": {
+   "name": "ICE 811",
+   "from": "Köln Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-812": {
+   "name": "ICE 812",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-813": {
+   "name": "ICE 813",
+   "from": "Köln Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-814": {
+   "name": "ICE 814",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-815": {
+   "name": "ICE 815",
+   "from": "Köln Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-816": {
+   "name": "ICE 816",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-817": {
+   "name": "ICE 817",
+   "from": "Köln Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-818": {
+   "name": "ICE 818",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Köln Hbf",
+   "until": "2026-10"
+  },
+  "ice-819": {
+   "name": "ICE 819",
+   "from": "Köln Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-876": {
+   "name": "ICE 876",
+   "from": "Kassel-Wilhelmshöhe",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-877": {
+   "name": "ICE 877",
+   "from": "Berlin Ostbahnhof",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-879": {
+   "name": "ICE 879",
+   "from": "Berlin Ostbahnhof",
+   "to": "Kassel-Wilhelmshöhe",
+   "until": "2026-10"
+  },
+  "ice-887": {
+   "name": "ICE 887",
+   "from": "Hamburg Dammtor",
+   "to": "Wiesbaden Hbf",
+   "until": "2026-10"
+  },
+  "ice-898": {
+   "name": "ICE 898",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Berlin Ostbahnhof",
+   "until": "2026-10"
+  },
+  "ice-907": {
+   "name": "ICE 907",
+   "from": "Hamburg-Altona",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-909": {
+   "name": "ICE 909",
+   "from": "Köln Hbf",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "ice-914": {
+   "name": "ICE 914",
+   "from": "München Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-10"
+  },
+  "ice-922": {
+   "name": "ICE 922",
+   "from": "Bremen Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-928": {
+   "name": "ICE 928",
+   "from": "Passau Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-10"
+  },
+  "ice-94": {
+   "name": "ICE 94",
+   "from": "Passau Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "ice-95": {
+   "name": "ICE 95",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Wien Hbf",
+   "until": "2026-10"
+  },
+  "ice-9571": {
+   "name": "ICE 9571",
+   "from": "Kehl",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  },
+  "ice-9574": {
+   "name": "ICE 9574",
+   "from": "Stuttgart Hbf",
+   "to": "Paris Est",
+   "until": "2026-10"
+  },
+  "rj-2078": {
+   "name": "RJ 2078",
+   "from": "Dresden Hbf",
+   "to": "Berlin Hauptbahnhof",
+   "until": "2026-10"
+  },
+  "rj-2079": {
+   "name": "RJ 2079",
+   "from": "Berlin Hauptbahnhof",
+   "to": "Dresden Hbf",
+   "until": "2026-10"
+  },
+  "rjx-890": {
+   "name": "RJX 890",
+   "from": "Lindau-Reutin",
+   "to": "Frankfurt (Main) Hbf",
+   "until": "2026-10"
+  },
+  "rjx-897": {
+   "name": "RJX 897",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Bregenz",
+   "until": "2026-10"
+  },
+  "tgv-9578": {
+   "name": "TGV 9578",
+   "from": "Stuttgart Hbf",
+   "to": "Paris Est",
+   "until": "2026-10"
+  },
+  "tgv-9579": {
+   "name": "TGV 9579",
+   "from": "Kehl",
+   "to": "Stuttgart Hbf",
+   "until": "2026-10"
+  }
+ },
+ "lines": {
+  "rb-39-bedburg-erft-duesseldorf-hbf": {
+   "name": "RB 39",
+   "from": "Bedburg (Erft)",
+   "to": "Düsseldorf Hbf",
+   "until": "2026-10"
+  },
+  "rb-40-muenchen-ost-ampfing": {
+   "name": "RB 40",
+   "from": "München Ost",
+   "to": "Ampfing",
+   "until": "2026-09"
+  },
+  "rb-93-forst-lausitz-cottbus-hbf": {
+   "name": "RB 93",
+   "from": "Forst (Lausitz)",
+   "to": "Cottbus Hbf",
+   "until": "2026-10"
+  },
+  "re-2-frankfurt-main-hbf-koblenz-hbf": {
+   "name": "RE 2",
+   "from": "Frankfurt (Main) Hbf",
+   "to": "Koblenz Hbf",
+   "until": "2026-09"
+  },
+  "re-2-hof-hbf-muenchen-hbf": {
+   "name": "RE 2",
+   "from": "Hof Hbf",
+   "to": "München Hbf",
+   "until": "2026-09"
+  },
+  "re-34-dortmund-hbf-siegen-hbf": {
+   "name": "RE 34",
+   "from": "Dortmund Hbf",
+   "to": "Siegen Hbf",
+   "until": "2026-10"
+  },
+  "re-49-friedrichsfeld-niederrhein-wuppertal-hbf": {
+   "name": "RE 49",
+   "from": "Friedrichsfeld (Niederrhein)",
+   "to": "Wuppertal Hbf",
+   "until": "2026-10"
+  },
+  "re-6-koeln-bonn-flughafen-minden-westf": {
+   "name": "RE 6",
+   "from": "Köln/Bonn Flughafen",
+   "to": "Minden (Westf)",
+   "until": "2026-10"
+  }
+ },
+ "routes": {
+  "augsburg-hbf-duesseldorf-hbf": {
+   "from": "Augsburg Hbf",
+   "to": "Düsseldorf Hbf",
+   "until": "2026-10"
+  },
+  "berlin-hbf-hildesheim-hbf": {
+   "from": "Berlin Hbf",
+   "to": "Hildesheim Hbf",
+   "until": "2026-10"
+  },
+  "berlin-hbf-kassel-wilhelmshoehe": {
+   "from": "Berlin Hbf",
+   "to": "Kassel-Wilhelmshöhe",
+   "until": "2026-10"
+  },
+  "berlin-spandau-bielefeld-hbf": {
+   "from": "Berlin-Spandau",
+   "to": "Bielefeld Hbf",
+   "until": "2026-10"
+  },
+  "berlin-spandau-bochum-hbf": {
+   "from": "Berlin-Spandau",
+   "to": "Bochum Hbf",
+   "until": "2026-10"
+  },
+  "berlin-spandau-braunschweig-hbf": {
+   "from": "Berlin-Spandau",
+   "to": "Braunschweig Hbf",
+   "until": "2026-10"
+  },
+  "berlin-spandau-duesseldorf-hbf": {
+   "from": "Berlin-Spandau",
+   "to": "Düsseldorf Hbf",
+   "until": "2026-10"
+  },
+  "berlin-spandau-essen-hbf": {
+   "from": "Berlin-Spandau",
+   "to": "Essen Hbf",
+   "until": "2026-10"
+  },
+  "berlin-spandau-goettingen": {
+   "from": "Berlin-Spandau",
+   "to": "Göttingen",
+   "until": "2026-10"
+  },
+  "berlin-spandau-kassel-wilhelmshoehe": {
+   "from": "Berlin-Spandau",
+   "to": "Kassel-Wilhelmshöhe",
+   "until": "2026-10"
+  },
+  "bielefeld-hbf-wolfsburg-hbf": {
+   "from": "Bielefeld Hbf",
+   "to": "Wolfsburg Hbf",
+   "until": "2026-10"
+  },
+  "bochum-hbf-berlin-spandau": {
+   "from": "Bochum Hbf",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "braunschweig-hbf-berlin-spandau": {
+   "from": "Braunschweig Hbf",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "braunschweig-hbf-leipzig-hbf": {
+   "from": "Braunschweig Hbf",
+   "to": "Leipzig Hbf",
+   "until": "2026-10"
+  },
+  "dortmund-hbf-duesseldorf-flughafen": {
+   "from": "Dortmund Hbf",
+   "to": "Düsseldorf Flughafen",
+   "until": "2026-10"
+  },
+  "dresden-hbf-riesa": {
+   "from": "Dresden Hbf",
+   "to": "Riesa",
+   "until": "2026-10"
+  },
+  "duesseldorf-hbf-augsburg-hbf": {
+   "from": "Düsseldorf Hbf",
+   "to": "Augsburg Hbf",
+   "until": "2026-10"
+  },
+  "duesseldorf-hbf-berlin-spandau": {
+   "from": "Düsseldorf Hbf",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "duesseldorf-hbf-gelsenkirchen-hbf": {
+   "from": "Düsseldorf Hbf",
+   "to": "Gelsenkirchen Hbf",
+   "until": "2026-10"
+  },
+  "duisburg-hbf-berlin-spandau": {
+   "from": "Duisburg Hbf",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "essen-hbf-aschaffenburg-hbf": {
+   "from": "Essen Hbf",
+   "to": "Aschaffenburg Hbf",
+   "until": "2026-10"
+  },
+  "essen-hbf-berlin-spandau": {
+   "from": "Essen Hbf",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "frankfurt-hbf-montabaur": {
+   "from": "Frankfurt Hbf",
+   "to": "Montabaur",
+   "until": "2026-10"
+  },
+  "freiburg-hbf-kassel-wilhelmshoehe": {
+   "from": "Freiburg Hbf",
+   "to": "Kassel-Wilhelmshöhe",
+   "until": "2026-10"
+  },
+  "fulda-berlin-spandau": {
+   "from": "Fulda",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "fulda-wolfsburg-hbf": {
+   "from": "Fulda",
+   "to": "Wolfsburg Hbf",
+   "until": "2026-10"
+  },
+  "goettingen-berlin-hbf": {
+   "from": "Göttingen",
+   "to": "Berlin Hbf",
+   "until": "2026-10"
+  },
+  "goettingen-berlin-spandau": {
+   "from": "Göttingen",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "hamburg-altona-uelzen": {
+   "from": "Hamburg-Altona",
+   "to": "Uelzen",
+   "until": "2026-10"
+  },
+  "hamburg-dammtor-karlsruhe-hbf": {
+   "from": "Hamburg Dammtor",
+   "to": "Karlsruhe Hbf",
+   "until": "2026-10"
+  },
+  "hamburg-dammtor-uelzen": {
+   "from": "Hamburg Dammtor",
+   "to": "Uelzen",
+   "until": "2026-10"
+  },
+  "hannover-hbf-leipzig-hbf": {
+   "from": "Hannover Hbf",
+   "to": "Leipzig Hbf",
+   "until": "2026-10"
+  },
+  "hildesheim-hbf-berlin-hbf": {
+   "from": "Hildesheim Hbf",
+   "to": "Berlin Hbf",
+   "until": "2026-10"
+  },
+  "karlsruhe-hbf-paris-est": {
+   "from": "Karlsruhe Hbf",
+   "to": "Paris Est",
+   "until": "2026-09"
+  },
+  "kassel-wilhelmshoehe-berlin-hbf": {
+   "from": "Kassel-Wilhelmshöhe",
+   "to": "Berlin Hbf",
+   "until": "2026-10"
+  },
+  "kassel-wilhelmshoehe-berlin-spandau": {
+   "from": "Kassel-Wilhelmshöhe",
+   "to": "Berlin-Spandau",
+   "until": "2026-10"
+  },
+  "leipzig-hbf-hannover-hbf": {
+   "from": "Leipzig Hbf",
+   "to": "Hannover Hbf",
+   "until": "2026-10"
+  },
+  "leipzig-hbf-riesa": {
+   "from": "Leipzig Hbf",
+   "to": "Riesa",
+   "until": "2026-09"
+  },
+  "muenchen-hbf-bitterfeld": {
+   "from": "München Hbf",
+   "to": "Bitterfeld",
+   "until": "2026-10"
+  },
+  "nuernberg-hbf-bitterfeld": {
+   "from": "Nürnberg Hbf",
+   "to": "Bitterfeld",
+   "until": "2026-10"
+  },
+  "nuernberg-hbf-duisburg-hbf": {
+   "from": "Nürnberg Hbf",
+   "to": "Duisburg Hbf",
+   "until": "2026-10"
+  },
+  "nuernberg-hbf-koeln-messe-deutz": {
+   "from": "Nürnberg Hbf",
+   "to": "Köln Messe/Deutz",
+   "until": "2026-10"
+  },
+  "offenburg-kassel-wilhelmshoehe": {
+   "from": "Offenburg",
+   "to": "Kassel-Wilhelmshöhe",
+   "until": "2026-10"
+  },
+  "paris-est-frankfurt-hbf": {
+   "from": "Paris Est",
+   "to": "Frankfurt Hbf",
+   "until": "2026-09"
+  },
+  "paris-est-karlsruhe-hbf": {
+   "from": "Paris Est",
+   "to": "Karlsruhe Hbf",
+   "until": "2026-11"
+  },
+  "paris-est-mannheim-hbf": {
+   "from": "Paris Est",
+   "to": "Mannheim Hbf",
+   "until": "2026-09"
+  },
+  "paris-est-stuttgart-hbf": {
+   "from": "Paris Est",
+   "to": "Stuttgart Hbf",
+   "until": "2026-09"
+  },
+  "riesa-dresden-hbf": {
+   "from": "Riesa",
+   "to": "Dresden Hbf",
+   "until": "2026-10"
+  },
+  "stuttgart-hbf-goettingen": {
+   "from": "Stuttgart Hbf",
+   "to": "Göttingen",
+   "until": "2026-10"
+  },
+  "stuttgart-hbf-paris-est": {
+   "from": "Stuttgart Hbf",
+   "to": "Paris Est",
+   "until": "2026-09"
+  },
+  "uelzen-hannover-hbf": {
+   "from": "Uelzen",
+   "to": "Hannover Hbf",
+   "until": "2026-10"
+  },
+  "wien-hbf-frankfurt-hbf": {
+   "from": "Wien Hbf",
+   "to": "Frankfurt Hbf",
+   "until": "2026-10"
+  },
+  "wolfsburg-hbf-bochum-hbf": {
+   "from": "Wolfsburg Hbf",
+   "to": "Bochum Hbf",
+   "until": "2026-10"
+  },
+  "wolfsburg-hbf-duesseldorf-hbf": {
+   "from": "Wolfsburg Hbf",
+   "to": "Düsseldorf Hbf",
+   "until": "2026-10"
+  },
+  "wolfsburg-hbf-essen-hbf": {
+   "from": "Wolfsburg Hbf",
+   "to": "Essen Hbf",
+   "until": "2026-10"
+  },
+  "wolfsburg-hbf-fulda": {
+   "from": "Wolfsburg Hbf",
+   "to": "Fulda",
+   "until": "2026-10"
+  },
+  "wuerzburg-hbf-duisburg-hbf": {
+   "from": "Würzburg Hbf",
+   "to": "Duisburg Hbf",
+   "until": "2026-10"
+  },
+  "wuerzburg-hbf-koeln-messe-deutz": {
+   "from": "Würzburg Hbf",
+   "to": "Köln Messe/Deutz",
+   "until": "2026-10"
+  }
+ }
+}

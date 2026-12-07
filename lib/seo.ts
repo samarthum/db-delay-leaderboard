@@ -36,6 +36,7 @@ import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
 import { unitName, type SearchUnit } from "./searchCore";
 import { brandedTrainName } from "./flixtrain";
+import type { RetiredEntry, RetiredKind } from "./retired";
 
 const windowSpan = (lang: Lang) => {
   const w = getStats().window;
@@ -432,6 +433,24 @@ export function unitMetadata(
       avg: fmtMin(u.minutes.avg),
       rel: u.percent.avg === null ? "" : fmtPct(u.percent.avg, lang),
     }),
+  });
+}
+
+/** A page the data window dropped (components/pages/RetiredPage.tsx): noindex, out of the sitemap, the home card. */
+export function retiredMetadata(kind: RetiredKind, slug: string, e: RetiredEntry, lang: Lang): Metadata {
+  const t = makeT(lang),
+    title =
+      kind === "routes"
+        ? `${shortStation(e.from)} ${t("route.to")} ${shortStation(e.to)}`
+        : brandedTrainName(e.name ?? ""),
+    key = kind === "trains" ? "train" : kind === "lines" ? "line" : "route";
+  return pageMetadata({
+    lang,
+    title: absTitle(title),
+    socialTitle: title,
+    description: t(kind === "routes" ? "retired.route" : "retired.runs"),
+    path: route(lang, key, slug),
+    noindex: true,
   });
 }
 

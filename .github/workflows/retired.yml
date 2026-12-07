@@ -1,0 +1,67 @@
+name: Retired pages
+
+# Keeps data/retired.json (scripts/retired.mjs): train, line and route pages that the data no longer builds keep a quiet
+# noindex page instead of a 404, so search engines, bookmarks and "Your trains" never hit a dead address. Runs right
+# after the jobs that can drop pages (the monthly refresh, the weekly data abroad) and once a day for anything else
+# (a hand-made data or code change). Each run reads every data/lib commit of the last 8 days, so a missed run is
+# caught by the next one; it commits only when the list changed.
+on:
+  workflow_run:
+    workflows: ["Monthly history refresh", "Stops and history abroad"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+  # A dry run on pull requests that change the job: same run, the list in the summary, never committed.
+  pull_request:
+    paths:
+      - scripts/retired.mjs
+      - scripts/pages-list.mjs
+      - scripts/ts/**
+      - .github/workflows/retired.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: retired
+  cancel-in-progress: false
+
+jobs:
+  retired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Unit test
+        run: node tests/unit/retired.mjs
+
+      - name: Pages the data dropped in the last 8 days
+        run: node scripts/retired.mjs --since "8 days ago" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit data/retired.json
+        if: github.event_name != 'pull_request'
+        run: |
+          changed="$(git status --porcelain)"
+          if [ -z "$changed" ]; then echo "Retired pages unchanged."; exit 0; fi
+          if [ "$changed" != " M data/retired.json" ] && [ "$changed" != "?? data/retired.json" ]; then
+            echo "Unexpected changes, not committing:"; echo "$changed"; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/retired.json
+          git commit -m "data: retired pages ($(node -e "const r=require('./data/retired.json');console.log(Object.values(r).reduce((n,k)=>n+Object.keys(k).length,0))") kept)"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

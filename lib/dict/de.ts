@@ -765,6 +765,8 @@ export const DE: Record<Key, string> = {
   "notfound.title2": "Diese Seite gibt es nicht",
   "notfound.text2": "Vielleicht wurde sie verschoben, oder der Link ist unvollständig. Suche einen Zug, eine Strecke oder einen Bahnhof:",
   "notfound.go": "Suchen",
+  "retired.runs": "In den letzten 12 Monaten zu wenige Fahrten für eine eigene Seite.",
+  "retired.route": "Auf dieser Strecke in den letzten 12 Monaten zu wenige Fahrten für eine eigene Seite.",
   "recap.facts": "Außerdem in diesem Zeitraum",
   "method.q.rule": "Was ist die 6-Minuten-Regel der Deutschen Bahn?",
   "method.a.rule": "In der eigenen Pünktlichkeitsstatistik der Deutschen Bahn gilt ein Zug ab 6 Minuten als verspätet. Wir zählen ab 15 Minuten und zeigen beides: Die beiden Balken oben auf einer Seite zeigen dieselben Fahrten auf derselben Skala.",
