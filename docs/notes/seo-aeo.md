@@ -75,3 +75,22 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   "ausfall", "zugausfälle", "entschädigung bei flixtrain", "live", a year next to such a word: "Pünktlichkeit 2026")
   and offers it while the next word is typed ("flixtrain v…"); the word list is `HUB_EXTRA` in `lib/flixtrain.ts`,
   and `tests/unit/flixtrain.mjs` checks that no station name or FLX number opens it.
+
+## Retired pages: Search Console "Not found (404)" (7 Dec 2026)
+- Cause: the 2 Dec monthly refresh moved the 12-month window and 264 slugs (207 trains, 52 routes, 5 lines) fell under
+  their thresholds; each had an EN and a DE page in the earlier sitemap. With `dynamicParams = false` the static export
+  simply did not build them, so Google, re-crawling the old sitemap, got 404s. 8 more came from the Nov 2 and Nov 5
+  refreshes. Today's sitemap had no 404 (every URL in it was built) and no built page linked to a dropped one.
+- Many dropped routes are busy pairs just under 4,000 measured long-distance trips (threshold flapping), and cross-border
+  routes drop when the weekly timetable abroad lists fewer than 3 trains.
+- Decision: keep each address as a `noindex, follow` page answering 200 (`components/pages/RetiredPage.tsx`), not a
+  404 and not a redirect to a different page: people reach these from bookmarks, "Your trains" and old search results,
+  and the page may come back next month. A 404 for removed content does not hurt rankings and the Search Console rows
+  clear once Google re-reads the sitemap; the page is for people. Self-canonical, hreflang pair, no JSON-LD, not in the
+  sitemap or llms files. Where an equivalent live page exists (a regional line whose slug moved, a route's other
+  direction) the page links it.
+- The lead sentence (also the meta description) names what was measured: "Too few long-distance trips were measured on
+  this route in the last 12 months to show figures here." (routes), "Too few trips were measured …" (trains, lines),
+  "The current timetable lists too few trains on this route …" (cross-border). German reviewed: "Fahrten im
+  Fernverkehr", never "Fernfahrten".
+- `tests/tools/seo-check.py` skips the FlixTrain checks for FLX slugs in `data/retired.json` (they have no figures).

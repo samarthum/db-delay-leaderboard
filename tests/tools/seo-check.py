@@ -205,11 +205,9 @@ for p, rx in (
     if not re.search(rx, check_page(p)[1] or ""):
         problems.append(f"{p}: unexpected title {check_page(p)[1]!r}")
 # Retired FLX trains (data/retired.json, noindex, out of the sitemap) keep only a name and a search box: not checked here.
-_flx = [
-    d
-    for d in sorted(os.listdir(os.path.join(out, "train")))
-    if d.startswith("flx-") and 'content="noindex' not in open(os.path.join(out, "train", d, "index.html"), encoding="utf-8").read()
-]
+_retired_file = os.path.join(os.path.dirname(os.path.abspath(out)), "data", "retired.json")
+_retired = set(json.load(open(_retired_file, encoding="utf-8")).get("trains", {})) if os.path.exists(_retired_file) else set()
+_flx = [d for d in sorted(os.listdir(os.path.join(out, "train"))) if d.startswith("flx-") and d not in _retired]
 if not _flx:
     problems.append("no FLX train pages built")
 for _d in _flx:

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { brandedTrainName } from "@/lib/flixtrain";
 import { route, type Lang } from "@/lib/i18n";
-import type { RetiredEntry, RetiredKind } from "@/lib/retired";
+import { getRetiredNext, retiredLead, type RetiredEntry, type RetiredKind } from "@/lib/retired";
 import { shortStation } from "@/lib/routeSlug";
 import { getStationSlugMap } from "@/lib/stations";
 import { makeT } from "@/lib/t";
@@ -10,16 +10,40 @@ import { NotFoundSearch } from "../NotFoundSearch";
 
 /**
  * A page the 12-month window has dropped (lib/retired.ts): its name, one line on why there are no figures, the search
- * box filled with its two stations, and their station pages. noindex (retiredMetadata), not in the sitemap.
+ * box filled with its two stations, and their station pages. A line whose slug moved links its live page instead; a
+ * route links its other direction when that is live. noindex (retiredMetadata), not in the sitemap.
  */
 export function RetiredPage({ kind, entry, lang }: { kind: RetiredKind; entry: RetiredEntry; lang: Lang }) {
   const t = makeT(lang),
     from = shortStation(entry.from),
     to = shortStation(entry.to),
+    loop = from === to,
+    next = getRetiredNext(kind, entry),
     slugs = getStationSlugMap();
-  const stations = [entry.from, entry.to]
-    .map((name) => ({ name, slug: slugs.get(name) ?? slugs.get(shortStation(name)) ?? null }))
+  // Names in older data can be spelled out ("Berlin Hauptbahnhof"); the station list uses "Hbf".
+  const slugOf = (name: string) => {
+    for (const n of [name, shortStation(name), name.replace(/Hauptbahnhof/g, "Hbf")]) {
+      const s = slugs.get(n) ?? slugs.get(shortStation(n));
+      if (s) return s;
+    }
+    return null;
+  };
+  const stations = (loop ? [entry.from] : [entry.from, entry.to])
+    .map((name) => ({ name, slug: slugOf(name) }))
     .filter((s, i, all): s is { name: string; slug: string } => s.slug !== null && all.findIndex((x) => x.slug === s.slug) === i);
+  const links: { href: string; label: React.ReactNode }[] = [];
+  if (next && kind === "lines")
+    links.push({
+      href: route(lang, "line", next.slug),
+      label: (
+        <>
+          <b>{brandedTrainName(next.name ?? "")}</b> · {shortStation(next.from)} ↔ {shortStation(next.to)}
+        </>
+      ),
+    });
+  if (next && kind === "routes")
+    links.push({ href: route(lang, "route", next.slug), label: <b>{t("route.reverse", { to, from })}</b> });
+  for (const s of stations) links.push({ href: route(lang, "station", s.slug), label: <b>{s.name}</b> });
   return (
     <main id="main" className="container page">
       {kind === "routes" ? (
@@ -31,28 +55,32 @@ export function RetiredPage({ kind, entry, lang }: { kind: RetiredKind; entry: R
           <h1 className="h1" style={{ marginTop: 20 }}>
             {brandedTrainName(entry.name ?? "")}
           </h1>
-          <p className="basis" style={{ marginTop: 6, fontSize: 15 }}>
-            {t(kind === "lines" ? "unit.where.line" : "unit.where.train", { o: from, d: to })}
-          </p>
+          {loop ? null : (
+            <p className="basis" style={{ marginTop: 6, fontSize: 15 }}>
+              {t(kind === "lines" ? "unit.where.line" : "unit.where.train", { o: from, d: to })}
+            </p>
+          )}
         </>
       )}
       <p className="lead" style={{ marginTop: 12, maxWidth: 560 }}>
-        {t(kind === "routes" ? "retired.route" : "retired.runs")}
+        {t(retiredLead(kind, entry))}
       </p>
-      <div style={{ maxWidth: 560 }}>
-        <NotFoundSearch
-          action={route(lang, "home")}
-          label={t("notfound.go")}
-          placeholder={t("home.placeholder")}
-          initial={`${from} ${t("route.to")} ${to}`}
-        />
-      </div>
-      {stations.length ? (
+      {kind === "lines" && next ? null : (
+        <div style={{ maxWidth: 560 }}>
+          <NotFoundSearch
+            action={route(lang, "home")}
+            label={t("notfound.go")}
+            placeholder={t("home.placeholder")}
+            initial={loop ? (entry.name ?? from) : `${from} ${t("route.to")} ${to}`}
+          />
+        </div>
+      )}
+      {links.length ? (
         <ul className="linklist" style={{ marginTop: 28 }}>
-          {stations.map((s) => (
-            <li key={s.slug}>
-              <Link href={route(lang, "station", s.slug)} prefetch={false}>
-                <b>{s.name}</b>
+          {links.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} prefetch={false}>
+                <span>{l.label}</span>
                 <Arrow />
               </Link>
             </li>

@@ -1462,6 +1462,7 @@
   "karlsruhe-hbf-paris-est": {
    "from": "Karlsruhe Hbf",
    "to": "Paris Est",
+   "abroad": true,
    "until": "2026-09"
   },
   "kassel-wilhelmshoehe-berlin-hbf": {
@@ -1512,21 +1513,25 @@
   "paris-est-frankfurt-hbf": {
    "from": "Paris Est",
    "to": "Frankfurt Hbf",
+   "abroad": true,
    "until": "2026-09"
   },
   "paris-est-karlsruhe-hbf": {
    "from": "Paris Est",
    "to": "Karlsruhe Hbf",
+   "abroad": true,
    "until": "2026-11"
   },
   "paris-est-mannheim-hbf": {
    "from": "Paris Est",
    "to": "Mannheim Hbf",
+   "abroad": true,
    "until": "2026-09"
   },
   "paris-est-stuttgart-hbf": {
    "from": "Paris Est",
    "to": "Stuttgart Hbf",
+   "abroad": true,
    "until": "2026-09"
   },
   "riesa-dresden-hbf": {
@@ -1542,6 +1547,7 @@
   "stuttgart-hbf-paris-est": {
    "from": "Stuttgart Hbf",
    "to": "Paris Est",
+   "abroad": true,
    "until": "2026-09"
   },
   "uelzen-hannover-hbf": {
@@ -1552,6 +1558,7 @@
   "wien-hbf-frankfurt-hbf": {
    "from": "Wien Hbf",
    "to": "Frankfurt Hbf",
+   "abroad": true,
    "until": "2026-10"
   },
   "wolfsburg-hbf-bochum-hbf": {

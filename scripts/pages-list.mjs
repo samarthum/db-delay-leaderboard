@@ -18,5 +18,5 @@ for (const slug of data.getAllTrainSlugs()) {
 }
 for (const u of ranked("regional")) lines[u.slug] = { name: u.name, from: u.origin, to: u.dest };
 for (const r of data.getRoutes().routes) routes[r.slug] = { from: r.from, to: r.to };
-for (const r of getCrossBorderRoutes()) routes[r.slug] ??= { from: r.from, to: r.to };
+for (const r of getCrossBorderRoutes()) routes[r.slug] ??= { from: r.from, to: r.to, abroad: true };
 process.stdout.write(JSON.stringify({ lastMonth: stats.window.lastMonth, trains, lines, routes }));

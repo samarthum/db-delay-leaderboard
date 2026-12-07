@@ -11,7 +11,7 @@
     "postbuild": "node scripts/postbuild.mjs",
     "typecheck": "tsc --noEmit",
     "data": "python scripts/compute.py",
-    "check": "tsc --noEmit && node scripts/check-dict.mjs && node scripts/check-brand.mjs",
+    "check": "tsc --noEmit && node scripts/check-dict.mjs && node scripts/check-brand.mjs && node tests/unit/retired.mjs --no-out",
     "serve": "node tests/tools/serve.mjs",
     "test": "node tests/e2e/pages.mjs",
     "crawl": "node tests/tools/crawl-overflow.mjs"

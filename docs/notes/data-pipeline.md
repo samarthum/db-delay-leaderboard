@@ -71,6 +71,9 @@ Source: monthly Parquet in `$GP_PARQUET` (piebro/deutsche-bahn-data, CC BY 4.0),
 - Not in the job: `live_trains.py` / `border_stations.py` (read the last two months; live lookups) and share images
   (drawn by the Vercel build).
 
+- Pages the refresh drops: the "Retired pages" workflow runs right after it and adds them to `data/retired.json`, so
+  their addresses keep a noindex page (STATUS, "Automation"; `docs/notes/seo-aeo.md`). Nothing in this job changes.
+
 ## Search records: latest months (field 17, Nov 2026)
 `data/search/s-*.json` records (not the `n-*.json` number lists the ROADMAP item named) end with
 `[[month, measured runs, avg], ...]`: the last 3 window months for long-distance trains, the last 1 for regional lines

@@ -10,7 +10,8 @@
 //
 // It lists the pages that each commit on HEAD since --since (and every --commit) built, with that commit's own data and
 // lib/ (scripts/pages-list.mjs runs the site's code, so the rules match the build), adds every page the working tree no
-// longer builds, and drops entries the working tree builds again. Idempotent: run it as often as you like. Names and
+// longer builds, and drops entries the working tree builds again or that ended more than KEEP_MONTHS ago. It stops
+// without writing when the working tree suddenly builds far fewer pages or too many would be added (a broken lister). Idempotent: run it as often as you like. Names and
 // end stations come from the latest commit that built the page; nothing else is kept. GitHub Actions: retired.yml.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -70,10 +71,21 @@ export function pagesAt(rev) {
   }
 }
 
-/** Adds what `before` (oldest first) built and `now` does not; drops entries `now` builds again. */
+/** Months from "YYYY-MM" a to b. */
+const months = (a, b) => {
+  const [ya, ma] = a.split("-").map(Number),
+    [yb, mb] = b.split("-").map(Number);
+  return (yb - ya) * 12 + (mb - ma);
+};
+/** An entry whose figures ended this many months before the current window's last month is dropped (a 404 again):
+ *  by then search engines and bookmarks have moved on. */
+export const KEEP_MONTHS = 18;
+
+/** Adds what `before` (oldest first) built and `now` does not; drops entries `now` builds again and entries older
+ *  than KEEP_MONTHS. */
 export function update(current, before, now) {
   const out = {},
-    changes = { added: 0, back: 0 };
+    changes = { added: 0, back: 0, expired: 0 };
   for (const kind of KINDS) {
     const keep = { ...(current[kind] ?? {}) };
     for (const pages of before)
@@ -87,33 +99,60 @@ export function update(current, before, now) {
       if (now[kind].has(slug)) {
         delete keep[slug];
         changes.back++;
+      } else if (now.lastMonth && months(keep[slug].until, now.lastMonth) > KEEP_MONTHS) {
+        delete keep[slug];
+        changes.expired++;
       }
     out[kind] = Object.fromEntries(Object.keys(keep).sort().map((slug) => [slug, keep[slug]]));
   }
   return { out, changes };
 }
 
+/** Pages in a listing, all kinds. */
+const size = (p) => KINDS.reduce((n, k) => n + p[k].size, 0);
+/** A safety stop: a broken lister or data folder must not mark the whole site as retired. */
+export const MAX_ADDED = 600;
+export function sanity(before, now, changes) {
+  const newest = before.at(-1);
+  if (newest && size(now) < 0.8 * size(newest))
+    return `the working tree builds ${size(now)} pages, under 80% of the ${size(newest)} the last commit read built`;
+  if (changes.added > MAX_ADDED) return `${changes.added} pages would be added (more than ${MAX_ADDED})`;
+  return null;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = args(process.argv.slice(2));
-  const revs = [
-    ...git("log", "--reverse", "--format=%H", `--since=${a.since}`, "HEAD", "--", "data", "lib").split("\n").filter(Boolean),
-    ...a.commits,
-  ];
+  // Main line only (a branch's commits were never deployed), plus the last commit before the window as the baseline,
+  // so a page the window's first commit drops is still seen.
+  const log = (...x) => git("log", "--first-parent", "--format=%H", ...x, "HEAD", "--", "data", "lib").split("\n").filter(Boolean);
+  const revs = [...log("-1", `--before=${a.since}`), ...log("--reverse", `--since=${a.since}`), ...a.commits];
   const before = [];
+  let skipped = 0;
   for (const rev of revs) {
     try {
       before.push(pagesAt(rev));
     } catch (e) {
+      skipped++;
       const why = String(e.stderr ?? e.message).split("\n").find((l) => /Error/.test(l)) ?? "lister failed";
-      console.warn(`retired: skipped ${rev.slice(0, 7)}: ${why.trim()}`);
+      console.warn(`::warning::retired: skipped ${rev.slice(0, 7)}: ${why.trim()}`);
     }
   }
+  if (revs.length && !before.length) {
+    console.error(`retired: none of the ${revs.length} commits could be listed; nothing written`);
+    process.exit(1);
+  }
   const current = fs.existsSync(a.out) ? JSON.parse(fs.readFileSync(a.out, "utf8")) : {};
-  const { out, changes } = update(current, before, pagesOfTree(REPO));
+  const now = pagesOfTree(REPO);
+  const { out, changes } = update(current, before, now);
+  const stop = sanity(before, now, changes);
+  if (stop) {
+    console.error(`retired: stopped, nothing written: ${stop}`);
+    process.exit(1);
+  }
   fs.writeFileSync(a.out, `${JSON.stringify(out, null, 1)}\n`);
   const n = (k) => Object.keys(out[k]).length;
   console.log(
-    `retired: ${revs.length} commits read, ${changes.added} pages added, ${changes.back} back in the data; ` +
-      `now ${n("trains")} trains, ${n("lines")} lines, ${n("routes")} routes`,
+    `retired: ${revs.length} commits read (${skipped} skipped), ${changes.added} pages added, ${changes.back} back in the data, ` +
+      `${changes.expired} expired; now ${n("trains")} trains, ${n("lines")} lines, ${n("routes")} routes`,
   );
 }

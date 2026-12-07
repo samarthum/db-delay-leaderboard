@@ -19,6 +19,9 @@ on:
       - scripts/retired.mjs
       - scripts/pages-list.mjs
       - scripts/ts/**
+      - lib/**
+      - data/retired.json
+      - tests/unit/retired.mjs
       - .github/workflows/retired.yml
 
 permissions:
@@ -28,6 +31,11 @@ concurrency:
   group: retired
   cancel-in-progress: false
 
+defaults:
+  run:
+    # -eo pipefail: a failing list step must fail the job, not hide behind `| tee`.
+    shell: bash
+
 jobs:
   retired:
     runs-on: ubuntu-24.04
@@ -35,18 +43,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: "22"
 
-      - name: Unit test
-        run: node tests/unit/retired.mjs
+      # Only the list logic before the update: the checks of data/retired.json against today's data run after it, so a
+      # page that comes back in the data is removed by this run instead of failing it.
+      - name: Unit test (list logic)
+        run: node tests/unit/retired.mjs --logic
 
       - name: Pages the data dropped in the last 8 days
         run: node scripts/retired.mjs --since "8 days ago" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Unit test (updated list against today's data)
+        run: node tests/unit/retired.mjs
 
       - name: Commit data/retired.json
         if: github.event_name != 'pull_request'
@@ -60,8 +73,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/retired.json
           git commit -m "data: retired pages ($(node -e "const r=require('./data/retired.json');console.log(Object.values(r).reduce((n,k)=>n+Object.keys(k).length,0))") kept)"
+          # Another job may push first: rebuild the list on the new main and try again.
           for i in 1 2 3 4; do
-            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            git push origin HEAD:main && exit 0
             sleep $((i * 10))
+            git fetch origin main && git reset --hard origin/main
+            node scripts/retired.mjs --since "8 days ago"
+            node tests/unit/retired.mjs
+            if git diff --quiet; then echo "Retired pages unchanged on the new main."; exit 0; fi
+            git add data/retired.json
+            git commit -m "data: retired pages ($(node -e "const r=require('./data/retired.json');console.log(Object.values(r).reduce((n,k)=>n+Object.keys(k).length,0))") kept)"
           done
           exit 1

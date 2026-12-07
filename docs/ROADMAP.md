@@ -100,6 +100,11 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     was 60+ late, claim now" email once the alerts waitlist is live (Next 2). Dropped: ticket PDF import (owner, 6 Dec
     2026: uploading a PDF is more work than typing the train; paper-form riders rarely have one).
 
+- Retired pages (7 Dec 2026): Search Console reported 536 sitemap addresses as not found after the 2 Dec refresh
+   dropped them (and a few Nov ones). They now stay as noindex pages with a search box (`docs/notes/seo-aeo.md`).
+   Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
+   and out of the build; a lower or sticky threshold would keep them (owner to decide).
+
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.

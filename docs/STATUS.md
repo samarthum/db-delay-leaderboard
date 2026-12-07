@@ -55,11 +55,20 @@ Privacy and delay alerts (`docs/notes/alerts.md`):
   Buttondown, which sends the confirmation email and manages the list. The legacy Blob endpoint is disabled. The
   waitlist is for the launch email; automated delay and claim notifications are future work.
 
+- Retired pages (7 Dec 2026): a train, line or route page that the 12-month window drops (train under 20 measured runs,
+  line under 1,000, route under 4,000 measured long-distance trips, a cross-border route with under 3 trains in the
+  timetable) keeps its address as a quiet `noindex, follow` page instead of a 404: name, one line on why there are no
+  figures, the search box filled with its two stations, its station pages, and the route's other direction when that
+  is live. A regional line whose slug moved (same name, a shared end station, e.g. RE 2 Hof - München now listed from
+  München) links its live page instead. Not in the sitemap, llms files or JSON-LD. List: `data/retired.json`, kept by
+  `scripts/retired.mjs` (the "Retired pages" workflow); pages: `lib/retired.ts`, `components/pages/RetiredPage.tsx`.
+  Why: Search Console reported the sitemap pages the 2 Dec refresh dropped as 404 (`docs/notes/seo-aeo.md`).
+
 The live-feed collector service (`docs/notes/live-and-international.md`) is stopped. Switched-off voice search (`api/scribe-token.js`, `VoicePanel`, `lib/voice.ts`, `lib/spoken.ts`) was removed in Dec 2026.
 
 ## Data at a glance (as committed)
 - History window: Dec 2025 – Nov 2026 (12 full months; Nov 2026 from our self-built file, piebro late, see data-pipeline.md "Fallback"; `data/stats.json`), source piebro/deutsche-bahn-data (CC BY 4.0), German
-  stations only. 761 domestic route pages, 143 cross-border route pages, 82 station hub pages (74 with live departures), 1,765 long-distance train pages (49 ranked with full charts + dedicated share cards, 1,716 built from search shards; 0 orphan pages via `/trains/` + station hubs), 44 regional line pages, `/months/` monthly archive + 1 frozen monthly report card (`2026-10`), 5,444 sitemap URLs (5,627 built static routes).
+  stations only. 761 domestic route pages, 143 cross-border route pages, 82 station hub pages (74 with live departures), 1,765 long-distance train pages (49 ranked with full charts + dedicated share cards, 1,716 built from search shards; 0 orphan pages via `/trains/` + station hubs), 44 regional line pages, `/months/` monthly archive + 1 frozen monthly report card (`2026-10`), 5,448 sitemap URLs; 5,998 built pages in `out/`, incl. 546 retired noindex pages (273 slugs EN+DE, `data/retired.json`; 7 Dec 2026).
 - Live lookups: 1,114 train numbers incl. variants per number (`data/live-trains.json`, rebuilt 2 Dec from Oct+Nov data; rerun `scripts/live_trains.py` after each month-add, it is not in the monthly job), 96 stations (`data/live-stations.json`).
 - Trains from abroad: 154 real origins (`data/foreign-origins.json`), 130 matched in Transitous
   (`data/abroad-trips.json`); refreshed weekly (below).
@@ -129,8 +138,9 @@ wholesale (see RULES).
 | `e2e/last7.mjs` | "The last 7 days" (57 checks) on card + train page in every data state against MOCKED `/last7/` (`tests/fixtures/last7.mjs`) | test server |
 | `tools/seo-check.py` | SEO invariants over a built `out/` (`python3 -I tests/tools/seo-check.py out [--all]`): title, description, canonical, hreflang, one h1, JSON-LD parses and stays on-site, FAQ equals the visible questions, robots/llms files, every llms link built, sitemap host, the FlixTrain hub titles and every FLX train page (brand in title and h1, links the Flix fold, never DB's claim pages). `--all` runs the cheap checks on every sitemap page | built `out/` |
 | `e2e/seo.mjs` | The same page types at 390 and 1280 px, EN + DE: console, overflow, one parsed JSON-LD graph that does not render, the Method questions still open | test server |
+| `unit/retired.mjs` | Retired pages: the list logic of `scripts/retired.mjs` (adds, names from the newest commit, drops what came back, expiry after 18 months, the safety stop, idempotent), `data/retired.json` against today's data (sorted, slug shape, none live), and after a build every retired page EN+DE (built, noindex, lang, lead sentence, search box or the moved line's live link, not in the sitemap). `--logic` runs only the list logic; `--no-out` skips the built pages (part of `npm run check`, which also proves `scripts/pages-list.mjs` still runs `lib/` outside Next) | built `out/` for the page checks |
 | `tools/secretscan.py` | Every blob in history for secrets; `--known .env.local` checks exact values | - |
-Also `npx tsc --noEmit` and `node scripts/check-dict.mjs` (EN/DE key + placeholder parity). Use `BASE=` to point
+Also `npx tsc --noEmit` and `node scripts/check-dict.mjs` (EN/DE key + placeholder parity); `npm run check` runs both, the brand check and `unit/retired.mjs --no-out`. Use `BASE=` to point
 e2e at production; `CHROMIUM=` to pick a browser binary.
 
 ## Automation that runs outside the repo
@@ -168,6 +178,15 @@ e2e at production; `CHROMIUM=` to pick a browser binary.
   `data/foreign-stops.json` to `main` when it is the only change and did not shrink. On pull requests touching it: a
   trial run committed to the PR branch (skipped when the trial data is newer than the script), the history abroad on
   the committed window with its independent recount and an awk hand check of three cells.
+- Retired pages (GitHub Actions, `.github/workflows/retired.yml`, right after "Monthly history refresh" and "Stops and
+  history abroad" finish on `main`, daily 05:47 UTC, also `workflow_dispatch`; no keys): `scripts/retired.mjs --since
+  "8 days ago"` lists the pages every `main` commit of the window (plus the last one before it) built, with that
+  commit's own `data/` and `lib/` (`scripts/pages-list.mjs` runs the site's code under `node --experimental-strip-types`
+  with `scripts/ts/register.mjs`), and adds those today's data no longer builds to `data/retired.json`; entries live
+  again or older than 18 months leave. It stops without writing if today's tree builds under 80% of the last commit's
+  pages or more than 600 would be added, and fails if no commit could be listed. Commits only `data/retired.json`. On
+  pull requests touching it: a dry run. Between a refresh's deploy and this job's commit (minutes) the dropped pages
+  404.
 - Vercel builds on push (~2-10 min; ~10 min when all share cards redraw).
 
 ## Known gaps and caveats
