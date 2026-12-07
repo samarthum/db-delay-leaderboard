@@ -3,8 +3,8 @@ import path from "node:path";
 import { getCrossBorderRoute, getCrossBorderRoutes } from "./crossBorderRoutes";
 import { getAllTrainSlugs, getRoutes, getSearchTrain, getStats, getUnitSlugs } from "./data";
 import { brandedTrainName } from "./flixtrain";
-import type { Lang } from "./i18n";
-import { shortStation } from "./routeSlug";
+import { route, type Lang } from "./i18n";
+import { routeSlug, shortStation } from "./routeSlug";
 import { makeT } from "./t";
 
 /**
@@ -111,4 +111,20 @@ export function retiredTitle(kind: RetiredKind, e: RetiredEntry, lang: Lang): st
   if (kind === "routes") return `${from} ${t("route.to")} ${to}`;
   const name = brandedTrainName(e.name ?? "");
   return kind === "lines" && from !== to ? `${name} – ${from} ↔ ${to}` : name;
+}
+
+/** What the page's search box holds, and where pressing it should land while it still holds that: a train's two
+ *  stations open their live route page when there is one, otherwise the home search lists the trains between them;
+ *  a train that starts and ends at one station searches that station; a line searches its name. */
+export function retiredSearch(kind: RetiredKind, e: RetiredEntry, lang: Lang): { value: string; href: string | null } {
+  const t = makeT(lang),
+    from = shortStation(e.from),
+    to = shortStation(e.to);
+  if (kind === "lines") return { value: e.name ?? from, href: null };
+  if (kind === "trains" && from === to) return { value: from, href: null };
+  const value = `${from} ${t("route.to")} ${to}`;
+  if (kind === "routes") return { value, href: null };
+  const slug = routeSlug(e.from, e.to);
+  const live = getRoutes().routes.some((r) => r.slug === slug) || getCrossBorderRoute(slug) !== null;
+  return { value, href: live ? route(lang, "route", slug) : null };
 }

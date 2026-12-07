@@ -122,7 +122,13 @@ if (!process.argv.includes("--no-out") && fs.existsSync(path.join(out, "sitemap.
         ok(html.includes(`<html lang="${lang}"`), `${p}: lang`);
         const moved = kind === "lines" ? nextLine(file.lines[slug]) : kind === "trains" ? nextTrain(file.trains[slug]) : null;
         if (moved) ok(html.includes(`href="${lang === "en" ? "" : "/de"}/${seg[kind][lang === "en" ? 0 : 1]}/${moved}/"`), `${p}: links its live page ${moved}`);
-        else ok(/<form[^>]*role="search"/.test(html), `${p}: search box`);
+        else {
+          ok(/<form[^>]*role="search"/.test(html), `${p}: search box`);
+          // "A to B" goes to the home page's route list (r=1), as its own box does on Enter, never to "Nothing found".
+          const q = (html.match(/<input[^>]*name="q"[^>]*value="([^"]*)"/) ?? html.match(/<input[^>]*value="([^"]*)"[^>]*name="q"/))?.[1] ?? "";
+          ok(q.length > 1, `${p}: search box filled`);
+          ok(/\s(to|nach)\s/.test(q) === /<input type="hidden" name="r" value="1"\/>/.test(html), `${p}: r=1 exactly when the box holds two stations (${q})`);
+        }
         ok(/<p class="lead"[^>]*>[^<]{20,}<\/p>/.test(html), `${p}: lead sentence`);
         ok(!html.includes("{") || !/\{[a-z]+\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, "")), `${p}: no raw placeholder`);
         ok(!sitemap.includes(`https://zugmonitor.de${p}<`) && !sitemap.includes(`https://zugmonitor.de${p}"`), `${p}: not in the sitemap`);

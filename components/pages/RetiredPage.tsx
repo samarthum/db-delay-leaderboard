@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { brandedTrainName } from "@/lib/flixtrain";
 import { route, type Lang } from "@/lib/i18n";
-import { getRetiredNext, retiredLead, type RetiredEntry, type RetiredKind } from "@/lib/retired";
+import { getRetiredNext, retiredLead, retiredSearch, type RetiredEntry, type RetiredKind } from "@/lib/retired";
 import { shortStation } from "@/lib/routeSlug";
 import { getStationSlugMap } from "@/lib/stations";
 import { makeT } from "@/lib/t";
@@ -19,6 +19,7 @@ export function RetiredPage({ kind, entry, lang }: { kind: RetiredKind; entry: R
     to = shortStation(entry.to),
     loop = from === to,
     next = getRetiredNext(kind, entry),
+    search = retiredSearch(kind, entry, lang),
     slugs = getStationSlugMap();
   // Names in older data can be spelled out ("Berlin Hauptbahnhof"); the station list uses "Hbf".
   const slugOf = (name: string) => {
@@ -37,8 +38,8 @@ export function RetiredPage({ kind, entry, lang }: { kind: RetiredKind; entry: R
       href: route(lang, kind === "lines" ? "line" : "train", next.slug),
       label: (
         <>
-          <b>{brandedTrainName(next.name ?? "")}</b> · {shortStation(next.from)} {kind === "lines" ? "↔" : "→"}{" "}
-          {shortStation(next.to)}
+          <b>{brandedTrainName(next.name ?? "")}</b>
+          <small>{t(kind === "lines" ? "unit.where.line" : "unit.where.train", { o: shortStation(next.from), d: shortStation(next.to) })}</small>
         </>
       ),
     });
@@ -72,7 +73,8 @@ export function RetiredPage({ kind, entry, lang }: { kind: RetiredKind; entry: R
             action={route(lang, "home")}
             label={t("notfound.go")}
             placeholder={t("home.placeholder")}
-            initial={loop ? (entry.name ?? from) : `${from} ${t("route.to")} ${to}`}
+            initial={search.value}
+            href={search.href}
           />
         </div>
       )}
