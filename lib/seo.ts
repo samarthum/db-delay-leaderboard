@@ -567,6 +567,26 @@ export function recapMetadata(lang: Lang): Metadata {
   });
 }
 
+// Route titles name the towns as people search them ("zug hannover berlin", "zug prag berlin"): "Hannover", not
+// "Hannover Hbf"; a station abroad by its town's name in the page's language. H1, description and breadcrumbs keep
+// the station names.
+const TOWN_ABROAD: Record<string, [de: string, en: string]> = {
+  "Amsterdam Centraal": ["Amsterdam", "Amsterdam"],
+  "Basel SBB": ["Basel", "Basel"],
+  "Bruxelles Midi": ["Brüssel", "Brussels"],
+  "København H": ["Kopenhagen", "Copenhagen"],
+  "Liège-Guillemins": ["Lüttich", "Liège"],
+  "Paris Est": ["Paris", "Paris"],
+  "Praha hl.n.": ["Prag", "Prague"],
+  Strasbourg: ["Straßburg", "Strasbourg"],
+  "Utrecht Centraal": ["Utrecht", "Utrecht"],
+  "Warszawa Centralna": ["Warschau", "Warsaw"],
+  "Wien Hbf": ["Wien", "Vienna"],
+  "Zürich HB": ["Zürich", "Zurich"],
+};
+const town = (s: string, lang: Lang) =>
+  TOWN_ABROAD[s] ? TOWN_ABROAD[s][lang === "de" ? 0 : 1] : s.replace(/ Hbf$/, "");
+
 export function routeMetadata(r: RouteEntry, lang: Lang): Metadata {
   const t = makeT(lang),
     vars = {
@@ -577,7 +597,11 @@ export function routeMetadata(r: RouteEntry, lang: Lang): Metadata {
       pct6: fmtShare1(r.late6, lang),
       span: windowSpan(lang),
     };
-  const title = t(hasLiveRoute(r.from, r.to) ? "seo.route.titleLive" : "seo.route.title", vars);
+  const title = t(hasLiveRoute(r.from, r.to) ? "seo.route.titleLive" : "seo.route.title", {
+      ...vars,
+      from: town(r.from, lang),
+      to: town(r.to, lang),
+    });
   return pageMetadata({
     lang,
     title: absTitle(title),
@@ -617,8 +641,8 @@ export function crossBorderRouteMetadata(r: CrossBorderRoute, lang: Lang): Metad
     span = r.sourceSpan ? spanLabel(r.sourceSpan.firstMonth, r.sourceSpan.lastMonth, lang) : windowSpan(lang),
     hasHist = r.avg !== null && r.late !== null;
   const title = hasHist
-    ? t("cb.title", { from: r.from, to: r.to, avg: fmtInt(Math.max(0, Math.round(r.avg!)), lang) })
-    : t("cb.titleNoHist", { from: r.from, to: r.to, n: r.trains.length });
+    ? t("cb.title", { from: town(r.from, lang), to: town(r.to, lang), avg: fmtInt(Math.max(0, Math.round(r.avg!)), lang) })
+    : t("cb.titleNoHist", { from: town(r.from, lang), to: town(r.to, lang), n: r.trains.length });
   const description = hasHist
     ? t("cb.desc", {
         from: r.from,

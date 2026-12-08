@@ -14,7 +14,19 @@ import { RouteText } from "../RouteText";
 import { RouteRanking, Tabs } from "../Tabs";
 import { PageLd } from "../PageLd";
 
-function UnitTable({ list, lang, category }: { list: UnitSummary[]; lang: Lang; category: Category }) {
+function UnitTable({
+  list,
+  lang,
+  category,
+  start = 0,
+  head = true,
+}: {
+  list: UnitSummary[];
+  lang: Lang;
+  category: Category;
+  start?: number;
+  head?: boolean;
+}) {
   const t = makeT(lang),
     top = Math.max(...list.map((u) => u.minutes.avg), 1);
   return (
@@ -25,18 +37,20 @@ function UnitTable({ list, lang, category }: { list: UnitSummary[]; lang: Lang; 
         <col style={{ width: 56 }} />
         <col style={{ width: 62 }} />
       </colgroup>
-      <thead>
-        <tr>
-          <th />
-          <th>{t(category === "longDistance" ? "rank.th.train" : "rank.th.line")}</th>
-          <th />
-          <th className="r">{t("rank.th.avg")}</th>
-        </tr>
-      </thead>
+      {head ? (
+        <thead>
+          <tr>
+            <th />
+            <th>{t(category === "longDistance" ? "rank.th.train" : "rank.th.line")}</th>
+            <th />
+            <th className="r">{t("rank.th.avg")}</th>
+          </tr>
+        </thead>
+      ) : null}
       <tbody>
         {list.map((u, i) => (
           <tr key={u.slug} className="tap">
-            <td className="rk">{i + 1}</td>
+            <td className="rk">{start + i + 1}</td>
             <td className="two">
               <Link href={unitHref(u, lang)} prefetch={false}>
                 <b>{u.name}</b>
@@ -73,6 +87,12 @@ export function RankingPage({ lang }: { lang: Lang }) {
     .sort((a, b) => (a.rank as number) - (b.rank as number));
   const trains = stats.rankings.longDistance.minutes.slice(0, 10),
     lines = stats.rankings.regional.minutes.slice(0, 10);
+  // Every regional line with a page (both rankings), worst first: the rest go in a closed list under the top 10.
+  const allLines = [
+    ...new Map(
+      [...stats.rankings.regional.minutes, ...stats.rankings.regional.percent].map((u) => [u.slug, u]),
+    ).values(),
+  ].sort((a, b) => b.minutes.avg - a.minutes.avg);
   const t1 = trains[0],
     r1 = league[0],
     l1 = lines[0];
@@ -125,10 +145,25 @@ export function RankingPage({ lang }: { lang: Lang }) {
             <Link href={route(lang, "trains")} className="more" prefetch={false}>
               {t("trains.link", { n: fmtInt(getAllTrainSlugs().length, lang) })} <Arrow />
             </Link>
+            <Link href={route(lang, "flixtrain")} className="more" style={{ display: "flex" }} prefetch={false}>
+              {t("flx.dirLink")} <Arrow />
+            </Link>
           </section>
           <section className="blk" aria-labelledby="lines-h" style={{ marginTop: 20 }}>
             <h2 id="lines-h">{t("rank.lines.title")}</h2>
             <UnitTable list={lines} lang={lang} category="regional" />
+            {allLines.length > lines.length ? (
+              <details className="disc" style={{ marginTop: 10 }}>
+                <summary>{t("rank.lines.all", { n: allLines.length })}</summary>
+                <UnitTable
+                  list={allLines.filter((u) => !lines.some((x) => x.slug === u.slug))}
+                  lang={lang}
+                  category="regional"
+                  start={lines.length}
+                  head={false}
+                />
+              </details>
+            ) : null}
           </section>
         </Tabs>
       </div>

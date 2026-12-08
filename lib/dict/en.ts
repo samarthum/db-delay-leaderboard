@@ -741,6 +741,7 @@ export const EN = {
   "rank.jump": "On this page",
   "rank.jump.routes": "Routes",
   "rank.trains.title": "Most delayed long-distance trains",
+  "rank.lines.all": "Show all {n} regional lines",
   "rank.lines.title": "Most delayed regional lines",
   "rank.th.train": "Train",
   "rank.th.line": "Line",

@@ -169,12 +169,12 @@ for p, rx in (
     ("/train/ice-1541/", r"^ICE 1541 delays: live today, \d+ min avg · Zugmonitor$"),
     (
         "/route/hamburg-hbf-berlin-hbf/",
-        r"^Hamburg Hbf → Berlin Hbf train delays: live today, \d+ min avg · Zugmonitor$",
+        r"^Hamburg → Berlin train delays: live today, \d+ min avg · Zugmonitor$",
     ),
     ("/de/zug/ice-1541/", r"^ICE 1541 Verspätung: heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$"),
     (
         "/de/strecke/hamburg-hbf-berlin-hbf/",
-        r"^Verspätung Hamburg Hbf → Berlin Hbf: heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$",
+        r"^Zug Hamburg → Berlin: Verspätung heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$",
     ),
 ):
     if not re.search(rx, check_page(p)[1] or ""):

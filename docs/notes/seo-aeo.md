@@ -98,3 +98,21 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   now listed as {name} and has a new page with its current figures." Both link the live page and drop the search box.
   German reviewed (two rounds): "Fahrten im Fernverkehr", never "Fernfahrten"; "direkte Fernzüge" as on cb.desc.
 - `tests/tools/seo-check.py` skips the FlixTrain checks for FLX slugs in `data/retired.json` (they have no figures).
+
+## Search Console pass (8 Dec 2026)
+- 28 days to 6 Dec: 1.23k clicks, 45.4k impressions, CTR 2.7%, position 10.3. Train pages 46% of impressions ("ice NNN
+  heute live", position ~7), route pages 21%. 107 "zug {A} {B}" queries (e.g. "zug hannover dortmund", "zug berlin
+  bochum") had 1,585 impressions at position 25-40 and 7 clicks. Regional line pages ranked 5-12 with no links but
+  the 10 on Rankings. The hotel/taxi and season-ticket guides had ~5 inbound links each.
+- Route titles now lead with the towns as searched: "Zug Hannover → Berlin: Verspätung heute live, Ø 26 Min." /
+  "Hannover → Berlin train delays: live today, 26 min avg" (" Hbf" dropped in titles only; H1, description and
+  breadcrumbs keep the station names). Same for cross-border routes, where a station abroad takes its town's name
+  in the page's language ("Zug Prag → Berlin", "Prague → Berlin"; map `TOWN_ABROAD` in `lib/seo.ts`; add new
+  foreign end stations there). No duplicate titles (checked over all routes).
+  Watch the "zug {A} {B}" positions and the route pages' "Verspätung" queries for two to four weeks.
+- Links: Rankings lists every regional line (top 10, the rest in a closed list) and links the FlixTrain hub; a
+  night train's rights fold (planned arrival 21:00-04:00, ~165 trains) also links the hotel/taxi guide; commuter
+  pages link the season-ticket guide. Test: `tests/e2e/internal-links.mjs`.
+- Not done, on purpose: the "bloated" /routes/ and /trains/ directories are 57 KB and 84 KB over the wire (brotli);
+  their size is the Next RSC payload repeated next to the HTML, and the long lists sit in closed folds. The German
+  Compensation hub ranks ~78 against DB, consumer groups and news for head terms; canonical and hreflang are right.

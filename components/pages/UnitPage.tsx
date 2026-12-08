@@ -85,7 +85,18 @@ const FlixRightsLink = ({ lang }: { lang: Lang }) => {
   );
 };
 
-function TrainRights({ train, endsAbroad, lang }: { train: string; endsAbroad: boolean; lang: Lang }) {
+function TrainRights({
+  train,
+  endsAbroad,
+  lang,
+  arr = null,
+}: {
+  train: string;
+  endsAbroad: boolean;
+  lang: Lang;
+  /** Planned arrival at the last stop, minutes of the day. */
+  arr?: number | null;
+}) {
   if (isFlixTrain(train)) return <FlixRightsLink lang={lang} />;
   if (/^WB\s/i.test(train)) return null;
   const c = getTrainCompensation(train);
@@ -94,7 +105,11 @@ function TrainRights({ train, endsAbroad, lang }: { train: string; endsAbroad: b
     t = makeT(lang),
     w = getStats().window,
     pct = (n: number) => fmtShare1((100 * n) / measured, lang);
-  const links = (["cancelled", "zugbindung"] as const).map((id) => getCompGuideById(id));
+  // A train due in at night strands riders who miss their last connection: link the hotel and taxi guide too.
+  const night = arr !== null && (arr % 1440 >= 21 * 60 || arr % 1440 < 4 * 60);
+  const links = (night ? (["cancelled", "zugbindung", "hotelTaxi"] as const) : (["cancelled", "zugbindung"] as const)).map(
+    (id) => getCompGuideById(id),
+  );
   return (
     <div className={`folds ${wnStyles.rights}`} data-testid="train-rights">
       <details className="fold">
@@ -549,7 +564,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
               </div>
             ) : null}
           </dl>
-          {!isLine ? <TrainRights train={t.name} endsAbroad={endsAbroad} lang={lang} /> : null}
+          {!isLine ? <TrainRights train={t.name} endsAbroad={endsAbroad} lang={lang} arr={sched?.arr ?? null} /> : null}
           {!isLine ? <ChangeLink name={t.name} lang={lang} /> : null}
         </div>
         <div className="aside">
@@ -881,7 +896,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
               {tr("res.worstRoute", { o: shortStation(unit.worst.origin), d: shortStation(unit.worst.dest) })}
             </p>
           ) : null}
-          <TrainRights train={name} endsAbroad={endsAbroad} lang={lang} />
+          <TrainRights train={name} endsAbroad={endsAbroad} lang={lang} arr={sched?.arr ?? null} />
           <ChangeLink name={name} lang={lang} />
         </div>
         <div className="aside">

@@ -139,10 +139,13 @@ function Rules({ t, lang, pair }: { t: T; lang: Lang; pair?: CommuteRoute }) {
 }
 
 function AlsoLinks({ t, lang }: { t: T; lang: Lang }) {
-  const g = getCompGuideById("deutschlandticket");
+  const g = getCompGuideById("deutschlandticket"),
+    season = getCompGuideById("seasonTickets");
+  // Commuters mostly travel on season tickets: the season-ticket guide is the one that applies to them.
   const items = [
     { href: route(lang, "dticket"), title: t("dt.nav"), sub: t("dt.nav.sub") },
     { href: route(lang, "compensation", g.slug[lang]), title: t("cg.dt.navTitle"), sub: t("cg.dt.navSub") },
+    { href: route(lang, "compensation", season.slug[lang]), title: t("cg.bc.navTitle"), sub: t("cg.bc.navSub") },
   ];
   return (
     <section className={s.block} aria-labelledby="ct-also">
