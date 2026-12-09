@@ -4,6 +4,7 @@ const TRAINS = require("../data/live-trains.json");
 const ABROAD = require("../data/abroad-trips.json");
 const ORIGINS = require("../data/foreign-origins.json");
 const STOPS = require("../data/stops.json");
+const INBOUND = require("../data/inbound.json");
 const { fold, stationKey, canonical, tripStops } = require("../lib/tripStops.cjs");
 const FOREIGN = (() => {
   try {
@@ -506,6 +507,35 @@ function tripEnd(places, name, kind) {
   };
 }
 
+// The train that usually comes in to form `train` at its first stop `st` (data/inbound.json, scripts/inbound.py), with
+// its live arrival there. `depMin`: `train`'s planned departure from `st`. Nothing when today's arrival is not where
+// the history puts it (a new timetable may have changed the pairing), or when the lookup fails.
+async function inboundNow(train, st, depMin) {
+  const e = (INBOUND[train] || []).find((x) => stationKey(x[0]) === stationKey(st));
+  if (!e) return null;
+  const [at, xt, gap, turn] = e,
+    want = depMin - gap;
+  let end = null;
+  const dbSt = STATION_BY_FOLD.get(fold(at));
+  if (dbSt && !NO_LONG.has(at)) end = await dbEnd(dbSt, xt, "ar", want).catch(() => null);
+  else {
+    const off = FOREIGN.trains[xt]?.s?.find((x) => stationKey(canonical(x[0], STOPS.foreign)) === stationKey(at))?.[1];
+    if (typeof off === "number") end = tripEnd(await transitousTrip(xt, want - off), at, "ar");
+  }
+  const from = ORIGINS[xt]?.[0] || tripStops(STOPS, FOREIGN, xt)?.[0]?.name || TRAINS[xt]?.[1];
+  if (!end || !from || Math.abs(minutesOf(end.pt) - want) > 15) return null;
+  return {
+    train: xt,
+    from,
+    at,
+    pa: end.pt,
+    late: end.canc || !end.live ? null : end.late,
+    live: Boolean(end.live),
+    canc: Boolean(end.canc),
+    turn,
+  };
+}
+
 async function runFound(name, e, run, s, oChg, lead, fd) {
   const o = run.origin,
     nowMin = minutesOf(stampOf(Date.now())),
@@ -529,6 +559,15 @@ async function runFound(name, e, run, s, oChg, lead, fd) {
       oChg.find((x) => tripKey(x.id) === key),
       "dp",
     );
+  // Before the train leaves its first stop: the train it usually comes in as (abroad: the foreign first stop).
+  const inboundP = (async () => {
+    if (!INBOUND[name] || dep.canc) return null;
+    // s.ar: the train already runs when it reaches o[1] today, so it does not start there.
+    if (!lead) return !s.ar && nowMin < minutesOf(dep.ct || dep.pt) ? inboundNow(name, o[1], minutesOf(dep.pt)) : null;
+    const ab = await abroadP;
+    if (!ab?.from || ab.canc) return null;
+    return nowMin < minutesOf(ab.pd) + (ab.late ?? 0) ? inboundNow(name, ab.from, minutesOf(ab.pd)) : null;
+  })().catch(() => null);
   const dv = destOf(e, o, s.dp.ppth) || variantsOf(e).find((v) => v[0] === o[0] && v[2] === o[2]) || o;
   const arrMin = run.start + dv[7] + (minutesOf(dep.pt) - run.start);
   const hours = new Set([
@@ -582,6 +621,7 @@ async function runFound(name, e, run, s, oChg, lead, fd) {
       abroadDest: Boolean(destEnd),
       asOf: stampOf(Date.now()),
       abroad: await abroadP,
+      inbound: await inboundP,
     },
   };
 }
@@ -613,7 +653,12 @@ async function trainNow(name) {
     first ||= { run, depStamp };
   }
   const { run, depStamp } = first,
-    ab = lead ? await abroadNow(name, run.start) : null;
+    ab = lead ? await abroadNow(name, run.start) : null,
+    nowMin2 = minutesOf(stampOf(Date.now())),
+    inbound =
+      ab?.from && !ab.canc && INBOUND[name] && nowMin2 < minutesOf(ab.pd) + (ab.late ?? 0)
+        ? await inboundNow(name, ab.from, minutesOf(ab.pd)).catch(() => null)
+        : null;
   const fail = ab
     ? {
         run: {
@@ -629,6 +674,7 @@ async function trainNow(name) {
           arrCanc: false,
           asOf: stampOf(Date.now()),
           abroad: ab,
+          inbound,
           borderUnknown: true,
         },
       }
@@ -725,6 +771,11 @@ async function tripNow(train, onName, offName) {
     return tripEnd(await placesP, s.name, kind);
   };
   const [on, off] = await Promise.all([end(A, "dp", onAbs), end(B, "ar", onAbs + span)]);
+  // Boarding where the train starts, before it leaves: the train it usually comes in as.
+  const inbound =
+    A.arr === null && on && !on.canc && nowMin < onAbs + (on.late ?? 0)
+      ? await inboundNow(train, A.name, on.pt ? minutesOf(on.pt) : onAbs).catch(() => null)
+      : null;
   return {
     run: {
       asOf: stampOf(Date.now()),
@@ -733,6 +784,7 @@ async function tripNow(train, onName, offName) {
       pd: stampAt(onAbs),
       pa: stampAt(onAbs + span),
       abroad: A.cc !== null || B.cc !== null,
+      inbound,
     },
     plan: plan0,
   };

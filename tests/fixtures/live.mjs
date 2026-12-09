@@ -44,6 +44,15 @@ export const TRAIN = {
   next: (train = 'ICE 1541', from = 'München Hbf', to = 'Berlin Hbf') => ({ ...base(train, from, to), run: null, next: { pd: stamp(300), liveFrom: stamp(120) } }),
   // Train from abroad: departure at its real origin from Transitous, then the German line.
   abroad: (train = 'ICE 123', from = 'Amsterdam Centraal', to = 'Frankfurt (Main) Hbf') => ({ ...base(train, 'Emmerich', to), run: run({ state: 'running', pd: stamp(35), late: 14, pa: stamp(35 + dur(train, 190)), lateArr: 11, abroad: { from, pd: stamp(-60), late: 15, live: true, canc: false } }) }),
+  // Leaves its first stop in 40 min; the train it usually comes in as is 45 late, due 15 min before it leaves, so with
+  // a 10 min turnaround it can leave no earlier than 40 min late (the knock-on line).
+  inboundLate: (train = 'ICE 1095', from = 'Frankfurt Hbf', to = 'München Hbf') => ({ ...base(train, from, to), run: run({ state: 'soon', pd: stamp(40), late: 0, pa: stamp(40 + dur(train)), lateArr: 0, inbound: { train: 'ICE 1094', from: 'München Hbf', at: from, pa: stamp(25), late: 45, live: true, canc: false, turn: 10 } }) }),
+  // The same train, incoming one with no delay reported: one quiet line, no knock-on.
+  inboundOn: (train = 'ICE 1095', from = 'Frankfurt Hbf', to = 'München Hbf') => ({ ...base(train, from, to), run: run({ state: 'soon', pd: stamp(40), late: 0, pa: stamp(40 + dur(train)), lateArr: 0, inbound: { train: 'ICE 1094', from: 'München Hbf', at: from, pa: stamp(13), late: 0, live: true, canc: false, turn: 14 } }) }),
+  // Incoming train cancelled.
+  inboundCanc: (train = 'ICE 1095', from = 'Frankfurt Hbf', to = 'München Hbf') => ({ ...base(train, from, to), run: run({ state: 'soon', pd: stamp(40), late: 0, pa: stamp(40 + dur(train)), lateArr: 0, inbound: { train: 'ICE 1094', from: 'München Hbf', at: from, pa: stamp(13), late: null, live: true, canc: true, turn: 14 } }) }),
+  // Train from abroad, before it leaves Amsterdam: ICE 128 is 75 late into Amsterdam.
+  inboundAbroad: (train = 'ICE 127', from = 'Amsterdam Centraal', to = 'Frankfurt (Main) Hbf') => ({ ...base(train, 'Emmerich', to), run: run({ state: 'soon', pd: stamp(115), late: 0, pa: stamp(115 + dur(train, 154)), lateArr: 0, abroad: { from, pd: stamp(40), late: null, live: false, canc: false }, inbound: { train: 'ICE 128', from: 'Frankfurt (Main) Hbf', at: from, pa: stamp(-29), late: 75, live: true, canc: false, turn: 8 } }) }),
   // Not in live-trains.json (irregular train): quiet 200.
   unknown: () => ({ ok: false, error: 'unknown' }),
   // DB call budget used up / DB down.
@@ -63,6 +72,8 @@ export const TRIP = {
   mixed: (train) => ({ ok: true, train, run: { asOf: stamp(0), pd: stamp(20), pa: stamp(150), abroad: true, on: end({ pt: stamp(20), live: false, late: null }), off: end({ pt: stamp(150), src: 'db', canc: true, late: null }) }, plan: {} }),
   // Arrives 75 min late at the rider's stop (claim form link).
   veryLate: (train) => ({ ok: true, train, run: { asOf: stamp(0), pd: stamp(-200), pa: stamp(-10), abroad: false, on: end({ pt: stamp(-200), late: 20, src: 'db' }), off: end({ pt: stamp(-10), late: 75, src: 'db' }) }, plan: {} }),
+  // Leaves its first stop (abroad) in 40 min; the train it comes in as is 75 late, due 29 min ago.
+  inbound: (train) => ({ ok: true, train, run: { asOf: stamp(0), pd: stamp(40), pa: stamp(170), abroad: true, on: end({ pt: stamp(40), live: false, late: null }), off: end({ pt: stamp(170), src: 'db' }), inbound: { train: 'ICE 128', from: 'Frankfurt (Main) Hbf', at: 'Amsterdam Centraal', pa: stamp(-29), late: 75, live: true, canc: false, turn: 8 } }, plan: {} }),
   // Not running in the live window.
   none: (train) => ({ ok: true, train, run: null, plan: {} }),
   disabled: () => ({ ok: false, error: 'disabled' }),

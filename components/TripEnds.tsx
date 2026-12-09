@@ -13,6 +13,7 @@ import { RouteName } from "./Arrow";
 import { claimFormHref } from "@/lib/claimLink";
 import { clockAfter, clockOf, dayWord } from "./LiveNow";
 import { TrackedLink } from "./WhatNow";
+import { Inbound, type InboundRun } from "./Inbound";
 
 export interface TripEnd {
   pt: string;
@@ -34,6 +35,7 @@ type TripAnswer =
         pd: string;
         pa: string;
         abroad: boolean;
+        inbound?: InboundRun | null;
       } | null;
       next?: { pd: string; liveFrom: string; daysKnown?: boolean } | null;
     }
@@ -311,6 +313,9 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
               })
             : t("trip.liveFrom", { time: clock(((recs.a[1] as number) - 180 + 1440) % 1440) })}
         </p>
+      ) : null}
+      {run?.inbound && run.on ? (
+        <Inbound ib={run.inbound} dep={run.on.pt} depLate={run.on.live ? run.on.late : null} t={t} />
       ) : null}
       <div className="tr-cols" aria-hidden="true">
         <span>{run ? t("trip.colLive") : t("trip.colPlan")}</span>

@@ -86,3 +86,27 @@
   box's own minute refresh does not refetch it. Station names: LiveNow shows "Frankfurt (Oder)", the endpoint wants the
   site key "Frankfurt" (`KEY_OF`); a foreign last stop answers 400 and the list just does not show.
 - Test: `tests/e2e/whatnow.mjs` with the mocked tiers `late25`, `late70`, `late130` in `tests/fixtures/live.mjs`.
+
+## Incoming train (9 Dec 2026)
+- Why: riders check whether the train that turns into theirs is late ("for Amsterdam -> Düsseldorf I check the
+  Frankfurt -> Amsterdam train"). Before a train leaves its first stop, `LiveNow` and `TripEnds` show one line above
+  the departure: "Usually comes in as ICE 128 from Frankfurt (Main) Hbf: 24 min late, expected 13:53", and, only when
+  that arrival plus the usual turnaround is later than what is reported for this train, "The train usually needs 8 min
+  to turn round, so expect it to leave around 14:01." (`components/Inbound.tsx`, strings `live.inbound.*`, German
+  reviewed once and applied).
+- No source names the set: DB's coach-sequence API answers OPS_BLOCKED from the VPS and from the owner's Mac, the GTFS
+  feeds have no `block_id`, Transitous trips carry no rotation. So `scripts/inbound.py` reads it from delays: X ends at
+  S, Y starts there 5-180 min later; on days X arrived 5+ min after Y was due (a "test"), the same set forces Y to
+  leave about X's delay - gap + turnaround late ("hit": between +2 and +30 of that). A pair needs 15+ paired days, 3+
+  tests, 70%+ hits, and no other train ending at S with 3+ tests and 50%+ hits. `turn` = median minutes Y needed after
+  X's real arrival on hit days. Germany from the 12 Parquet months (Y's first stop must be a live station), Amsterdam
+  from Rijden de Treinen (first/last stop = the row with only a departure/arrival; a diverted run lists stops out of
+  order). Checks: split halves (Dec-May vs Jun-Nov) agreed on all 26 trains both could decide; the nearest arriving
+  train is often wrong (ICE 127 at Amsterdam: ICE 128 from Frankfurt, 69 min, 16 of 18 tests; the Berlin train 37 min
+  before scored 0 of 10). `tests/data/verify_inbound.py`: 107 pairs, 0 differences.
+- Live (`inboundNow` in `api/live.js`): German S from DB (`dbEnd`: plan hour + the `fchg` already fetched for the
+  origin), S abroad from the incoming train's Transitous trip (`transitousTrip`, 2 calls, 45 s cache). Nothing is
+  shown when today's arrival is more than 15 min from the usual gap (a new timetable may change the pairing), when the
+  train starts elsewhere today (DB lists an arrival at S), after it has left, or when the lookup fails.
+- Real check (9 Dec, 12:00): ICE 127 page and Amsterdam -> Düsseldorf trip showed ICE 128 +24; ICE 1095 <- ICE 1094 at
+  Frankfurt, ICE 1556 <- ICE 1557 at Dresden, ICE 14 <- ICE 15 at Frankfurt all matched today's plan.

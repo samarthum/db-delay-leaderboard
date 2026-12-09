@@ -9,6 +9,7 @@ import { FLIX_RIGHTS_ID, isFlixTrain } from "@/lib/flixtrain";
 import { publishLive } from "@/lib/liveShare";
 import { makeT } from "@/lib/t";
 import { WhatNow, whatNowTier } from "./WhatNow";
+import { Inbound, type InboundRun } from "./Inbound";
 
 export interface LiveRun {
   found: boolean;
@@ -26,6 +27,7 @@ export interface LiveRun {
   asOf?: string;
   abroad?: { from: string | null; pd: string; late: number | null; live: boolean; canc: boolean } | null;
   borderUnknown?: boolean;
+  inbound?: InboundRun | null;
 }
 export interface NextRun {
   pd: string;
@@ -227,6 +229,14 @@ export function LiveNow({
         <span className="ln-dot" aria-hidden="true" />
         {t("live.now.title")}
       </p>
+      {run.inbound && run.state !== "running" && run.state !== "arrived" ? (
+        <Inbound
+          ib={run.inbound}
+          dep={ab ? ab.pd : run.pd}
+          depLate={ab ? (ab.live ? ab.late : null) : run.late}
+          t={t}
+        />
+      ) : null}
       {abText ? <p className="ln-abroad">{abText}</p> : null}
       <div className="ln-leg">
         <p className="ln-where">

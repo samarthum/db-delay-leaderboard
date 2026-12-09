@@ -99,6 +99,12 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
     every guide. Next if it gets used (`/out/claimform/*`, `/out/whatnow/*claimform/*`): the post-trip "your train
     was 60+ late, claim now" email once the alerts waitlist is live (Next 2). Dropped: ticket PDF import (owner, 6 Dec
     2026: uploading a PDF is more work than typing the train; paper-form riders rarely have one).
+29. Incoming train (9 Dec 2026): before a train leaves its first stop, the live box and "Your trip" name the train
+    it usually comes in as, with that train's live arrival, and when it is late enough to hold this one, the usual
+    turnaround and the departure to expect ("Usually comes in as ICE 128 from Frankfurt (Main) Hbf: 24 min late").
+    No open data says which set runs which train, so the pairs come from delay history (`scripts/inbound.py`,
+    `docs/notes/live-status.md`): 102 trains, 6 from Amsterdam. Next: run it with every month-add (not in the
+    monthly job yet, like `live_trains.py`); Brussels and Swiss stations from Infrabel/CH data; the route board.
 
 - Retired pages (7 Dec 2026): Search Console reported 536 sitemap addresses as not found after the 2 Dec refresh
    dropped them (and a few Nov ones). They now stay as noindex pages with a search box (`docs/notes/seo-aeo.md`).

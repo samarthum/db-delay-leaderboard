@@ -1671,6 +1671,22 @@ ul.plain li {
   font-weight: 400;
   color: var(--muted);
 }
+.ln-inbound {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--rule);
+}
+.ln-knock {
+  margin-top: 2px;
+  font-weight: 700;
+  color: var(--c, var(--ink));
+}
+.trip .ln-inbound {
+  margin-top: 8px;
+}
 .ln-abroad {
   margin-bottom: 6px;
   padding-bottom: 6px;
