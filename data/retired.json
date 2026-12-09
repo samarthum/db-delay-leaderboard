@@ -1309,6 +1309,12 @@
    "to": "Kassel-Wilhelmshöhe",
    "until": "2026-10"
   },
+  "berlin-hbf-warszawa-centralna": {
+   "from": "Berlin Hbf",
+   "to": "Warszawa Centralna",
+   "abroad": true,
+   "until": "2026-11"
+  },
   "berlin-spandau-bielefeld-hbf": {
    "from": "Berlin-Spandau",
    "to": "Bielefeld Hbf",
@@ -1554,6 +1560,12 @@
    "from": "Uelzen",
    "to": "Hannover Hbf",
    "until": "2026-10"
+  },
+  "warszawa-centralna-berlin-hbf": {
+   "from": "Warszawa Centralna",
+   "to": "Berlin Hbf",
+   "abroad": true,
+   "until": "2026-11"
   },
   "wien-hbf-frankfurt-hbf": {
    "from": "Wien Hbf",
