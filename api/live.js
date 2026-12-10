@@ -349,16 +349,30 @@ function nextStart(e, nowMin, lead = 0) {
   return null;
 }
 
-function matchStopTime(list, num, wantMin) {
+// Transitous often carries one train twice: from the German feed (DELFI) and from the feed of the country it runs into
+// (nl-OpenOV, be-sncb...). Only the home feed has real times for stops in its country; DELFI just carries the last
+// German delay forward (ICE 122, 10 Dec 2026: DELFI said Amsterdam +7, NS +30). Trip ids read
+// "20261210_15:34_nl-OpenOV_313312358".
+const feedCountry = (tripId) => (/_([a-z]{2})-[^_]/.exec(String(tripId || ""))?.[1] || "").toUpperCase();
+const countryOf = (name) => FOREIGN.stations[name]?.[0] || (STATION_BY_FOLD.has(fold(name)) ? "DE" : null);
+
+function stopTimeHits(list, num) {
   const re = new RegExp(`(^|\\D)${num}$`);
-  const hits = (list || []).filter(
+  return (list || []).filter(
     (s) =>
       (re.test(String(s.tripShortName || "")) || re.test(String(s.displayName || ""))) &&
       s.place?.scheduledDeparture,
   );
+}
+
+// `home`: the country of the stop the departure is read at; its own feed's copy wins over another feed's.
+function matchStopTime(list, num, wantMin, home) {
+  const hits = stopTimeHits(list, num),
+    native = (x) => Number(Boolean(home) && feedCountry(x.tripId) === home);
   hits.sort(
     (x, y) =>
       Number(y.realTime) - Number(x.realTime) ||
+      native(y) - native(x) ||
       Math.abs(minutesOf(stampIso(x.place.scheduledDeparture)) - wantMin) -
         Math.abs(minutesOf(stampIso(y.place.scheduledDeparture)) - wantMin),
   );
@@ -382,7 +396,7 @@ async function abroadNow(name, borderStart) {
         )
       ).stopTimes || [],
   ).catch(() => null);
-  const s = matchStopTime(list, name.split(" ")[1], want);
+  const s = matchStopTime(list, name.split(" ")[1], want, countryOf(ORIGINS[name]?.[0] || ""));
   if (!s) return null;
   const pd = stampIso(s.place.scheduledDeparture),
     canc = Boolean(s.cancelled || s.tripCancelled),
@@ -404,19 +418,44 @@ async function transitousTrip(train, anchorMin) {
     const board = await transitousGet(
       `/v6/stoptimes?stopId=${encodeURIComponent(f.aid)}&time=${iso}&window=3600&n=60&mode=HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL`,
     );
-    const s = matchStopTime(board.stopTimes, train.split(" ")[1], anchorMin);
+    const num = train.split(" ")[1],
+      s = matchStopTime(board.stopTimes, num, anchorMin);
     if (!s) return null;
-    const leg = (await transitousGet(`/v6/trip?tripId=${encodeURIComponent(s.tripId)}`)).legs?.[0];
-    if (!leg) return null;
-    return [leg.from, ...(leg.intermediateStops || []), leg.to].filter(Boolean).map((p) => ({
-      name: canonical(p.name, STOPS.foreign),
-      sa: p.scheduledArrival || null,
-      sd: p.scheduledDeparture || null,
-      a: p.arrival || null,
-      d: p.departure || null,
-      canc: Boolean(p.cancelled || leg.cancelled || s.tripCancelled),
-      live: Boolean(leg.realTime),
-    }));
+    // The same run from other feeds (planned within 3 min of it at the anchor stop), one per feed.
+    const sMin = minutesOf(stampIso(s.place.scheduledDeparture)),
+      others = new Map();
+    for (const x of stopTimeHits(board.stopTimes, num)) {
+      const c = feedCountry(x.tripId);
+      if (
+        c &&
+        c !== feedCountry(s.tripId) &&
+        !others.has(c) &&
+        x.realTime &&
+        Math.abs(minutesOf(stampIso(x.place.scheduledDeparture)) - sMin) <= 3
+      )
+        others.set(c, x);
+    }
+    const stopsOf = async (x) => {
+      const leg = (await transitousGet(`/v6/trip?tripId=${encodeURIComponent(x.tripId)}`)).legs?.[0];
+      if (!leg) return null;
+      return [leg.from, ...(leg.intermediateStops || []), leg.to].filter(Boolean).map((p) => ({
+        name: canonical(p.name, STOPS.foreign),
+        sa: p.scheduledArrival || null,
+        sd: p.scheduledDeparture || null,
+        a: p.arrival || null,
+        d: p.departure || null,
+        canc: Boolean(p.cancelled || leg.cancelled || x.tripCancelled),
+        live: Boolean(leg.realTime),
+      }));
+    };
+    const [main, ...rest] = await Promise.all([s, ...others.values()].map((x) => stopsOf(x).catch(() => null)));
+    if (!main) return null;
+    const home = new Map([...others.keys()].map((c, i) => [c, rest[i]]));
+    // Each stop from its own country's feed when that feed has it live.
+    return main.map((p) => {
+      const alt = home.get(countryOf(p.name))?.find((q) => stationKey(q.name) === stationKey(p.name));
+      return alt?.live ? alt : p;
+    });
   }).catch(() => null);
 }
 
@@ -451,7 +490,8 @@ async function claimArrival(train, from, to, date, dep, arr) {
         )
       ).stopTimes || [],
   );
-  const s = matchStopTime(board, train.split(" ")[1], depAbs);
+  // The copy from the feed of the country the rider got off in has the real arrival there.
+  const s = matchStopTime(board, train.split(" ")[1], depAbs, countryOf(to));
   if (!s || Math.abs(minutesOf(stampIso(s.place.scheduledDeparture)) - depAbs) > 5) return { error: "trip" };
   const leg = await cached(
     `tl:${s.tripId}`,

@@ -24,7 +24,7 @@ fs.writeFileSync(foreignFile, JSON.stringify({
   trains: { 'ICE 221': { at: 'Oberhausen Hbf', t: 1225, aid: 'T_OBH', seen: '2026-11-02', s: [['Amsterdam Centraal', null, -146], ['Utrecht Centraal', -122, -117], ['Arnhem Centraal', -88, -85]] } },
 }));
 
-let transitousLive = true;
+let transitousLive = true, nlCopy = false, nlLive = true;
 let calls = { t: 0, db: 0 };
 const utc = (hhmm, day = '2026-11-02') => `${day}T${hhmm}:00Z`; // UTC = Berlin - 1 h in November
 const server = http.createServer((req, res) => {
@@ -37,9 +37,18 @@ const server = http.createServer((req, res) => {
       return res.end(JSON.stringify({ stopTimes: [
         { tripId: 'trip-ice-123', tripShortName: 'ICE 123', displayName: 'ICE 123', place: { scheduledDeparture: utc('19:25') } },
         { tripId: 'trip-ice-221', tripShortName: 'ICE 221', displayName: 'ICE 221', place: { scheduledDeparture: utc('19:25') } },
+        ...(nlCopy ? [{ tripId: '20261102_16:59_nl-OpenOV_221', tripShortName: '221', displayName: 'ICE 221', realTime: true, place: { scheduledDeparture: utc('19:26') } }] : []),
       ] }));
     }
     if (u.pathname === '/t/v6/trip') {
+      // The Dutch feed's copy of the same run: real times in the Netherlands, none in Germany.
+      if (u.searchParams.get('tripId') === '20261102_16:59_nl-OpenOV_221')
+        return res.end(JSON.stringify({ legs: [{ realTime: nlLive, from: { name: 'Amsterdam Centraal', scheduledDeparture: utc('16:59'), departure: utc('17:09') },
+          intermediateStops: [
+            { name: 'Utrecht Centraal', scheduledArrival: utc('17:23'), arrival: utc('17:45'), scheduledDeparture: utc('17:28'), departure: utc('17:48') },
+            { name: 'Oberhausen Hbf', scheduledArrival: utc('19:24'), arrival: utc('19:24'), scheduledDeparture: utc('19:26'), departure: utc('19:26') },
+          ],
+          to: { name: 'Frankfurt (M) Hbf', scheduledArrival: utc('21:05'), arrival: utc('21:05') } }] }));
       ok(u.searchParams.get('tripId') === 'trip-ice-221', 'the matching trip is read');
       return res.end(JSON.stringify({ legs: [{ realTime: transitousLive, from: { name: 'Amsterdam Centraal', scheduledDeparture: utc('16:59'), departure: utc('17:03') },
         intermediateStops: [
@@ -112,6 +121,21 @@ Date.now = () => NOW + 30 * 60e3; // the 45 s cache has expired
 transitousLive = false;
 r = await call({ train: 'ICE 221', on: 'Amsterdam Centraal', off: 'Utrecht Centraal' });
 ok(r.body.ok && r.body.run && r.body.run.on.live === false && r.body.run.on.late === null, 'no real time: no delay claimed ' + JSON.stringify(r.body.run));
+
+// Two copies of the run (German feed + Dutch feed): stops in the Netherlands come from the Dutch one, which has the
+// real times there (ICE 122, 10 Dec 2026: the German copy said Amsterdam +7, NS +30).
+Date.now = () => NOW + 60 * 60e3;
+transitousLive = true;
+nlCopy = true;
+r = await call({ train: 'ICE 221', on: 'Amsterdam Centraal', off: 'Utrecht Centraal' });
+ok(r.body.ok && r.body.run.on.late === 10 && r.body.run.off.late === 22, 'Dutch stops from the Dutch feed: Amsterdam 10, Utrecht 22 ' + JSON.stringify(r.body.run));
+r = await call({ train: 'ICE 221', on: 'Utrecht Centraal', off: 'Düsseldorf Hbf' });
+ok(r.body.ok && r.body.run.on.late === 20 && r.body.run.off.src === 'db' && r.body.run.off.late === 12, 'Germany still from DB ' + JSON.stringify(r.body.run));
+// The Dutch copy without real time is ignored.
+Date.now = () => NOW + 90 * 60e3;
+nlLive = false;
+r = await call({ train: 'ICE 221', on: 'Amsterdam Centraal', off: 'Utrecht Centraal' });
+ok(r.body.ok && r.body.run.on.late === 4 && r.body.run.off.late === 4, 'no real time in the Dutch copy: German copy kept ' + JSON.stringify(r.body.run));
 
 Date.now = realNow;
 server.close();

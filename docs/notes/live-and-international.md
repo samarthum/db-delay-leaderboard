@@ -35,6 +35,12 @@ Owner's test: "amsterdam to dusseldorf", "düsseldorf amsterdam", "Köln Bruxell
   before the departure at `on` to 90 min after the planned arrival at `off`, today's, yesterday's or tomorrow's run.
   Unknown train/stop: quiet 200 `{ok:false}`. UI: `components/TripEnds.tsx` ("Your trip": both ends, live + history;
   replaces the live box when the address names the stops; `TripOrLive`).
+- **Two copies of one train** (found 10 Dec 2026, ICE 122): Transitous often has a run from DELFI and again from the
+  feed of the country it runs into (`nl-OpenOV`, `be-sncb`, ...; the feed is in the trip id, `20261210_15:34_nl-OpenOV_...`).
+  DELFI only carries the last German delay forward (Amsterdam +7 while NS had +30). `transitousTrip` therefore also reads
+  the same run from the other feeds (planned within 3 min at the anchor, real time on: 1 more call per feed, same 45 s
+  cache) and takes each stop from its own country's feed (`countryOf`: foreign-stops.json country, DE for DB stations).
+  `abroadNow` and the claim lookup prefer the copy from the feed of the stop they read. Test: `unit/live-trip.mjs`.
 - **History abroad** (`scripts/abroad_history.py` -> `data/abroad-history.json`, 213 trains, same months and rules as `stops.py`:
   measured = not cancelled, planned arrival, delay in the clamp; 15+ share; average; departure figures only where the
   train starts; 20 measured runs or "few trips"): NL Rijden de Treinen services files (CC BY 4.0; only runs that also
