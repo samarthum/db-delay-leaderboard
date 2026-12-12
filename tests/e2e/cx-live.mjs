@@ -44,7 +44,7 @@ try {
     console.log(`  ${a} @ ${short(st)} in ${d}m -> ${bn}\n    banner: ${bt}\n    today: ${tt}`);
     ok(/^Today,/.test(bt), 'banner starts with Today');
     ok(await today.count() === 1, 'answer has Today, live');
-    ok(!/-\d+ min to change|NaN|undefined/.test(tt + bt), 'no negative/NaN text');
+    ok(!/-\d+ min to change|NaN|undefined|\b1 times\b/.test(tt + bt), 'valid interval and day counts');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth - visualViewport.width) <= 0.5, 'no overflow');
     if (seen === 1) { await pg.locator('.cx-today').scrollIntoViewIfNeeded(); await pg.screenshot({ path: SH + 'cx-live.png' }); }
   }

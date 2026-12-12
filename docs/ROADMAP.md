@@ -118,7 +118,8 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
   domestic timetable checks the run against DB. Search uses Berlin time and excludes unopenable train rows.
 - Added a connection check from the chosen arrival stop. The train and station are prefilled. The selected
   pair now opens on the forecast, with a share link for the exact change. Train links load one number group.
-  The historical comparison uses the existing delay bins and the rider's walking allowance.
+  The historical comparison uses the existing delay bins and the rider's walking allowance. A live check
+  exposed a singular count in English. The comparison now reports successful days out of measured days.
 - Choosing two stops switches the seven-day history to the rider’s trip. Only matching DB records on
   a single service day count. Missing days, cancelled stops and a partial week remain visible.
 - After release, compare train-page visits, live shares per 1,000 train visits and returning visitors against

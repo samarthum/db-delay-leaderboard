@@ -557,7 +557,7 @@ export const EN = {
   "cx.live.both": "{a}: {al}. {b}: {bl}.",
   "cx.live.range": "{lo}–{hi} min",
   "cx.live.rangeOpen": "more than {lo} min",
-  "cx.live.like": "On past days when {a} was {range} late here, this change worked {ok} times out of {n}.",
+  "cx.live.like": "When {a} was {range} late here, this change worked on {ok} of {n} days.",
   "cx.live.src": "Live from Deutsche Bahn, updated {time}. DB can still hold a train or change a platform.",
   "cx.res.histLive": "Everything below the live data is history: {span}.",
   "cx.live.spareNone": "As DB reports now, {b} leaves before {a} arrives",

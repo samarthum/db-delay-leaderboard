@@ -39,7 +39,8 @@ A trip with measured transfers at its arrival station opens Change trains with t
 station selected. A whole train opens with its number selected. The answer shows the available time,
 both platform readings and a 2 or 6 minute walking allowance. The historical comparison stays separate.
 A shared link carries the train pair and station. The recipient gets a fresh check and their own walking
-allowance. See `docs/notes/change-trains.md` for the data limits.
+allowance. The comparison gives the number of successful days out of the measured days.
+See `docs/notes/change-trains.md` for the data limits.
 
 ## What is live (all on `main`)
 | Area | What the visitor gets | Code |

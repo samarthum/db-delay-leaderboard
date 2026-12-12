@@ -61,9 +61,17 @@ try {
     assert.doesNotMatch(shared.text,/11:32|Gleis/);
     await checkWidth(p);
     requests.length = 0;
+    if (width === 390) {
+      // One successful transfer in 22 comparable days, independent of monthly data refreshes.
+      const sample = structuredClone(file['ICE 787']);
+      const bins = sample.s['Hannover Hbf'].b.find(r => r[0] === 'ICE 545')[12];
+      bins.splice(3, 3, 22, 1, 1);
+      await p.route('**/search/pairs-87.json', r => r.fulfill({ json: { 'ICE 787': sample } }), { times: 1 });
+    }
     await p.goto(base + '/change/' + pair, { waitUntil:'networkidle' });
     assert.equal(requests.length,1,'one request on a direct link');
     assert.match(await text('.cx-today'),/11:29.*11:32/);
+    if (width === 390) assert.match(await text('.cx-today-like'), /worked on 1 of 22 days\./);
     const bounds = await p.locator('.cx-time').last().boundingBox();
     assert.ok(bounds.y + bounds.height < p.viewportSize().height - (width < 700 ? 64 : 0));
     await checkWidth(p);
