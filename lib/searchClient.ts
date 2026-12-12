@@ -143,9 +143,19 @@ export type RouteTable = Record<
     t: [string, string, number | null, number, (number | null)?, number?, number?][];
   }
 >;
-let routeTable: Promise<RouteTable> | undefined;
-export const loadRouteTable = (): Promise<RouteTable> =>
-  (routeTable ??= getJson<RouteTable>("/search/routes.json").catch(() => ({})));
+const fetchRouteTable = singleton(() => getJson<RouteTable>("/search/routes.json"));
+export const loadRouteTable = (): Promise<RouteTable> => fetchRouteTable().catch(() => ({}));
 export const loadStops = singleton<StopsIndex>(() =>
   getJson<StopsRaw>("/search/stops.json").then(buildStops),
 );
+
+// The stop archive also contains retired trains and numbers below the search threshold.
+// Keep the full archive for historical lookups, but only offer rows that open a train.
+export const loadRouteStops = singleton(async () => {
+  const [idx, ta] = await Promise.all([loadStops(), loadTypeahead()]);
+  const active = new Set(ta.trains.filter((t) => t.kind === 0).map((t) => t.name));
+  return buildStops({
+    ...idx.raw,
+    trains: idx.raw.trains.filter(([type, num]) => active.has(type + " " + num)),
+  });
+});

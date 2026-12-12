@@ -5,24 +5,27 @@ import type { Lang } from "@/lib/i18n";
 import { remember, type Recent } from "@/lib/recent";
 import { isSaved, onSavedChange, toggleSaved, type Saved } from "@/lib/saved";
 import { parseTimeParam, timeParam } from "@/lib/routePage";
+import { fmt1 } from "@/lib/format";
 import { clock } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
 import { loadStops } from "@/lib/searchClient";
 import { makeT } from "@/lib/t";
 import { tripFromUrl, tripQuery } from "@/lib/trip";
 import { Arrow } from "./Arrow";
+import { usePageStops } from "./TrainStops";
 import { tripRecords } from "./TripEnds";
 
 function resolveTracked<T extends { href: string; title: string; sub?: string }>(
   lang: Lang,
   item: T,
   trackUrl: "trip" | "time" | undefined,
+  page: ReturnType<typeof usePageStops>,
   onResolved: (next: T) => void,
 ) {
   if (trackUrl === "trip") {
     const trip = tripFromUrl(window.location.search);
     if (trip) {
-      loadStops().then(
+      (page ? Promise.resolve(page) : loadStops()).then(
         (idx) => {
           const recs = tripRecords(idx, item.title, trip.on, trip.off);
           if (recs) {
@@ -31,6 +34,7 @@ function resolveTracked<T extends { href: string; title: string; sub?: string }>
             onResolved({
               ...item,
               href: item.href + tripQuery({ on, off }),
+              value: recs.b[6] === null ? undefined : makeT(lang)("list.avg", { x: fmt1(recs.b[6], lang) }),
               sub: `${shortStation(on)} → ${shortStation(off)}`,
             });
           } else onResolved(item);
@@ -62,10 +66,11 @@ export function RememberPage({
   item: Recent;
   trackUrl?: "trip" | "time";
 }) {
+  const page = usePageStops();
   useEffect(() => {
     let alive = true;
     const sync = () =>
-      resolveTracked(lang, item, trackUrl, (next) => {
+      resolveTracked(lang, item, trackUrl, page, (next) => {
         if (alive) remember(lang, next);
       });
     sync();
@@ -81,7 +86,7 @@ export function RememberPage({
       window.removeEventListener("gp:url", sync);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, item.href, trackUrl]);
+  }, [lang, item.href, trackUrl, page]);
   return null;
 }
 
@@ -98,11 +103,13 @@ export function SaveButton({
 }) {
   const t = makeT(lang),
     [eff, setEff] = useState<Saved>(item),
-    [on, setOn] = useState(false);
+    [on, setOn] = useState(false),
+    [confirmed, setConfirmed] = useState<string | null>(null);
+  const page = usePageStops();
   useEffect(() => {
     let alive = true;
     const sync = () =>
-      resolveTracked(lang, item, trackUrl, (next) => {
+      resolveTracked(lang, item, trackUrl, page, (next) => {
         if (alive) {
           setEff(next);
           setOn(isSaved(lang, next.href));
@@ -119,7 +126,7 @@ export function SaveButton({
       window.removeEventListener("gp:url", sync);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, item.href, item.sub, item.title, trackUrl]);
+  }, [lang, item.href, item.sub, item.title, trackUrl, page]);
   const label = on ? t("save.remove") : t(eff.kind === "train" ? "save.addTrain" : "save.addRoute");
   return (
     <button
@@ -128,7 +135,11 @@ export function SaveButton({
       aria-pressed={on}
       aria-label={label}
       title={label}
-      onClick={() => setOn(toggleSaved(lang, eff))}
+      onClick={() => {
+        const saved = toggleSaved(lang, eff);
+        setOn(saved);
+        setConfirmed(saved ? eff.href : null);
+      }}
     >
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -139,6 +150,7 @@ export function SaveButton({
           strokeLinejoin="round"
         />
       </svg>
+      {page && on && confirmed === eff.href ? <span className="save-feedback" role="status">{t("check.saved")}</span> : null}
       {words ? <span>{on ? t("save.wordsOn") : t("save.words")}</span> : null}
     </button>
   );

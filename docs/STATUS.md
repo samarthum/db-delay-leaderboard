@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated: 6 December 2026 (Buttondown waitlist and standalone privacy notice). Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated 12 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -15,6 +15,18 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
   protected by Vercel Firewall rules on `/api/*`; data built offline with Python + DuckDB from monthly Parquet files; share images drawn at build time with satori + resvg + sharp (`scripts/og.mjs`).
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. He gives the go to publish (see `docs/RULES.md`).
+
+## Train check on `codex/train-check` (12 December, local build)
+
+The first screen shows today's departure and arrival with the planned time below each changed time.
+A domestic run with a matching timetable can expand to show intermediate stops. The next stop follows
+the timetable. There is no GPS position. Riders can pick their own stops on domestic and international
+train pages, save them and share that trip. The picker shows usual times and labels overnight arrivals.
+A selected trip keeps the full train's history separate. Weeks with gaps, stale data or fewer than four
+measured arrivals keep the summary visible and put the daily table behind a disclosure.
+
+The train page includes only its own stops. Route search filters the archive to current train numbers.
+See `docs/notes/live-status.md` for matching rules, limits and tests. Publication still needs owner approval.
 
 ## What is live (all on `main`)
 | Area | What the visitor gets | Code |
@@ -110,6 +122,7 @@ wholesale (see RULES).
 | --- | --- | --- |
 | `e2e/pages.mjs` | Phone + desktop checks of every page type, search sheet, sticky title, rankings, compensation calculator, DE | test server |
 | `e2e/home-today.mjs` | Home, search card (incl. the latest-month line, shard rewritten in the test), route-with-time and every live state against MOCKED `/api/live/` answers (`tests/fixtures/live.mjs`, same shape as `api/live.js`; time-of-day checks on a fixed clock); no keys needed | test server |
+| `e2e/train-check.mjs` | Matched and mismatched stop boards, overnight stop picker, save, share, Back, language switch, missing readings and no full stop download at 320, 390 and 1280 px | test server, mocked live responses |
 | `e2e/live-share.mjs` | The train page share icon in every live state (EN + DE message text, plain page link, no picture, `/out/share-live/` pageview, cancelled share sheet, clipboard on desktop, 320/390/1280 layout) against MOCKED `/api/live/` | test server |
 | `e2e/next-run.mjs`, `e2e/abroad.mjs` | Next-run line; trains from abroad (cards, route search) | live keys (`node --env-file=.env.local tests/tools/serve.mjs`) or `BASE=https://zugmonitor.de`. Without keys, suites that only test real live data (next-run, live-now, abroad-live, cx-live) print SKIPPED and exit 0 (`tests/fixtures/real-live.mjs`); abroad.mjs runs its static checks and skips the live line |
 | `e2e/live-now.mjs` | Live box + save/Your trains. Set `SOON=` and `IDLE=` train slugs for the current Berlin time | live keys |

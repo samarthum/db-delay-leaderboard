@@ -6,7 +6,10 @@ export function railDayOrder(min: number): number {
 }
 
 export function localMinutes(now: Date = new Date()): number {
-  return now.getHours() * 60 + now.getMinutes();
+  const [hour, minute] = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(now).split(":");
+  return Number(hour) * 60 + Number(minute);
 }
 
 export interface UpcomingSlice {

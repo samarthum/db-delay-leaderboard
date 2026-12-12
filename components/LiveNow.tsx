@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { useLiveFeed } from "./useLiveFeed";
 import Link from "next/link";
-import { LATE, liveColor } from "@/lib/colors";
+import { clockAfter, clockOf } from "@/lib/liveClock";
+import { JourneyEnd } from "./JourneyEnd";
+import { RunStops } from "./RunStops";
 import { fmt1 } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { FLIX_RIGHTS_ID, isFlixTrain } from "@/lib/flixtrain";
@@ -23,6 +26,9 @@ export interface LiveRun {
   lateArr?: number | null;
   arrLive?: boolean;
   arrCanc?: boolean;
+  supportsCalls?: boolean;
+  arrPlat?: string | null;
+  arrPlatChanged?: boolean;
   abroadDest?: boolean;
   asOf?: string;
   abroad?: { from: string | null; pd: string; late: number | null; live: boolean; canc: boolean } | null;
@@ -39,50 +45,15 @@ type Answer =
 
 const FULL_NAME: Record<string, string> = { Frankfurt: "Frankfurt (Oder)" };
 export const liveName = (name: string) => FULL_NAME[name] ?? name;
-export const clockOf = (stamp: string) => `${stamp.slice(6, 8)}:${stamp.slice(8, 10)}`;
-export function clockAfter(stamp: string, n: number): string {
-  const m = (Number(stamp.slice(6, 8)) * 60 + Number(stamp.slice(8, 10)) + n) % 1440;
-  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-}
-
-export const useLiveRun = (train: string | null) => useLiveAnswer(train).live;
+export { clockAfter, clockOf };
 
 export function useLiveAnswer(train: string | null) {
-  const [live, setLive] = useState<{ run: LiveRun; from: string; to: string } | null>(null);
-  const [next, setNext] = useState<{ next: NextRun; from: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!train) return;
-    let alive = true,
-      timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      try {
-        const j = (await (await fetch(`/api/live/?train=${encodeURIComponent(train)}`)).json()) as Answer;
-        if (!alive) return;
-        if (j.ok) {
-          setLive(j.run?.found ? { run: j.run, from: liveName(j.from), to: liveName(j.to) } : null);
-          setNext(!j.run && j.next ? { next: j.next, from: liveName(j.from) } : null);
-          setError(null);
-        } else setError(j.error);
-      } catch {}
-      clearTimeout(timer);
-      if (alive && document.visibilityState === "visible") timer = setTimeout(load, 60_000);
-    };
-    const onVis = () => {
-      if (document.visibilityState === "visible") {
-        clearTimeout(timer);
-        void load();
-      }
-    };
-    void load();
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [train]);
-  return { live, next, error };
+  const j = useLiveFeed<Answer>(train ? `/api/live/?train=${encodeURIComponent(train)}` : null);
+  return useMemo(() => ({
+    live: j?.ok && j.run?.found ? { run: j.run, from: liveName(j.from), to: liveName(j.to) } : null,
+    next: j?.ok && !j.run && j.next ? { next: j.next, from: liveName(j.from) } : null,
+    error: !j ? null : !j.ok ? j.error : !j.run?.found && !j.next ? "missing" : null,
+  }), [j]);
 }
 
 export function dayWord(stamp: string, lang: Lang, t: ReturnType<typeof makeT>): string {
@@ -112,39 +83,16 @@ export function dayWord(stamp: string, lang: Lang, t: ReturnType<typeof makeT>):
         }).format(new Date(d));
 }
 
-export function statusOf(run: LiveRun, t: ReturnType<typeof makeT>) {
-  if (run.canc) return { text: t("live.canc"), color: LATE, quiet: false };
-  const n = run.late ?? 0;
-  return {
-    text: n > 0 ? t("live.lateAt", { n, time: clockAfter(run.pd, n) }) : t("live.onTime"),
-    color: liveColor(n),
-    quiet: n <= 0,
-  };
-}
-
-export function arrivalOf(run: LiveRun, to: string, t: ReturnType<typeof makeT>) {
-  if (run.canc) return null;
-  if (run.arrCanc) return { text: t("live.arrCanc", { to }), color: LATE, known: true, quiet: false };
-  if (!run.pa) return { text: t("live.arrUnknown"), color: "var(--rule)", known: false, quiet: true };
-  if (run.arrLive === false)
-    return { text: t("trip.liveNone"), color: "var(--rule)", known: false, quiet: true };
-  const n = run.lateArr ?? 0;
-  return {
-    text: n > 0 ? t("live.lateAt", { n, time: clockAfter(run.pa, n) }) : t("live.onTime"),
-    color: liveColor(n),
-    known: true,
-    quiet: n <= 0,
-  };
-}
-
 export function LiveNow({
   train,
   lang,
   quiet = false,
   dest,
   origin,
+  usualDest,
   usualAvg,
   abroadUsualAvg,
+  trainPage = false,
   whatNow = false,
 }: {
   train: string;
@@ -152,8 +100,10 @@ export function LiveNow({
   quiet?: boolean;
   dest?: string;
   origin?: string;
+  usualDest?: string;
   usualAvg?: number;
   abroadUsualAvg?: number;
+  trainPage?: boolean;
   whatNow?: boolean;
 }) {
   const t = makeT(lang),
@@ -173,14 +123,16 @@ export function LiveNow({
         <span>{t("live.next.when", { time: clockOf(next.next.liveFrom) })}</span>
       </p>
     );
-  if (!a)
-    return !quiet || !error || error === "disabled" ? null : (
+  if (!a) {
+    if (trainPage && !error) return <p className="train-loading" role="status">{t("check.loading")}</p>;
+    if ((!quiet && !trainPage) || !error || error === "disabled") return null;
+    return (
       <p className="ln-next ln-quiet">{error === "unknown" ? t("live.none") : t("live.unavailable")}</p>
     );
+  }
   const { run, from, to } = a,
     wn = whatNow && whatNowTier(train, run) !== null,
-    s = statusOf(run, t),
-    arr = arrivalOf(run, to, t);
+    arrivalMissing = !run.pa ? t("live.arrUnknown") : run.arrLive === false ? t("trip.liveNone") : undefined;
   const ab = run.abroad?.from ? run.abroad : null;
   const abText = ab
     ? t(
@@ -194,7 +146,6 @@ export function LiveNow({
         { from: ab.from!, time: clockOf(ab.pd), n: ab.late ?? 0 },
       )
     : null;
-  const plat = run.plat && !run.canc && !run.platChanged ? t("live.plat", { p: run.plat }) : "";
   const othersHref = `${route(lang, "home")}?${new URLSearchParams({ q: `${clockOf(run.pd)} ${from} ${lang === "de" ? "nach" : "to"} ${to}`, r: "1" })}`;
   // Where to claim for a cancelled run: DB's guide for DB trains, the hub's Flix fold for FlixTrain, nothing for WESTbahn.
   const claimHref = isFlixTrain(train)
@@ -213,7 +164,7 @@ export function LiveNow({
       : null;
   const cmpAvg = run.abroadDest ? abroadUsualAvg : usualAvg;
   const vsText =
-    cmpAvg && cmpAvg > 0 && liveDelay && liveDelay > 0
+    !beyond && (!usualDest || usualDest === to) && cmpAvg && cmpAvg > 0 && liveDelay && liveDelay > 0
       ? t(
           liveDelay - Math.round(cmpAvg) >= 4
             ? "live.vsWorse"
@@ -238,55 +189,23 @@ export function LiveNow({
         />
       ) : null}
       {abText ? <p className="ln-abroad">{abText}</p> : null}
-      <div className="ln-leg">
-        <p className="ln-where">
-          <span className="ln-lab">{t("live.dep")}</span> <b>{clockOf(run.pd)}</b> {from}
-          {plat ? <span className="ln-plat"> · {plat}</span> : null}
-        </p>
-        {origin && origin !== from && !run.abroad ? (
-          <p className="ln-beyond">{t("live.startsHere", { from, origin })}</p>
-        ) : null}
-        {run.platChanged && run.plat && !run.canc ? (
-          <p className="ln-platnew">{t("live.platChanged", { p: run.plat })}</p>
-        ) : null}
-        {run.borderUnknown ? (
-          <p className="ln-status ln-unknown">{t("live.arrUnknown")}</p>
-        ) : (
-          <p
-            className={s.quiet ? "ln-status ln-quietst" : "ln-status"}
-            style={{ ["--c" as string]: s.color }}
-          >
-            {s.text}
-          </p>
-        )}
-        {run.canc && !wn ? (
-          <p className="ln-after">
-            <Link href={othersHref} prefetch={false}>
-              {t("live.others", { from, to })}
-            </Link>
-            {claimHref ? (
-              <Link href={claimHref} prefetch={false}>
-                {t("live.claim")}
-              </Link>
-            ) : null}
-          </p>
+      <div className="journey">
+        <JourneyEnd t={t} end="on" station={from} planned={run.pd}
+          late={run.late} cancelled={run.canc} platform={run.plat} changed={run.platChanged}
+          unavailable={run.borderUnknown ? t("live.arrUnknown") : undefined} />
+        {!run.canc ? (
+          <JourneyEnd t={t} end="off" station={to} planned={run.pa ?? null}
+            late={run.lateArr} cancelled={run.arrCanc} cancelText={t("live.arrCanc", { to })}
+            platform={run.arrPlat} changed={run.arrPlatChanged}
+            nextDay={Boolean(run.pa && run.pa.slice(0, 6) > run.pd.slice(0, 6))}
+            unavailable={arrivalMissing} />
         ) : null}
       </div>
-      {arr ? (
-        <div className="ln-leg">
-          <p className="ln-where">
-            <span className="ln-lab">{t("live.arr")}</span> {run.pa ? <b>{clockOf(run.pa)}</b> : null} {to}
-          </p>
-          <p
-            className={!arr.known ? "ln-status ln-unknown" : arr.quiet ? "ln-status ln-quietst" : "ln-status"}
-            style={{ ["--c" as string]: arr.color }}
-          >
-            {arr.text}
-          </p>
-          {beyond ? <p className="ln-beyond">{beyond}</p> : null}
-        </div>
+      {origin && origin !== from && !run.abroad ? (
+        <p className="ln-beyond">{t("live.startsHere", { from, origin })}</p>
       ) : null}
-      {run.arrCanc && !run.canc && !wn ? (
+      {!run.canc && beyond ? <p className="ln-beyond">{beyond}</p> : null}
+      {(run.canc || run.arrCanc) && !wn ? (
         <p className="ln-after">
           <Link href={othersHref} prefetch={false}>
             {t("live.others", { from, to })}
@@ -304,6 +223,9 @@ export function LiveNow({
         {t("live.now.src", { time: run.asOf ? clockOf(run.asOf) : "" })}
         {ab || run.abroadDest ? ` ${t("live.abroad.src")}` : ""}
       </p>
+      {trainPage && run.supportsCalls ? (
+        <RunStops train={train} departure={run.pd} from={from} lang={lang} />
+      ) : null}
     </section>
   );
 }

@@ -8,7 +8,7 @@ import { asksForFlixTrain } from "@/lib/flixtrain";
 import {
   SEARCH_INDEX,
   loadRouteTable,
-  loadStops,
+  loadRouteStops,
   loadTypeahead,
   pickByKey,
   runSearch,
@@ -220,7 +220,7 @@ export function Search({
     loadTypeahead().then(setTa, () => undefined);
   }, []);
   const warmStops = useCallback(() => {
-    loadStops().then(setStops, () => setStopsFailed(true));
+    loadRouteStops().then(setStops, () => setStopsFailed(true));
     loadRouteTable().then(setTable);
   }, []);
   useEffect(() => {
@@ -355,7 +355,7 @@ export function Search({
   }
 
   function openRoute(value: string) {
-    Promise.all([stopsRef.current ?? loadStops(), tableRef.current ?? loadRouteTable()]).then(
+    Promise.all([stopsRef.current ?? loadRouteStops(), tableRef.current ?? loadRouteTable()]).then(
       ([idx, tbl]) => {
         const query = parseRoute(idx, value),
           slug = query ? pageFor(idx, query, tbl) : null;
@@ -414,7 +414,7 @@ export function Search({
     input.current?.blur();
     if (routeItem || (stops && splitRoute(value))) return openRoute(value);
     if (!stops && /\s|→|->|\d:\d/.test(value) && /\s(to|nach)\s|→|->/i.test(value)) {
-      loadStops().then(
+      loadRouteStops().then(
         (idx) => {
           setStops(idx);
           const p2 = destinations(idx, value);

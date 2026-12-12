@@ -14,6 +14,7 @@ import { makeT, type T } from "@/lib/t";
 import { tripFromUrl, type TripParams } from "@/lib/trip";
 import type { LiveTrain } from "./LiveBoard";
 import { clockAfter, clockOf, dayWord, liveName, useLiveAnswer } from "./LiveNow";
+import { useLiveFeed } from "./useLiveFeed";
 import type { TripEnd } from "./TripEnds";
 
 interface Row {
@@ -104,23 +105,13 @@ type TripRowAnswer =
 
 function TripTrainRow({ r, trip, lang, live }: { r: Row; trip: TripParams; lang: Lang; live: boolean }) {
   const t = makeT(lang),
-    usual = useUsual(r),
-    [ans, setAns] = useState<TripRowAnswer | null>(null);
-  useEffect(() => {
-    if (!live || !r.live) return;
-    let on = true;
-    fetch(`/api/live/?${new URLSearchParams({ train: r.live, on: trip.on, off: trip.off })}`)
-      .then((x) => x.json())
-      .then((j: TripRowAnswer) => on && setAns(j))
-      .catch(() => undefined);
-    return () => {
-      on = false;
-    };
-  }, [live, r.live, trip.on, trip.off]);
+    ans = useLiveFeed<TripRowAnswer>(live && r.live
+      ? `/api/live/?${new URLSearchParams({ train: r.live, on: trip.on, off: trip.off })}`
+      : null);
   const run = ans?.ok ? ans.run : null,
     down = Boolean(ans && !ans.ok && (ans.error === "busy" || ans.error === "upstream"));
-  const dep = run?.on && (run.on.live || run.on.canc) ? run.on : null,
-    arr = run?.off && (run.off.live || run.off.canc) ? run.off : null;
+  const dep = run?.on && ((run.on.live && run.on.late !== null) || run.on.canc) ? run.on : null,
+    arr = run?.off && ((run.off.live && run.off.late !== null) || run.off.canc) ? run.off : null;
   return (
     <li>
       <Link href={r.href} prefetch={false}>
@@ -128,7 +119,6 @@ function TripTrainRow({ r, trip, lang, live }: { r: Row; trip: TripParams; lang:
           <b>{nb(r.title)}</b>
           <small>{nb(r.sub)}</small>
         </span>
-        <Usual avg={usual} lang={lang} />
         {dep || arr ? (
           <span className="yt-live">
             {dep ? (

@@ -81,7 +81,7 @@ for (const [q, lang, from, to] of SEARCHES) {
       const a = await flat(p, '.trip .ln-leg[data-end=on]');
       const z = await flat(p, '.trip .ln-leg[data-end=off]');
       ok(from.test(a) && to.test(z), `${q}@${w}: start ${a.slice(0, 80)} / end ${z.slice(0, 80)}`);
-      ok(lang ? /Verspätung|keine Verspätung/.test(a) && /Verspätung/.test(z) : /min late|No delay reported/.test(a) && /min late/.test(z), `${q}@${w}: live at both ends`);
+      ok(lang ? /Verspätung|zu spät/.test(a) && /zu spät/.test(z) : /min late|No delay reported/.test(a) && /min late/.test(z), `${q}@${w}: live at both ends`);
       ok(await p.locator('.trip .ln-hist').count() === 2, `${q}@${w}: history line at both ends`);
       ok(!/undefined|NaN|null|\{/.test(trip), `${q}@${w}: clean text`);
       ok(!/on time|pünktlich/i.test(trip), `${q}@${w}: never "on time"`);
@@ -110,7 +110,7 @@ for (const [q, lang, from, to] of SEARCHES) {
   await p.waitForTimeout(2500);
   const t = await flat(p, '.trip');
   ok(/Live from \d\d:\d\d|Next:/.test(t) && await p.locator('.trip .ln-status').count() === 0, 'not now: planned times + live-from time, no live claim ' + t.slice(0, 300));
-  ok(/\d+(\.\d+)? min/.test(t) && /Avg arrival ~\d\d:\d\d/.test(t), 'not now: scannable history + expected arrival shown ' + t.slice(0, 300));
+  ok(/\d+(\.\d+)? min/.test(t) && /Arrival/.test(await flat(p, '.stop-history')) && !/Avg arrival ~/.test(t), 'not now: separate arrival history without a forecast ' + t.slice(0, 300));
   await p.context().close();
 }
 // A stop abroad without a source says so instead of a guess; one with a source shows its figure.
@@ -144,7 +144,7 @@ for (const [q, lang, from, to] of SEARCHES) {
   const tripTxt = await flat(p, '.trip');
   ok(/Düsseldorf/.test(tripTxt) && /Amsterdam/.test(tripTxt), 'OwnStops foreign pick shows Your trip');
   ok(/Halte ändern/.test(tripTxt) && /Ganzen Zug anzeigen/.test(tripTxt), 'Your trip header has Change stops + Full train actions');
-  ok(/Ankunft Ø ~\d\d:\d\d/.test(tripTxt), 'Your trip shows expected arrival time');
+  ok(/Ankunft/.test(await flat(p, '.stop-history')) && !/Ankunft Ø ~/.test(tripTxt), 'Your trip distinguishes arrival history from live forecasts');
   ok(/Ganzer Zug · ICE 222/.test(await flat(p, '.tr-scope')), 'Whole train scope divider shown when custom leg active');
   // Starring while ?on=&off= is active saves the leg URL and stops.
   await p.locator('main .savebtn').click();

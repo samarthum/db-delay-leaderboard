@@ -167,7 +167,7 @@ export function SearchSheet({ lang }: { lang: Lang }) {
       href: s.href,
       title: s.title,
       sub: s.sub,
-      value: t("list.avg", { x: fmt1(Math.max(0, s.avg), lang) }),
+      value: s.href.includes("?on=") ? undefined : t("list.avg", { x: fmt1(Math.max(0, s.avg), lang) }),
     }));
     const seen = new Set(saved.map((s) => s.href));
     setRecent(

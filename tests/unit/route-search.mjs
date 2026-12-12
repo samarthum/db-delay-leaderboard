@@ -60,6 +60,8 @@ const raw = {
 };
 // RJ 60 above: München Hbf (dep) -> Basel Bad Bf stand-in as its last German stop, label Wien Hbf.
 const idx = rs.buildStops(raw);
+ok(rs.parseRoute(idx, "Zug Düsseldorf Köln")?.from[0] === 0, "German train prefix before station pair");
+ok(rs.splitRoute("Zug nach Zürich")?.from === "Zug", "Zug as a station remains intact");
 const route = (text) => {
   const q = rs.parseRoute(idx, text);
   return q ? rs.findTrains(idx, q) : null;

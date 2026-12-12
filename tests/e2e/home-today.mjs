@@ -122,14 +122,14 @@ try {
     ok(bad === 0, 'route lists: no train running the other way (' + bad + ')');
     ok(!/ICE\s517/.test(await text(p, 'main')), 'route: ICE 517 (other direction) not listed'); await close(p); }
 
-  // Mid-route riders: pick this train's own stops, land on that route with this train marked.
+  // Mid-route riders: pick this train's own stops, keep the selected leg on the train.
   { const p = await open(card, { live: 'late' });
     await p.locator('.own-toggle').click(); const n = await p.locator('.own-row').count();
     ok(n >= 3, 'card: own stops listed ' + n);
     await p.locator('.own-row').nth(2).click(); await p.locator('.own-row').nth(n - 2).click();
-    await p.waitForURL(/\/route\/|r=1/, { timeout: 8000 }).catch(() => {});
-    ok(/\/route\/.*\?t=\d\d:\d\d|r=1/.test(p.url()), 'card: own stops land on the route with the time ' + p.url());
-    if (/\/route\//.test(p.url())) { await p.waitForTimeout(800); ok(/ICE\s224/.test(await text(p, '.near .near-hit')), 'route: this train is the marked one'); }
+    await p.locator('.trip').waitFor();
+    ok(/\/train\/ice-224\/\?on=.+&off=/.test(p.url()), 'card: domestic stops stay on this train ' + p.url());
+    ok(await p.locator('.trip .journey-end').count() === 2, 'selected stops replace the full train');
     await close(p); }
 
   // Home: box on the first screen; a starred train shows both ends, labelled.

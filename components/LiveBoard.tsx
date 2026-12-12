@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLiveFeed } from "./useLiveFeed";
 import Link from "next/link";
 import { LATE, liveColor } from "@/lib/colors";
 import { route, type Lang } from "@/lib/i18n";
@@ -35,60 +35,11 @@ export interface StationDeparture {
 }
 type BoardAns<T> = { ok: true; asOf: string; trains: T[] } | { ok: false; error: string };
 
-let shared: { asOf: string; trains: LiveTrain[] } | null = null;
-const listeners = new Set<() => void>();
-export function useSharedBoard() {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const f = () => bump((x) => x + 1);
-    listeners.add(f);
-    return () => {
-      listeners.delete(f);
-    };
-  }, []);
-  return shared;
-}
-
-function usePolledBoard<T>(url: string, onOk?: (a: { asOf: string; trains: T[] }) => void) {
-  const [answer, setAnswer] = useState<BoardAns<T> | null>(null);
-  useEffect(() => {
-    let alive = true,
-      busy = false,
-      timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        const j = (await (await fetch(url)).json()) as BoardAns<T>;
-        if (alive) {
-          if (j.ok) {
-            setAnswer(j);
-            onOk?.(j);
-          } else if (j.error !== "disabled") setAnswer((prev) => (prev?.ok ? prev : j));
-        }
-      } catch {
-      } finally {
-        busy = false;
-      }
-      clearTimeout(timer);
-      if (alive && document.visibilityState === "visible") timer = setTimeout(load, 60_000);
-    };
-    const onVis = () => {
-      if (document.visibilityState === "visible") {
-        clearTimeout(timer);
-        void load();
-      }
-    };
-    void load();
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url]);
-  return answer;
+export function useSharedBoard(from: string, to: string) {
+  const data = useLiveFeed<BoardAns<LiveTrain>>(
+    `/api/live/?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
+  return data?.ok ? data : null;
 }
 
 export function LiveBoard({
@@ -103,13 +54,7 @@ export function LiveBoard({
   trainHrefs?: Record<string, string>;
 }) {
   const t = makeT(lang);
-  const answer = usePolledBoard<LiveTrain>(
-    `/api/live/?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-    (j) => {
-      shared = j;
-      listeners.forEach((f) => f());
-    },
-  );
+  const answer = useSharedBoard(from, to);
   if (!answer || !answer.ok || answer.trains.length === 0) return null;
   return (
     <section className="blk live" aria-labelledby="live">
@@ -199,7 +144,7 @@ function DestLabel({ name }: { name: string }) {
 
 export function StationLiveBoard({ station, lang }: { station: string; lang: Lang }) {
   const t = makeT(lang),
-    answer = usePolledBoard<StationDeparture>(`/api/live/?station=${encodeURIComponent(station)}`);
+    answer = useLiveFeed<BoardAns<StationDeparture>>(`/api/live/?station=${encodeURIComponent(station)}`);
   if (!answer || (!answer.ok && answer.error === "disabled")) return null;
   return (
     <section className="blk live live-st" aria-labelledby="station-live">

@@ -90,7 +90,8 @@ const dusseldorfAms = [
     nextStep: 0,
     allPassed: false,
   });
-  assert.equal(localMinutes(new Date(2026, 11, 5, 17, 11)), 17 * 60 + 11);
+  assert.equal(localMinutes(new Date("2026-07-04T22:05:00Z")), 5);
+  assert.equal(localMinutes(new Date("2026-12-05T16:11:00Z")), 17 * 60 + 11);
 }
 
 // 8. partitionUpcoming: multi-group results (direct + border fallback) never leak departed fallback trains

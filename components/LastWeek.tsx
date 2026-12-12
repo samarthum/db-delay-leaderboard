@@ -117,6 +117,7 @@ function Row({
 
 export function LastWeek({
   train,
+  compact = false,
   lang,
   origin: pageOrigin,
   dest: pageDest,
@@ -124,6 +125,7 @@ export function LastWeek({
   startsAbroad = false,
 }: {
   train: string;
+  compact?: boolean;
   lang: Lang;
   origin?: string;
   dest?: string;
@@ -217,19 +219,8 @@ export function LastWeek({
         return c[1] === "x" || (typeof c[1] === "number" && c[1] >= 60);
       })
     : [];
-  return (
-    <section className="wk" aria-labelledby={`wk-${train.replace(/\s/g, "-")}`}>
-      {head}
-      {stale ? <p className="wk-stale">{t("wk.stale", { n: age })}</p> : null}
-      <p className="wk-asof">
-        {stale
-          ? endStop(t("wk.asOfStale", { first: firstWd, date: asOf }))
-          : t("wk.asOf", { first: firstWd, date: asOf })}
-      </p>
-      <p className="wk-sum">
-        {sum}
-        {canc ? ` ${canc}` : ""}
-      </p>
+  const chart = (
+    <>
       <table className="wk-table">
         <caption className="visually-hidden">{t("wk.caption", { train, first, last })}</caption>
         <thead>
@@ -266,22 +257,6 @@ export function LastWeek({
         </tbody>
       </table>
       {other.length ? <p className="wk-fine">{t("wk.other", { list: other.join("; ") })}</p> : null}
-      {claimDays.length ? (
-        <p className="wk-claim">
-          {t("wk.claim", { st: dest })}{" "}
-          {claimDays.map((d, i) => {
-            const h = dayHead(d, t, lang);
-            return (
-              <span key={d}>
-                {i ? ", " : ""}
-                <TrackedLink name="week-claimform" href={claimFormHref(lang, { train, off: week.d!, date: d })}>
-                  {`${h.wd} ${h.d}`}
-                </TrackedLink>
-              </span>
-            );
-          })}
-        </p>
-      ) : null}
       <p className="wk-key" aria-hidden="true">
         <span className="wk-k">
           {t("wk.key.min")}
@@ -319,6 +294,44 @@ export function LastWeek({
         {kinds.has("gap") ? <span className="wk-k">{t("wk.key.gap")}</span> : null}
         {kinds.has("elsewhere") ? <span className="wk-k">{t("wk.key.else")}</span> : null}
       </p>
+    </>
+  );
+  const fold = compact && (s.incomplete > 0 || s.arrDays < 4 || stale);
+  return (
+    <section className="wk" aria-labelledby={`wk-${train.replace(/\s/g, "-")}`}>
+      {head}
+      {stale ? <p className="wk-stale">{t("wk.stale", { n: age })}</p> : null}
+      <p className="wk-asof">
+        {stale
+          ? endStop(t("wk.asOfStale", { first: firstWd, date: asOf }))
+          : t("wk.asOf", { first: firstWd, date: asOf })}
+      </p>
+      <p className="wk-sum">
+        {sum}
+        {canc ? ` ${canc}` : ""}
+      </p>
+      {fold ? (
+        <details className="week-fold">
+          <summary>{t("check.days")}{s.incomplete ? <small>{t("check.gaps")}</small> : null}</summary>
+          {chart}
+        </details>
+      ) : chart}
+      {claimDays.length ? (
+        <p className="wk-claim">
+          {t("wk.claim", { st: dest })}{" "}
+          {claimDays.map((d, i) => {
+            const h = dayHead(d, t, lang);
+            return (
+              <span key={d}>
+                {i ? ", " : ""}
+                <TrackedLink name="week-claimform" href={claimFormHref(lang, { train, off: week.d!, date: d })}>
+                  {`${h.wd} ${h.d}`}
+                </TrackedLink>
+              </span>
+            );
+          })}
+        </p>
+      ) : null}
     </section>
   );
 }

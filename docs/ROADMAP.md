@@ -111,6 +111,19 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Individual train check (12 December 2026, local branch)
+
+- Built on `codex/train-check`. Both languages show today's times first, separate live readings from history,
+  and keep a rider's stops through save, share, language changes and browser navigation. The optional
+  domestic timetable checks the run against DB. Search uses Berlin time and excludes unopenable train rows.
+- After release, compare train-page visits, live shares per 1,000 train visits and returning visitors against
+  the preceding two weeks with the same weekdays. Check for holiday effects and changes in search impressions.
+  No new tracking was added. A local build cannot establish a traffic lift.
+- Next usability check on a phone: board in Hannover, get off in Dortmund after midnight, share with a person
+  meeting the train, then reopen from home. Test a platform change and loss of signal.
+- Still open: seven days of history at the rider's own stops, matching international stop boards and
+  showing how often the domestic feed yields a complete timetable.
+
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.

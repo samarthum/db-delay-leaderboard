@@ -235,6 +235,9 @@ export function parseRoute(idx: StopsIndex, input: string): RouteQuery | null {
         : Math.max(...toForeign.map((i) => idx.foreignWeight[i])));
     if (!best || score > best.score) best = { q: { from, to, toForeign, time, fromText, toText }, score };
   }
+  // Keep the Swiss station Zug eligible before trying "Zug Hannover Dortmund".
+  if (!best && /^(zug|train)\s+\S+\s+\S/i.test(rest))
+    return parseRoute(idx, input.replace(/\b(zug|train)\s+/i, ""));
   return best?.q ?? null;
 }
 

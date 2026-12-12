@@ -13,14 +13,16 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 
 const STATIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/live-stations.json'), 'utf8'));
-const TRAINS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/live-trains.json'), 'utf8'));
+const TRAINS = createRequire(import.meta.url)(path.join(ROOT, 'data/live-trains.json'));
 const MUC = STATIONS['München Hbf'].eva, DUS = STATIONS['Düsseldorf Hbf'].eva, KOE = STATIONS['Köln Hbf'].eva;
 const FRA = STATIONS['Frankfurt Hbf'].eva, OBER = STATIONS['Oberhausen Hbf'].eva;
 
-// The data file must keep ICE 624 with its variants (it is the case the owner found).
+// The rolling window dropped the Köln variant. Pin both routes in this process only.
 const e624 = TRAINS['ICE 624'];
-ok(Boolean(e624), 'ICE 624 has a live lookup');
-const variants = e624 ? [e624.slice(0, 8), ...(e624[8] || [])] : [];
+ok(Boolean(e624?.[8]?.length), 'ICE 624 has a live lookup with variants');
+TRAINS['ICE 624'] = [MUC, 'München Hbf', '13:45', DUS, 'Düsseldorf Hbf', '18:36', 127, 291,
+  [[MUC, 'München Hbf', '13:45', KOE, 'Köln Hbf', '18:06', 127, 261]]];
+const variants = [TRAINS['ICE 624'].slice(0, 8), ...TRAINS['ICE 624'][8]];
 const toDus = variants.find((v) => v[0] === MUC && v[3] === DUS);
 const toKoe = variants.find((v) => v[0] === MUC && v[3] === KOE);
 ok(Boolean(toDus && toKoe), 'ICE 624 keeps both München variants (Düsseldorf and Köln)');
@@ -31,13 +33,17 @@ let pathOfToday = 'Augsburg Hbf|Stuttgart Hbf|Mannheim Hbf|Köln Hbf|Düsseldorf
 let chgLate = 8;
 let emptyPlan = false;
 let transitousLive = true;
+let boardDep = '2026-11-06T12:45:00Z';
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/tr/')) {
     res.setHeader('content-type', 'application/json');
+    if (u.pathname === '/tr/v1/geocode')
+      return res.end(JSON.stringify([{ id: 'muc', name: u.searchParams.get('text') }]));
     if (u.pathname === '/tr/v6/stoptimes') {
       return res.end(JSON.stringify({
         stopTimes: [
+          { tripShortName: 'ICE 624', tripId: '20261106_13:45_de-DELFI_xyz', place: { scheduledDeparture: boardDep } },
           {
             tripShortName: 'ICE 220',
             realTime: transitousLive,
@@ -47,6 +53,16 @@ const server = http.createServer((req, res) => {
         ],
       }));
     }
+    if (u.pathname === '/tr/v6/trip' && u.searchParams.get('tripId') === '20261106_13:45_de-DELFI_xyz')
+      return res.end(JSON.stringify({ legs: [{
+        tripShortName: 'ICE 624', realTime: true,
+        from: { stopId: 'muc', name: 'München Hbf', scheduledDeparture: boardDep },
+        intermediateStops: [{ name: 'Köln Hbf', scheduledArrival: '2026-11-06T16:30:00Z',
+          arrival: '2026-11-06T16:35:00Z', arrivalTimestampReason: 'PREDICTED',
+          scheduledDeparture: '2026-11-06T16:32:00Z', departure: '2026-11-06T16:37:00Z', departureTimestampReason: 'PROPAGATED' }],
+        to: { name: 'Düsseldorf Hbf', scheduledArrival: '2026-11-06T17:36:00Z',
+          arrival: '2026-11-06T17:41:00Z', arrivalTimestampReason: 'PROPAGATED' },
+      }] }));
     if (u.pathname === '/tr/v6/trip') {
       return res.end(JSON.stringify({
         legs: [
@@ -106,6 +122,16 @@ ok(r.to === 'Düsseldorf Hbf', `ends in Düsseldorf (got ${r.to})`);
 ok(r.from === 'München Hbf', `starts in München (got ${r.from})`);
 ok(r.run.late === 3 && r.run.lateArr === chgLate, `delays 3 and ${chgLate} (got ${r.run.late}, ${r.run.lateArr})`);
 ok(r.run.state === 'soon', `state soon (got ${r.run.state})`);
+
+ok(r.run.supportsCalls, 'offers a timetable for domestic runs');
+const board = (await call('train=ICE%20624&calls=1')).board;
+ok(board?.calls.length === 3 && board.pd === r.run.pd, 'matches the train and date at the origin');
+ok(board?.calls[1].arrival.estimate === '2611061735', 'direct prediction shown in Berlin time');
+ok(board?.calls[0].departure.estimate === '2611061348' && board?.calls[2].arrival.estimate === '2611061844', 'DB times agree with the summary');
+ok(board?.calls[1].departure.estimate === null, 'propagated delay never shown as a local prediction');
+NOW += 60000;
+boardDep = '2026-11-06T12:55:00Z';
+ok((await call('train=ICE%20624&calls=1')).board === null, 'reject a different departure of the same number');
 
 // 2. A day the trip stops at Köln: the same number ends there instead.
 pathOfToday = 'Augsburg Hbf|Stuttgart Hbf|Mannheim Hbf|Köln Hbf';

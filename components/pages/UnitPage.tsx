@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Category, HistBin, UnitDetail } from "@/lib/types";
 import { LATEST_MONTH_MIN_RUNS, latestMonth, unitName, type SearchUnit } from "@/lib/searchCore";
 import {
+  getPageStops,
   getLatePct,
   getMonthly,
   getRoutes,
@@ -51,6 +52,7 @@ import { TrackedLink } from "../WhatNow";
 import wnStyles from "../WhatNow.module.css";
 import { Columns, StopLine } from "../charts";
 import { BackLink, RememberPage, SaveButton, StickyTitle } from "../PageTools";
+import { TrainStopsProvider } from "../TrainStops";
 import { LiveNow } from "../LiveNow";
 import { TripOrLive, WholeTrainDivider } from "../TripEnds";
 import { OwnStops } from "../OwnStops";
@@ -204,12 +206,12 @@ function TrainHead({
     originShown = isLine ? origin : shownOrigin(name, origin);
   return (
     <>
-      {kindLine ? (
+      {isLine && kindLine ? (
         <p className="basis" style={{ marginTop: 10, fontSize: 15, fontWeight: 600, color: "var(--ink-2)" }}>
           {kindLine}
         </p>
       ) : null}
-      <div className="titlerow" style={{ marginTop: kindLine ? 2 : 10 }}>
+      <div className={isLine ? "titlerow" : "titlerow train-title"} style={{ marginTop: isLine && kindLine ? 2 : 10 }}>
         <h1 className="h1">{brandedTrainName(name)}</h1>
         <div className="acts">
           {ALERTS_ACTION && !isLine ? <AlertJumpLink lang={lang} /> : null}
@@ -236,7 +238,7 @@ function TrainHead({
       </p>
       {sched ? (
         <p className="basis tr-sched num">
-          {tr("train.sched", {
+          {tr("check.usual")} · {tr("train.sched", {
             dep: clock(sched.dep),
             arr: clock(sched.arr),
             dur: fmtDuration(sched.durMin, lang),
@@ -271,8 +273,10 @@ function TrainHead({
                   quiet={quiet}
                   dest={endsAbroad ? shortStation(dest) : undefined}
                   origin={fOrigin ? undefined : shortStation(origin)}
+                  usualDest={shortStation(dest)}
                   usualAvg={usualAvg}
                   abroadUsualAvg={abroadDest?.avg}
+                  trainPage
                   whatNow
                 />
               ) : null
@@ -285,7 +289,7 @@ function TrainHead({
             to={shortStation(dest)}
             lang={lang}
           />
-          <LastWeek
+          <LastWeek compact
             train={name}
             lang={lang}
             origin={shortStation(originShown)}
@@ -454,6 +458,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
         name={brandedTrainName(t.name)}
         trail={[{ name: tr("nav.ranking"), path: route(lang, "ranking") }]}
       />
+      <TrainStopsProvider raw={isLine ? null : getPageStops(t.name)}>
       <RememberPage
         lang={lang}
         trackUrl={!isLine ? "trip" : undefined}
@@ -465,7 +470,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
           live: liveName,
         }}
       />
-      <StickyTitle title={t.name} value={tr("list.avg", { x: fmt1(t.minutes.avg, lang) })} />
+      <StickyTitle title={t.name} value={(isLine ? "" : "Ø ") + tr("list.avg", { x: fmt1(t.minutes.avg, lang) })} />
       <BackLink lang={lang} />
       <div className="two-col">
         <div className="main">
@@ -512,9 +517,6 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             abroadDest={abroadDest}
             usualAvg={t.minutes.avg}
           />
-          {ALERTS_ACTION && !isLine ? (
-            <AlertSignup action={ALERTS_ACTION} slug={slug} trainName={t.name} variant="train" lang={lang} />
-          ) : null}
           <h2 className="past-h">{tr("res.past", { span })}</h2>
           <Figure
             avg={t.minutes.avg}
@@ -545,6 +547,9 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
                 late: tr(latest.avg < 0 ? "res.early" : "res.late", { x: fmt1(Math.abs(latest.avg), lang) }),
               })}
             </p>
+          ) : null}
+          {ALERTS_ACTION && !isLine ? (
+            <AlertSignup action={ALERTS_ACTION} slug={slug} trainName={t.name} variant="train" lang={lang} />
           ) : null}
           <dl className="kv">
             <div>
@@ -711,6 +716,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
           </div>
         </details>
       </div>
+      </TrainStopsProvider>
     </main>
   );
 }
@@ -754,6 +760,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
         name={brandedTrainName(name)}
         trail={[]}
       />
+      <TrainStopsProvider raw={getPageStops(name)}>
       <RememberPage
         lang={lang}
         trackUrl="trip"
@@ -765,7 +772,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           live: liveName,
         }}
       />
-      <StickyTitle title={name} value={tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) })} />
+      <StickyTitle title={name} value={"Ø " + tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) })} />
       <BackLink lang={lang} />
       <div className="two-col">
         <div className="main">
@@ -798,9 +805,6 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
             usualAvg={unit.avg}
             quiet
           />
-          {ALERTS_ACTION ? (
-            <AlertSignup action={ALERTS_ACTION} slug={slug} trainName={name} variant="train" lang={lang} />
-          ) : null}
           <h2 className="past-h">{tr("res.past", { span })}</h2>
           {swapHeadline ? (
             <>
@@ -875,6 +879,9 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
               })}
             </p>
           ) : null}
+          {ALERTS_ACTION ? (
+            <AlertSignup action={ALERTS_ACTION} slug={slug} trainName={name} variant="train" lang={lang} />
+          ) : null}
           <dl className="kv">
             <div>
               <dt>
@@ -909,6 +916,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           ) : null}
         </div>
       </div>
+      </TrainStopsProvider>
     </main>
   );
 }

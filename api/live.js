@@ -654,6 +654,8 @@ async function runFound(name, e, run, s, oChg, lead, fd) {
       canc: dep.canc,
       plat: dep.plat,
       platChanged: dep.platChanged,
+      arrPlat: destEnd ? destEnd.plat : ct?.ar?.cp || d?.ar.pp || null,
+      arrPlatChanged: destEnd ? destEnd.platChanged : Boolean(ct?.ar?.cp && d?.ar.pp && ct.ar.cp !== d.ar.pp),
       pa,
       lateArr,
       arrLive,
@@ -720,6 +722,66 @@ async function trainNow(name) {
       }
     : { run: { found: false, pd: depStamp } };
   return { ...fail, from: run.origin[1], border: run.origin[1], to: run.origin[4] };
+}
+
+// Look up one complete run only when the rider opens its timetable. Match the exact
+// DB departure, including service date, at an internally resolved station. Never
+// accept a user-supplied feed ID or infer a position from the passage of time.
+function supportsCalls(train, run) {
+  return Boolean(run?.found && !run.canc && !run.borderUnknown && !run.abroad && !run.abroadDest && !FOREIGN.trains[train]);
+}
+
+async function callsForRun(train, current) {
+  const { from, run } = current;
+  if (!supportsCalls(train, run)) return null;
+  const id = await stopIdOf(STATIONS[from]?.name || from);
+  if (!id) return null;
+  const iso = isoOfWall(minutesOf(run.pd) - 15);
+  const hits = await cached(`calls:${id}:${run.pd}`, 45000, async () =>
+    (await transitousGet(
+      `/v6/stoptimes?stopId=${encodeURIComponent(id)}&time=${iso}&window=3600&n=100&mode=HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL`,
+    )).stopTimes || [],
+  );
+  const matches = hits.filter((s) => s.tripShortName === train && feedCountry(s.tripId) === "DE"
+    && s.place?.scheduledDeparture && stampIso(s.place.scheduledDeparture) === run.pd);
+  if (matches.length !== 1 || matches[0].tripCancelled) return null;
+  const { tripId } = matches[0];
+  const leg = await cached(`calls:${tripId}`, 45000, async () =>
+    (await transitousGet(`/v6/trip?tripId=${encodeURIComponent(tripId)}`)).legs?.[0] || null,
+  );
+  if (!leg || leg.cancelled || leg.tripShortName !== train) return null;
+  // Do not mix the timetable of a diversion or a longer variant into the DB run.
+  const start = leg.from, end = leg.to;
+  if (!start?.scheduledDeparture || stampIso(start.scheduledDeparture) !== run.pd ||
+      !(start.stopId === id || start.parentId === id || stationKey(start.name) === stationKey(from)) ||
+      !end?.scheduledArrival || stationKey(end.name) !== stationKey(current.to) ||
+      (run.pa && stampIso(end.scheduledArrival) !== run.pa) || start.cancelled) return null;
+  const places = [start, ...(leg.intermediateStops || []), end];
+  const calls = places.map((p) => {
+    const event = (kind, scheduled) => {
+      if (!p[scheduled]) return null;
+      const plan = stampIso(p[scheduled]);
+      // PROPAGATED times can repeat an earlier delay without a new observation.
+      const estimate = !p.cancelled && leg.realTime && p[kind] && p[kind + "TimestampReason"] === "PREDICTED"
+        ? stampIso(p[kind]) : null;
+      return { plan, estimate };
+    };
+    return {
+      name: p.name, cancelled: Boolean(p.cancelled), track: p.track || p.scheduledTrack || null,
+      arrival: event("arrival", "scheduledArrival"), departure: event("departure", "scheduledDeparture"),
+    };
+  });
+  // Keep the endpoints consistent with the DB times in the summary, even when
+  // Transitous predicts an early arrival and DB reports no delay.
+  const first = calls[0], last = calls[calls.length - 1];
+  first.departure.estimate = run.late > 0 ? stampAt(minutesOf(run.pd) + run.late) : null;
+  first.track = run.plat || first.track;
+  if (run.pa) {
+    last.arrival.estimate = run.lateArr > 0 ? stampAt(minutesOf(run.pa) + run.lateArr) : null;
+    last.track = run.arrPlat || last.track;
+  }
+  last.cancelled ||= Boolean(run.arrCanc);
+  return { calls, asOf: stampOf(Date.now()), pd: run.pd, from };
 }
 
 async function dbEnd(st, train, kind, plannedMin) {
@@ -954,6 +1016,11 @@ module.exports = async function handler(req, res) {
     if (!TRAINS[train]) return send(res, 200, { ok: false, error: "unknown" }, "public, s-maxage=86400");
     return reply(res, async () => {
       const out = await trainNow(train);
+      if (out.run) out.run.supportsCalls = supportsCalls(train, out.run);
+      if (q.get("calls") === "1") {
+        const board = await callsForRun(train, out);
+        return send(res, 200, { ok: true, board }, "public, s-maxage=45");
+      }
       return send(
         res,
         200,

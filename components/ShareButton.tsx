@@ -3,6 +3,10 @@
 import { pageview } from "@vercel/analytics";
 import { useState } from "react";
 import type { Lang } from "@/lib/i18n";
+import { usePageStops } from "./TrainStops";
+import { tripRecords, useTripParams } from "./TripEnds";
+import { tripQuery } from "@/lib/trip";
+import { shortStation } from "@/lib/routeSlug";
 import { liveShareText, useShownLive } from "@/lib/liveShare";
 import { makeT } from "@/lib/t";
 import styles from "./ShareButton.module.css";
@@ -100,11 +104,20 @@ export function ShareButton({
 export function TrainShare({ train, ...props }: ShareButtonProps & { train: string }) {
   const live = useShownLive(train),
     t = makeT(props.lang ?? "en"),
-    msg = live ? liveShareText(live, train, t) : null;
+    trip = useTripParams(), idx = usePageStops(),
+    recs = idx && trip ? tripRecords(idx, train, trip.on, trip.off) : null,
+    leg = idx && recs ? { on: idx.raw.stations[recs.a[0]], off: idx.raw.stations[recs.b[0]] } : null,
+    query = tripQuery(leg),
+    msg = live && (live.query ?? "") === query ? liveShareText(live, train, t) : null;
+  if (!msg && leg) return (
+    <ShareButton {...props} image={undefined} label={t("check.share")} url={props.url + query}
+      text={t("check.leg", { train, from: shortStation(leg.on), to: shortStation(leg.off) })} />
+  );
   if (!msg) return <ShareButton {...props} />;
   return (
     <ShareButton
       {...props}
+      url={props.url + query}
       text={msg}
       image={undefined}
       label={t("lshare.btn")}

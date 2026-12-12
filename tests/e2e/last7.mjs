@@ -50,7 +50,9 @@ try {
       ok(colors.some((c) => /196, 43, 28/.test(c)), `${where} full: 15+ in red`);
       ok(p.ov <= 0.5 && p.errs.length === 0, `${where} full: no overflow, clean console ` + p.errs.join('|')); await close(p); }
 
-    { const p = await open(url, { week: 'gaps' }); const wk = flat(await text(p, '.wk'));
+    { const p = await open(url, { week: 'gaps' });
+      await p.locator('.week-fold summary').click();
+      const wk = flat(await text(p, '.wk'));
       ok(/16 min late on average, 15\+ min late on 1 of 3 days/.test(wk), `${where} gaps: averages only measured days ` + wk);
       ok(await p.locator('.wk-marks .wk-none').count() === 4, `${where} gaps: no-run days hollow at both ends`);
       ok(await p.locator('.wk-marks .wk-gap').count() === 2 && /\?/.test(wk), `${where} gaps: incomplete day shown as ?`);

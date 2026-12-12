@@ -1414,37 +1414,21 @@ ul.plain li {
   font-weight: 650;
   color: var(--ink-2);
 }
-.ln-leg {
-  margin-top: 10px;
-}
-.ln-leg + .ln-leg {
-  padding-top: 10px;
-  border-top: 1px solid var(--rule);
-}
 .ln-where {
-  font-size: 15px;
   color: var(--ink);
 }
 .ln-lab {
   color: var(--ink-2);
 }
-.ln-where b {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .ln-plat {
   color: var(--ink-2);
 }
 .ln-platnew {
+  text-wrap: balance;
   margin-top: 4px;
   font-size: 16px;
   font-weight: 750;
   color: var(--ink);
-}
-.ln-status.ln-quietst {
-  font-size: 19px;
-  font-weight: 600;
-  font-stretch: 100%;
 }
 .ln-beyond {
   margin-top: 4px;
@@ -1467,32 +1451,6 @@ ul.plain li {
 .ln-plat {
   white-space: nowrap;
 }
-.ln-status {
-  margin-top: 2px;
-  font-size: 24px;
-  font-weight: 800;
-  font-stretch: 82%;
-  line-height: 1.15;
-}
-.ln-status {
-  position: relative;
-  padding-left: 22px;
-}
-.ln-status::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.38em;
-  width: 12px;
-  height: 12px;
-  background: var(--c, var(--ink-2));
-}
-.ln-status.ln-unknown {
-  font-size: 17px;
-  font-weight: 600;
-  font-stretch: 100%;
-  color: var(--muted);
-}
 .ln-src {
   margin-top: 10px;
   font-size: 13px;
@@ -1502,9 +1460,6 @@ ul.plain li {
   margin-top: 4px;
   font-size: 15px;
   color: var(--ink-2);
-}
-.livenow[data-state="cancelled"] .ln-status {
-  color: var(--late);
 }
 .blk.live > h2 {
   font-size: 20px;
@@ -1801,12 +1756,7 @@ ul.plain li {
   cursor: pointer;
   position: relative;
 }
-.own-toggle small {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--ink-2);
-}
-.own-toggle::after {
+.own-toggle::after, .run-stops summary::after {
   content: "";
   position: absolute;
   right: 6px;
@@ -1817,7 +1767,7 @@ ul.plain li {
   border-bottom: 2px solid var(--muted);
   transform: rotate(45deg);
 }
-.own-toggle[aria-expanded="true"]::after {
+.own-toggle[aria-expanded="true"]::after, .run-stops[open] summary::after {
   transform: rotate(-135deg);
   top: 24px;
 }
@@ -2109,127 +2059,231 @@ main:has(.yt-wrap) .home-lead {
   font-size: 14px;
   color: var(--ink-2);
 }
-.tr-cols {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--rule);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.tr-legs {
+/* One timetable for the whole train and a rider's own stops. */
+.train-title .savebtn {
   position: relative;
-  margin-top: 2px;
 }
-.trip .ln-status {
-  margin-top: 6px;
-  padding-left: 18px;
-  font-size: 17px;
-  line-height: 1.25;
+.save-feedback {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--ink);
+  white-space: nowrap;
+  z-index: 3;
+  pointer-events: none;
+  animation: save-hide 2.4s forwards;
 }
-.trip .ln-status::before {
-  top: 0.34em;
-  width: 10px;
-  height: 10px;
+@keyframes save-hide {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
 }
-.trip .ln-status.ln-quietst,
-.trip .ln-status.ln-unknown {
+.train-title .h1 {
+  font-size: clamp(32px, 10vw, 46px);
+  line-height: 1;
+}
+.main:has(.train-title):has(.livenow) .tr-sched,
+.main:has(.livenow) .train-title + .lead {
+  display: none;
+}
+.train-loading {
+  min-height: 218px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+  color: var(--ink-2);
   font-size: 15px;
 }
-.trip .ln-platnew {
-  margin-top: 4px;
-  font-size: 14px;
+.trip {
+  scroll-margin-top: 70px;
 }
-.trip .ln-leg {
+.trip .tr-act {
+  min-height: 44px;
+}
+.journey-end {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
   position: relative;
-  margin-top: 0;
-  padding: 8px 0 8px 18px;
+  padding: 8px 0 8px 21px;
+  margin-top: 4px;
+  line-height: 1.3;
 }
-.trip .ln-leg + .ln-leg {
-  padding-top: 10px;
-  border-top: 1px solid var(--rule);
-}
-.trip .ln-leg::before {
+.journey-end::before, .journey-end:first-child:not(:only-child)::after {
   content: "";
   position: absolute;
-  left: 0;
-  top: 14px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-  background: var(--paper);
-  z-index: 1;
-}
-.trip .ln-leg:last-child::before {
   background: var(--ink);
   top: 16px;
 }
-.trip .ln-leg:first-child::after {
-  content: "";
-  position: absolute;
-  left: 3.25px;
-  top: 22px;
-  bottom: -16px;
-  width: 1.5px;
-  background: var(--rule);
+.journey-end:first-child:not(:only-child)::after {
+  left: 4px;
+  width: 2px;
+  top: 25px;
+  bottom: -20px;
 }
-.tr-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  align-items: start;
+.journey-end::before {
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
 }
-.tr-left {
-  min-width: 0;
+.journey-end:first-child::before {
+  background: var(--paper);
 }
-.tr-clock {
-  font-size: 16px;
-  font-weight: 750;
-  color: var(--ink);
-  margin-right: 4px;
+.journey-station, .journey-caption, .journey-clock small, .stop-history small, .own-hint, .own-name small {
+  color: var(--ink-2);
+  font-size: 14px;
 }
-.tr-st {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--ink);
+.journey-station {
+  padding-top: 3px;
   overflow-wrap: anywhere;
 }
-.trip .ln-hist {
-  margin-top: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+.journey-station .ln-where {
+  font-size: 21px;
+  line-height: 1.16;
+  font-weight: 720;
+  font-stretch: 87%;
+  margin: 3px 0 5px;
+}
+.journey-clock {
   text-align: right;
-  line-height: 1.2;
+  padding-top: 3px;
 }
-.tr-avg {
-  font-size: 18px;
-  font-weight: 780;
-  font-stretch: 86%;
-  color: var(--c, var(--ink));
-  white-space: nowrap;
+.journey-clock > * {
+  display: block;
 }
-.tr-sub {
-  margin-top: 2px;
-  font-size: 12.5px;
-  color: var(--ink-2);
+.journey-clock b {
+  font-size: 35px;
+  line-height: 1.1;
+  font-stretch: 80%;
+  font-weight: 770;
+  letter-spacing: -.025em;
 }
-.tr-empty {
+.journey-clock small, .journey-caption {
+  font-size: 13px;
+}
+.journey-end[data-cancelled] .journey-clock b {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.journey-end[data-cancelled] .ln-status, .run-stops strong {
+  color: var(--late);
+}
+.journey .ln-status {
+  position: relative;
+  margin: 4px 0 0;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-size: 15px;
+  line-height: 1.28;
+  padding-left: 15px;
+}
+.journey .ln-status::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  background: var(--c, var(--ink-2));
+  top: .33em;
+  width: 9px;
+  height: 9px;
+}
+.journey .ln-unknown {
+  color: var(--muted);
+  font-weight: 450;
+}
+.stop-history {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.stop-history .ln-hist {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+  gap: 12px;
+  line-height: 1.25;
+  color: var(--ink);
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.stop-history .ln-hist > :last-child {
+  text-align: right;
+}
+.stop-history small, .own-name small, .run-stops small, .run-stops li s {
+  display: block;
   font-size: 13px;
   color: var(--muted);
-  max-width: 16ch;
 }
-.tr-expect {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--rule);
+.own-hint {
+  margin-top: 4px;
+}
+.own-list .own-row {
+  min-height: 48px;
+}
+.own-list .own-row:not(:disabled):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.week-fold summary, .run-stops summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 11px 0;
   font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
+  font-weight: 650;
+}
+.week-fold summary small {
+  font-weight: 450;
+  color: var(--muted);
+  margin-left: 8px;
+  font-size: 14px;
+}
+.run-stops {
+  border-top: 1px solid var(--rule);
+  margin: 10px 0 -11px;
+  font-size: 15px;
+}
+.run-stops summary {
+  position: relative;
+  list-style: none;
+  padding-right: 28px;
+  font-size: 16px;
+}
+.run-stops summary::-webkit-details-marker {
+  display: none;
+}
+.run-stops[open] {
+  margin-bottom: 0;
+}
+.run-head, .run-stops li {
+  display: grid;
+  grid-template-columns: 1fr repeat(2, 74px);
+  align-items: center;
+  text-align: right;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.run-stops li > :first-child, .run-head > :first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.run-stops li[data-next] {
+  background: var(--track);
+}
+.run-head {
+  color: var(--muted);
+  font-size: 13px;
+}
+.run-stops strong {
+  grid-column: span 2;
+}
+@media (max-width: 359px) {
+  .journey-station .ln-where { font-size: 19px; }
+  .journey-clock b { font-size: 30px; }
+  .journey-end { padding-left: 17px; gap: 6px; }
+  .run-head, .run-stops li { grid-template-columns: 1fr repeat(2, 62px); }
 }
 .tr-scope {
   margin-top: 18px;
@@ -2557,22 +2611,6 @@ main:has(.yt-wrap) .home-lead {
 .rt-earlier:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
-}
-@media (max-width: 359px) {
-  .tr-row-empty {
-    grid-template-columns: 1fr;
-  }
-  .tr-row-empty .ln-hist {
-    align-items: flex-start;
-    text-align: left;
-    margin-top: 2px;
-  }
-  .tr-empty {
-    max-width: none;
-  }
-  .tr-sub {
-    font-size: 12px;
-  }
 }
 .tr-claim {
   margin-top: 8px;

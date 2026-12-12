@@ -282,6 +282,11 @@
   font-style: normal;
   font-weight: 700;
 }
+@media (max-width: 349px) {
+  .brand { gap: 5px; }
+  .brandName { font-size: 14px; }
+  .menuBtn { padding-inline: 3px; }
+}
 @media (min-width: 960px) {
   .menuWrap {
     display: none;

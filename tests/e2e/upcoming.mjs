@@ -21,13 +21,13 @@ async function makePage(width, hour, minute) {
     deviceScaleFactor: 1,
     isMobile: mobile,
     hasTouch: mobile,
-    locale: 'en-GB',
+    locale: 'en-GB', timezoneId: 'America/New_York',
   });
   await mockLive(ctx, 'unknown');
   const p = await ctx.newPage();
   await p.addInitScript(({ h, m }) => {
     const Orig = Date;
-    const fixed = new Orig(2026, 11, 5, h, m, 0).getTime();
+    const fixed = Orig.UTC(2026, 11, 5, h - 1, m);
     class FakeDate extends Orig {
       constructor(...args) { super(...(args.length ? args : [fixed])); }
       static now() { return fixed; }

@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { delayColor, LATE, liveColor } from "@/lib/colors";
+import { JourneyEnd } from "./JourneyEnd";
+import { useLiveFeed } from "./useLiveFeed";
+import { usePageStops, useStops } from "./TrainStops";
+import { publishLive } from "@/lib/liveShare";
 import { fmt1, fmtDuration, fmtShare } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
 import { makeT, type Key } from "@/lib/t";
-import { loadStops } from "@/lib/searchClient";
+
 import { countryOf, hasHistory, type RawStop, type StopsIndex } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
-import { tripFromUrl, type TripParams } from "@/lib/trip";
+import { tripFromUrl, tripQuery, type TripParams } from "@/lib/trip";
 import { RouteName } from "./Arrow";
 import { claimFormHref } from "@/lib/claimLink";
 import { clockAfter, clockOf, dayWord } from "./LiveNow";
@@ -104,23 +107,8 @@ export function tripRecords(
 }
 
 function useValidTrip(train: string) {
-  const trip = useTripParams(),
-    [valid, setValid] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!trip) {
-      setValid(false);
-      return;
-    }
-    let on = true;
-    setValid(null);
-    loadStops().then(
-      (idx) => on && setValid(Boolean(tripRecords(idx, train, trip.on, trip.off))),
-      () => on && setValid(false),
-    );
-    return () => {
-      on = false;
-    };
-  }, [trip, train]);
+  const trip = useTripParams(), idx = useStops();
+  const valid = !trip ? false : !idx ? null : Boolean(tripRecords(idx, train, trip.on, trip.off));
   return { trip, valid };
 }
 
@@ -152,104 +140,59 @@ function stopHistory(
   };
 }
 
-function statusText(e: TripEnd, t: ReturnType<typeof makeT>) {
-  if (e.canc) return { text: t("live.canc"), color: LATE, quiet: false };
-  if (!e.live) return { text: t("trip.liveNone"), color: "var(--rule)", quiet: true };
-  const n = e.late ?? 0;
-  return {
-    text: n > 0 ? t("live.lateAt", { n, time: clockAfter(e.pt, n) }) : t("live.onTime"),
-    color: liveColor(n),
-    quiet: n <= 0,
-  };
-}
+const reported = (e?: TripEnd | null) => Boolean(e && (e.canc || (e.live && e.late !== null)));
 
 export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; trip: TripParams }) {
-  const t = makeT(lang),
-    [idx, setIdx] = useState<StopsIndex | null>(null),
-    [ans, setAns] = useState<TripAnswer | null>(null),
-    [onTrainPage, setOnTrainPage] = useState(false);
-  useEffect(() => {
-    setOnTrainPage(/^\/(?:de\/zug|train)\//.test(window.location.pathname));
-  }, []);
-  useEffect(() => {
-    let on = true;
-    loadStops().then(
-      (x) => on && setIdx(x),
-      () => undefined,
-    );
-    return () => {
-      on = false;
-    };
-  }, []);
+  const t = makeT(lang), idx = useStops();
+  const onTrainPage = Boolean(usePageStops());
   const recs = idx ? tripRecords(idx, train, trip.on, trip.off) : null;
   const apiOn = idx && recs ? idx.raw.stations[recs.a[0]] : null,
     apiOff = idx && recs ? idx.raw.stations[recs.b[0]] : null;
-
+  const ans = useLiveFeed<TripAnswer>(apiOn && apiOff
+    ? `/api/live/?${new URLSearchParams({ train, on: apiOn, off: apiOff })}` : null);
+  const reading = ans?.ok ? ans.run : null;
+  const run = reading && (reported(reading.on) || reported(reading.off)) ? reading : null;
+  const next = ans?.ok ? ans.next : null;
   useEffect(() => {
-    if (!apiOn || !apiOff) return;
-    let alive = true,
-      timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      try {
-        const j = (await (
-          await fetch(`/api/live/?${new URLSearchParams({ train, on: apiOn, off: apiOff })}`)
-        ).json()) as TripAnswer;
-        if (alive) setAns(j);
-      } catch {}
-      clearTimeout(timer);
-      if (alive && document.visibilityState === "visible") timer = setTimeout(load, 60_000);
-    };
-    const onVis = () => {
-      if (document.visibilityState === "visible") {
-        clearTimeout(timer);
-        void load();
-      }
-    };
-    void load();
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [train, apiOn, apiOff]);
-
+    if (!apiOn || !apiOff || !onTrainPage) return;
+    // A boarding stop cancellation does not imply cancellation of the whole train.
+    const arrival = run?.off;
+    publishLive(train, run && !run.on?.canc && arrival && reported(arrival) ? {
+      from: shortStation(apiOn), to: shortStation(apiOff),
+      query: tripQuery({ on: apiOn, off: apiOff }),
+      run: { found: true, pd: run.pd, pa: arrival.pt, lateArr: arrival.late, arrCanc: arrival.canc },
+    } : null);
+    return () => publishLive(train, null);
+  }, [train, run, apiOn, apiOff, onTrainPage]);
   if (!idx || !recs) return null;
-  const run = ans?.ok ? ans.run : null,
-    next = ans?.ok ? (ans.next ?? null) : null,
-    liveOff = ans && !ans.ok && ans.error === "disabled";
   const dwell = (s: RawStop) =>
     s[1] !== null && s[2] !== null && (s[1] - s[2] + 1440) % 1440 < 60 ? (s[1] - s[2] + 1440) % 1440 : 0;
   const offDur = recs.b[8] - (recs.a[8] + dwell(recs.a)),
     clockDur = ((((recs.b[2] as number) - (recs.a[1] as number)) % 1440) + 1440) % 1440;
-  const durMin = clockDur > 0 && clockDur < 1440 && Math.abs(offDur - clockDur) <= 2 ? clockDur : 0;
+  const durMin = !reading && clockDur > 0 && clockDur < 1440 && Math.abs(offDur - clockDur) <= 2 ? clockDur : 0;
   const ends: {
     key: "on" | "off";
     s: RawStop;
     planned: number;
     e: TripEnd | null;
-    label: Key;
     hist: StopHistory;
   }[] = [
     {
       key: "on",
       s: recs.a,
       planned: recs.a[1] as number,
-      e: run?.on ?? null,
-      label: "live.dep",
+      e: reading?.on ?? null,
       hist: stopHistory(idx, recs.a, "on", t),
     },
     {
       key: "off",
       s: recs.b,
       planned: recs.b[2] as number,
-      e: run?.off ?? null,
-      label: "live.arr",
+      e: reading?.off ?? null,
       hist: stopHistory(idx, recs.b, "off", t),
     },
   ];
-  const offHist = ends[1].hist,
-    abroadHere = ends.some((x) => countryOf(idx, x.s[0]) !== null);
+
   const srcs = [
     ...new Set(
       ends
@@ -261,17 +204,18 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
   ];
   const credits = [
     ...new Set([
-      ...(run ? [abroadHere ? "DB, Transitous" : "DB"] : abroadHere ? ["Transitous"] : []),
+      ...ends.flatMap(({ e }) => e && reported(e) ? [e.src === "db" ? "DB" : "Transitous"] : []),
       ...srcs.map((cc) => SOURCE_SHORT[cc]),
     ]),
   ];
-  const expectTime =
-    !run && offHist.kind === "data" && offHist.avg >= 1
-      ? clock((recs.b[2] as number) + Math.round(offHist.avg))
-      : null;
+  const failed = ans && !ans.ok && ans.error !== "disabled";
+  const missing = (reading && !run) || failed;
+  const nextDay = reading?.on && reading.off
+    ? reading.off.pt.slice(0, 6) > reading.on.pt.slice(0, 6)
+    : ends[1].planned < ends[0].planned;
 
   return (
-    <section className="livenow trip" aria-labelledby="trip-h" data-state={run ? "live" : "plan"}>
+    <section tabIndex={-1} className="livenow trip" aria-labelledby="trip-h" data-state={run ? "live" : "plan"}>
       <div className="tr-top">
         <p className="ln-head" id="trip-h">
           {run ? <span className="ln-dot" aria-hidden="true" /> : null}
@@ -303,7 +247,9 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
           </div>
         ) : null}
       </div>
-      {!run && ans?.ok && !liveOff ? (
+      {!ans ? <p className="tr-when" role="status">{t("check.loading")}</p> : null}
+      {missing ? <p className="tr-when">{t(failed ? "live.unavailable" : "check.noLive")}</p> : null}
+      {!reading && ans?.ok ? (
         <p className="tr-when">
           {next?.daysKnown
             ? t("trip.liveNext", {
@@ -317,72 +263,42 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
       {run?.inbound && run.on ? (
         <Inbound ib={run.inbound} dep={run.on.pt} depLate={run.on.live ? run.on.late : null} t={t} />
       ) : null}
-      <div className="tr-cols" aria-hidden="true">
-        <span>{run ? t("trip.colLive") : t("trip.colPlan")}</span>
-        <span>{t("trip.colUsual")}</span>
+      <p className="ln-head">{t(run ? "trip.colLive" : reading ? "trip.colPlan" : "check.usual")}</p>
+      <div className="journey">
+        {ends.map(({ key, s, planned, e }) => (
+          <JourneyEnd key={key} t={t} end={key} station={shortStation(idx.raw.stations[s[0]])}
+            planned={e?.pt ?? null} usualTime={clock(planned)}
+            late={e?.late} platform={e?.plat} changed={e?.platChanged} cancelled={e?.canc}
+            live={!!run} nextDay={key === "off" && nextDay}
+            unavailable={reported(e) ? undefined : t("trip.liveNone")} />
+        ))}
       </div>
-      <div className="tr-legs">
-        {ends.map(({ key, s, planned, e, label, hist }) => {
-          const st = e ? statusText(e, t) : null,
-            plat = e?.plat && !e.canc ? t("live.plat", { p: e.plat }) : "";
-          return (
-            <div className="ln-leg" key={key} data-end={key}>
-              <div className={hist.kind === "data" ? "tr-row" : "tr-row tr-row-empty"}>
-                <div className="tr-left">
-                  <p className="ln-where">
-                    <span className="visually-hidden">{t(label)} </span>
-                    <b className="tr-clock num">{e ? clockOf(e.pt) : clock(planned)}</b>{" "}
-                    <span className="tr-st">{shortStation(idx.raw.stations[s[0]])}</span>
-                    {plat ? <span className="ln-plat"> · {plat}</span> : null}
-                  </p>
-                </div>
-                <div className="ln-hist">
-                  {hist.kind === "data" ? (
-                    <>
-                      <span className="visually-hidden">{t("trip.colUsual")}: </span>
-                      <b className="tr-avg num" style={{ ["--c" as string]: delayColor(hist.avg) }}>
-                        {hist.avg < 0
-                          ? t("trip.histEarly", { x: fmt1(-hist.avg, lang) })
-                          : t("list.avg", { x: fmt1(hist.avg, lang) })}
-                      </b>
-                      <small className="tr-sub">
-                        {t("list.late15", { pct: fmtShare(hist.latePct, lang) })}
-                      </small>
-                      {hist.cancPct !== null ? (
-                        <small className="tr-sub">
-                          {t("trip.histCancShort", { canc: fmtShare(hist.cancPct, lang) })}
-                        </small>
-                      ) : null}
-                    </>
-                  ) : (
-                    <small className="tr-empty">{hist.text}</small>
-                  )}
-                </div>
-              </div>
-              {e?.platChanged && e.plat && !e.canc ? (
-                <p className="ln-platnew">{t("live.platChanged", { p: e.plat })}</p>
-              ) : null}
-              {st ? (
-                <p
-                  className={
-                    !e?.live && !e?.canc
-                      ? "ln-status ln-unknown"
-                      : st.quiet
-                        ? "ln-status ln-quietst"
-                        : "ln-status"
-                  }
-                  style={{ ["--c" as string]: st.color }}
-                >
-                  {st.text}
-                </p>
-              ) : run ? (
-                <p className="ln-status ln-unknown">{t("trip.liveNone")}</p>
-              ) : null}
-            </div>
-          );
-        })}
+      {run || credits.length > 0 ? (
+        <p className="ln-src">
+          {run ? t("trip.updated", { time: clockOf(run.asOf) }) : ""}
+          {run && credits.length > 0 ? " · " : ""}
+          {credits.join(" · ")}
+        </p>
+      ) : null}
+      <div className="stop-history">
+        <p className="ln-head">{t("trip.colUsual")}</p>
+        {ends.map(({ key, s, hist }) => (
+          <div className="ln-hist" key={key}>
+            <span>{shortStation(idx.raw.stations[s[0]])}
+              <small>{t(key === "off" || (hist.kind === "data" && hist.isArrAtDep) ? "live.arr" : "live.dep")}</small>
+            </span>
+            {hist.kind === "data" ? (
+              <span>
+                <b className="num">{hist.avg < 0
+                  ? t("trip.histEarly", { x: fmt1(-hist.avg, lang) })
+                  : t("list.avg", { x: fmt1(hist.avg, lang) })}</b>
+                <small>{t("list.late15", { pct: fmtShare(hist.latePct, lang) })}</small>
+                {hist.cancPct !== null ? <small>{t("trip.histCancShort", { canc: fmtShare(hist.cancPct, lang) })}</small> : null}
+              </span>
+            ) : <small>{hist.text}</small>}
+          </div>
+        ))}
       </div>
-      {expectTime ? <p className="tr-expect">{t("trip.expectArr", { time: expectTime })}</p> : null}
       {run && apiOn && apiOff && (run.on?.canc || run.off?.canc || (run.off?.live && (run.off.late ?? 0) >= 60)) ? (
         <p className="tr-claim">
           <TrackedLink
@@ -401,21 +317,15 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
           </TrackedLink>
         </p>
       ) : null}
-      {run || credits.length > 0 ? (
-        <p className="ln-src">
-          {run ? t("trip.updated", { time: clockOf(run.asOf) }) : ""}
-          {run && credits.length > 0 ? " · " : ""}
-          {credits.join(" · ")}
-        </p>
-      ) : null}
     </section>
   );
 }
 
 export function TripOrLive({ train, lang, fallback }: { train: string; lang: Lang; fallback: ReactNode }) {
   const { trip, valid } = useValidTrip(train);
-  if (trip === undefined || (trip && valid === null)) return null;
-  return trip && valid ? <TripEnds train={train} lang={lang} trip={trip} /> : <>{fallback}</>;
+  if (trip === undefined || (trip && valid === null))
+    return <p className="train-loading" role="status">{makeT(lang)("check.loading")}</p>;
+  return trip && valid ? <TripEnds key={tripQuery(trip)} train={train} lang={lang} trip={trip} /> : <>{fallback}</>;
 }
 
 export function WholeTrainDivider({

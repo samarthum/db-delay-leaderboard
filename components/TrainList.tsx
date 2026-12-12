@@ -385,7 +385,7 @@ export function NearTime({
       window.removeEventListener("gp:url", read);
     };
   }, []);
-  const board = useSharedBoard();
+  const board = useSharedBoard(from, to);
   const byGap =
     time === null
       ? []

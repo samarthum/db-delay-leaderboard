@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { clockAfter, clockOf, type LiveRun } from "@/components/LiveNow";
+import type { LiveRun } from "@/components/LiveNow";
+import { clockAfter, clockOf } from "./liveClock";
 import type { T } from "./t";
 
-export type LiveNowAnswer = { run: LiveRun; from: string; to: string };
+export type LiveNowAnswer = { run: LiveRun; from: string; to: string; query?: string };
 const shown = new Map<string, LiveNowAnswer>(),
   subs = new Set<() => void>();
 const subscribe = (f: () => void) => (subs.add(f), () => subs.delete(f));

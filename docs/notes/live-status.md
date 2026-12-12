@@ -1,12 +1,33 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Live status on route pages (on `main` since 31 Oct 2026; switched ON in Vercel at 16:06 UTC the same day)
 
+## Individual train checks (12 December 2026, local branch)
+
+- `useLiveFeed` shares a request only for identical URLs. While visible, it polls every minute with a
+  15-second timeout. Hiding the tab aborts the request. Returning refreshes the answer and drops readings
+  fetched more than 90 seconds ago. A failed refresh clears the old forecast and its share text.
+- On eligible domestic runs, opening `RunStops` requests `?train=ICE%20787&calls=1`. The server finds
+  the DB run again, looks up the origin, then accepts exactly one matching German Transitous departure
+  by train and planned date and time. The trip must match the origin and destination and, when available,
+  DB's scheduled arrival. The client also checks the origin and departure against the visible run.
+  A mismatch leaves the summary intact. No user-supplied trip IDs are accepted.
+- DB supplies the endpoint clocks where available. Intermediate estimates require a real-time leg and
+  `PREDICTED` on that event. A `PROPAGATED` delay does not qualify. Only the next scheduled arrival is
+  marked. The board uses the existing Transitous allowance of 20 calls per minute per instance, a
+  12-hour origin cache and 45-second trip and stop caches. Recheck with `tests/unit/live-train-variants.mjs`.
+- `getPageStops` takes one train from the merged stop data created by `scripts/copy-search.mjs`.
+  `OwnStops` uses departure for boarding, arrival for alighting. These are usual times across runs.
+  A validated `?on=&off=` takes precedence over the whole run. A trip needs at least one reported end
+  for a live label and a reported arrival for a live arrival share. Otherwise the shared link keeps the
+  chosen stops. `tests/e2e/train-check.mjs` exercises both paths. Search uses `loadRouteStops` to avoid
+  offering retired numbers from the archive. Claims still use the complete archive.
+
 ## What exists
 - `api/live.js`: root Vercel Function (Node CJS, like `api/scribe-token.js`). `GET /api/live/?from=<site station name>&to=<site station name>` returns the long-distance trains (ICE IC EC ECE RJ RJX TGV FLX) leaving A for B in the next 2 h: planned departure, delay at A, platform (and whether it changed), cancellation, and the delay or cancellation at B. Source: DB Timetables API, `/plan/<eva>/<yyMMdd>/<hh>` for the schedule and `/fchg/<eva>` for changes, joined on the trip id (the id minus its trailing `-<stop index>`). The route comes from `ppth` (planned path) of the departure: B must be in it.
 - Switches: `LIVE_ENABLED=1`, `DB_CLIENT_ID`, `DB_API_KEY` in Vercel env (Production). Off or missing = 200 `{ok:false,error:"disabled"}` and the page shows NO live block (nothing to fix in preview deploys). The key never leaves the function.
 - Protection against the 60 calls/min Free plan: CDN `s-maxage=45` (no stale-while-revalidate: the browser would refetch in the background, doubled requests and 90 s old data), per-instance caches (plan hour 20 min, changes 45 s), a 40-calls-per-minute ceiling answering `busy`, 429 from DB pauses calls for 30 s. Only stations in `data/live-stations.json` are accepted (no open proxy).
 - `data/live-stations.json` (76 stations of the route pages -> EVA + DB's own spelling) from `scripts/live_stations.py` (about 5 min, 1.1 s between calls; writes only if every station resolves). DB spells some stations differently (`Münster(Westf)Hbf`, `Frankfurt(Main)Hbf`, `Frankfurt(M) Flughafen Fernbf`, `Freiburg(Breisgau) Hbf`, `Halle(Saale)Hbf`, `Hamm(Westf)Hbf`, `Minden(Westf)`, `Köln Messe`, `Siegburg`, `Singen(Hohentwiel)`): the `PATTERN` table in the script holds them; /station/<pattern> answers 404, not an empty list, for unknown names, and plain "Frankfurt Hbf" finds only the S-Bahn level (8098105).
-- `components/LiveBoard.tsx` (client island above "Next-to-time" on `RoutePage`): fetches once, refreshes every 60 s while the tab is visible, keeps the last good answer when a refresh fails, renders nothing until the function answers. Strings `lib/dict/{en,de}/live.ts` (`live.*`, `footer.live`); credits line on How we measure.
+- `components/LiveBoard.tsx` (client island above "Next-to-time" on `RoutePage`): fetches once, refreshes every 60 s while the tab is visible, clears a failed refresh, renders nothing until the function answers. Strings `lib/dict/{en,de}/live.ts` (`live.*`, `footer.live`); credits line on How we measure.
 
 ## Single trains and saved trains (on main)
 - `GET /api/live/?train=ICE%201541`: looks the train up in `data/live-trains.json` (`scripts/live_trains.py`, ~1 min: per train number over the last 2 months EVERY variant (origin+destination+departure time, MIN_RUNS=3 runs, times within 10 min merged) with its weekday bitmask and median minutes: item 0-7 = the main variant, item 8 = list of the others (ICE 624 ends in Düsseldorf, Köln or Essen on different days; the old single-pattern 50% rule dropped it, and ~140 numbers like it); only stations in live-stations.json, joined on the site's short name, minus the NO-LONG list). `runsNow()` lists the variants whose window is open (nearest first; up to 3 origins tried until DB has the trip); `/plan` of the origin for the departure hour finds the trip (match `tl c=` type AND `n=` number), `destOf()` picks the last station of TODAY's trip from that departure's `ppth` among the variants' end stations, `/fchg` at both ends gives delays; destination planned arrival from its plan hour (±20 min near hour edges). Trains from abroad use only the main variant (their `lead` was measured against it; live_trains.py keeps it first). Test: `tests/unit/live-train-variants.mjs` (mock DB, fixed clock). Window: 3 h before departure to 90 min after arrival, today's or yesterday's start, weekday bit must be set. Answer `{run:null}` outside the window.
@@ -15,7 +36,7 @@
 - Station departure boards (`GET /api/live/?station=<site station name>`): returns up to `MAX_STATION_ROWS = 10` long-distance departures leaving that station within `-2..120` min, sorted by planned departure time, with changed-path (`cpth`) fallback to `ppth` for destination, platform changes, delays, and cancellations. Uses the same per-instance `plan` (4 hours) + `changes` cache (5 DB calls cold per station) and `s-maxage=45` CDN cache; rejects prototype keys (`Object.hasOwn`) and `NO_LONG` stations with `400`. UI: `components/StationLiveBoard.tsx` on the 74 live-covered station pages (`/station/[slug]` & `/de/bahnhof/[slug]`). Unit test: `tests/unit/live-station.mjs`.
 - Coverage: ~840 trains (about half of searchable long-distance trains, 34 of 50 train pages); rare, irregular and foreign-origin trains have no lookup, so the box simply doesn't show.
 - Gaps in DB's feed: a destination plan hour can be empty (Berlin Gesundbrunnen late evening), and an arriving train can be missing from a station's plan hour; show no line rather than a guess.
-- UI: `components/LiveNow.tsx` (`useLiveRun`, refresh 60 s while visible, renders nothing until found), `SaveButton` + `lib/saved.ts` (localStorage `gp-saved-v1`, max 8, `gp:saved` event), `YourTrains` on home (max 4 live lookups per visit to protect the 60 calls/min budget).
+- UI: `components/LiveNow.tsx` (`useLiveAnswer`, refresh 60 s while visible), `SaveButton` + `lib/saved.ts` (localStorage `gp-saved-v1`, max 8, `gp:saved` event), `YourTrains` on home (max 4 live lookups per visit to protect the 60 calls/min budget).
 - Change trains live (`?at=<station>&a=<train>&ta=<min>[&b=<train>&tb=<min>]`, `lib/liveChange.ts`): A's live arrival at the change station, B's live departure, spare minutes; answers only when A's planned arrival is 1 h ago..4 h ahead. "Days like today" uses per-pair bins of A's arrival delay (`LATE_BINS` in connections.py and liveChange.ts must match), widened to neighbours until >= 8 days, at most 3 bins in all (a 4-bin widening printed "16–60 min", which no rider reads as "like today"). UI and data rules: `change-trains.md` (Live section).
 
 ## Every searched train, next run, trains from abroad (950fb9b, c6f9bfe, 1 Nov 2026)

@@ -167,6 +167,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
             {r.rank !== null ? ` ${t("route.rankLine", { n: r.rank, total: all.leagueSize })}` : ""}
           </p>
           <NearTime rows={nearRows} from={r.from} to={r.to} lang={lang} />
+          <LiveBoard from={r.from} to={r.to} lang={lang} trainHrefs={liveSlugs} />
           <Figure
             avg={r.avg}
             pct={r.late}
@@ -175,7 +176,6 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
             sentence={<Rich text={t("fig.route", { to: r.to })} />}
             basis={t("home.networkBasis", { trips: fmtInt(r.trips, lang), span })}
           />
-          <LiveBoard from={r.from} to={r.to} lang={lang} trainHrefs={liveSlugs} />
           <section className="blk" aria-labelledby="trains">
             <h2 id="trains">{t("route.trains.heading")}</h2>
             <TrainList rows={trainRows} lang={lang} />

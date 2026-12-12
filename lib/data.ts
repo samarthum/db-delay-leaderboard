@@ -351,3 +351,28 @@ export function getLast7AsOf(): string {
   } catch {}
   return getStats().generatedAt;
 }
+
+// copy-search merges the foreign timetable and history before the static export.
+// Remap only the stations of this number, keeping the same indices for every consumer.
+const trainTimetables = memo(() => {
+  const raw: import("./routeSearch").StopsRaw = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "public", "search", "stops.json"), "utf8"),
+  );
+  return { raw, byName: new Map(raw.trains.map((r) => [r[0] + " " + r[1], r])) };
+});
+
+export function getPageStops(name: string): import("./routeSearch").StopsRaw {
+  const { raw, byName } = trainTimetables();
+  const tr = byName.get(name);
+  const stations: string[] = [];
+  const abroad: Record<string, string> = {};
+  const stops = tr?.[2].map(([id, ...rest], i): import("./routeSearch").RawStop => {
+    stations.push(raw.stations[id]);
+    if (raw.abroad?.[id]) abroad[i] = raw.abroad[id];
+    return [i, ...rest];
+  });
+  return {
+    window: raw.window, params: raw.params, sources: raw.sources, stations, abroad, foreign: [],
+    trains: tr && stops ? [[tr[0], tr[1], stops]] : [],
+  };
+}

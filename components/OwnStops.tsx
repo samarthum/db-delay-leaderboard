@@ -5,9 +5,10 @@ import { softGo } from "@/lib/deploy";
 import { useEffect, useRef, useState } from "react";
 import { route, type Lang } from "@/lib/i18n";
 import { timeParam } from "@/lib/routePage";
-import { clock, countryOf, type RawStop } from "@/lib/routeSearch";
+import { clock } from "@/lib/routeSearch";
 import { routeSlug, shortStation } from "@/lib/routeSlug";
-import { loadRouteTable, loadStops } from "@/lib/searchClient";
+import { loadRouteTable } from "@/lib/searchClient";
+import { usePageStops, useStops } from "./TrainStops";
 import { makeT } from "@/lib/t";
 import { tripRecords, useTripParams } from "./TripEnds";
 
@@ -16,15 +17,14 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
     router = useRouter(),
     stepRef = useRef<HTMLParagraphElement>(null),
     trip = useTripParams();
-  const [open, setOpen] = useState(false),
-    [stops, setStops] = useState<{ name: string; time: number | null; abroad: boolean }[] | null>(null);
-  const [on, setOn] = useState<number | null>(null),
-    [hasValidTrip, setHasValidTrip] = useState(false),
-    [onTrainPage, setOnTrainPage] = useState(false);
-
+  const [open, setOpen] = useState(false), [on, setOn] = useState<number | null>(null);
+  const idx = useStops(), onTrainPage = Boolean(usePageStops());
+  const stops = idx?.raw.trains.find((x) => x[0] + " " + x[1] === train)?.[2];
+  const hasValidTrip = idx && trip && tripRecords(idx, train, trip.on, trip.off);
   useEffect(() => {
-    setOnTrainPage(/^\/(?:de\/zug|train)\//.test(window.location.pathname));
-  }, []);
+    setOpen(false);
+    setOn(null);
+  }, [train, trip?.on, trip?.off]);
   useEffect(() => {
     const toggle = () => {
       setOn(null);
@@ -40,58 +40,33 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
     window.addEventListener("gp:own-open", toggle);
     return () => window.removeEventListener("gp:own-open", toggle);
   }, []);
-  useEffect(() => {
-    let alive = true;
-    const [type, num] = train.split(" ");
-    loadStops().then(
-      (idx) => {
-        const runs = idx.raw.trains
-          .filter((x) => x[0] === type && x[1] === num)
-          .sort((a, b) => b[2].length - a[2].length);
-        if (!alive) return;
-        setHasValidTrip(Boolean(trip && tripRecords(idx, train, trip.on, trip.off)));
-        if (runs[0])
-          setStops(
-            runs[0][2].map((s: RawStop) => ({
-              name: idx.raw.stations[s[0]],
-              time: s[1] ?? s[2],
-              abroad: countryOf(idx, s[0]) !== null,
-            })),
-          );
-      },
-      () => undefined,
-    );
-    return () => {
-      alive = false;
-    };
-  }, [train, trip]);
-
-  if (!stops || stops.length < 3) return null;
+  if (!idx || !stops || stops.length < 2) return null;
+  const name = (i: number) => idx.raw.stations[stops[i][0]];
   function pick(i: number) {
-    if (on === null) return setOn(i);
+    if (on === null) {
+      setOn(i);
+      requestAnimationFrame(() => document.querySelector(".own-on")?.scrollIntoView({ block: "center" }));
+      return;
+    }
     if (i <= on || !stops) return;
-    const a = stops[on],
-      b = stops[i],
-      time = a.time;
-    const stay = () => {
-      window.history.pushState(
-        null,
-        "",
-        `${window.location.pathname}?${new URLSearchParams({ on: a.name, off: b.name })}`,
-      );
+    const a = { name: name(on) }, b = { name: name(i) }, time = stops[on][1];
+    if (onTrainPage) {
+      window.history.pushState(null, "", window.location.pathname + "?" +
+        new URLSearchParams({ on: a.name, off: b.name }));
       window.dispatchEvent(new Event("gp:url"));
       setOpen(false);
       setOn(null);
-      requestAnimationFrame(() =>
-        document.querySelector(".trip")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      );
-    };
-    if (hasValidTrip && onTrainPage) return stay();
+      requestAnimationFrame(() => {
+        const panel = document.querySelector<HTMLElement>(".trip");
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView({ block: "start" });
+      });
+      return;
+    }
     loadRouteTable().then((table) => {
       const slug = routeSlug(a.name, b.name);
       if (table[slug])
         softGo(router, route(lang, "route", slug) + (time !== null ? `?t=${timeParam(time)}` : ""));
-      else if ((a.abroad || b.abroad) && onTrainPage) stay();
       else
         softGo(
           router,
@@ -105,8 +80,8 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
   return (
     <section className="own" aria-labelledby="own-h">
       {!hideToggle ? (
-        <button type="button" className="own-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span id="own-h">{t("own.toggle")}</span>
+        <button type="button" className="own-toggle" aria-expanded={open} onClick={() => { setOn(null); setOpen(!open); }}>
+          <span id="own-h">{t("check.stops")}</span>
         </button>
       ) : null}
       {open ? (
@@ -120,28 +95,36 @@ export function OwnStops({ train, lang }: { train: string; lang: Lang }) {
           >
             {on === null
               ? t("own.stepOn", { train })
-              : t("own.stepOff", { from: shortStation(stops[on].name) })}
+              : t("own.stepOff", { from: shortStation(name(on)) })}
             {on !== null ? (
               <button type="button" className="own-reset" onClick={() => setOn(null)}>
                 {t("own.reset")}
               </button>
             ) : null}
           </p>
+          <p className="own-hint">{t(on === null ? "check.usualDep" : "check.usualArr")}</p>
           <ol className="own-list">
             {stops.map((s, i) => {
               const chosen = i === on,
-                usable = on === null ? i < stops.length - 1 : i > on;
+                departure = chosen || on === null,
+                time = departure ? s[1] : s[2],
+                afterMidnight = on !== null && i > on && time !== null && time < (stops[on][1] ?? 0),
+                usable = time !== null && (on === null
+                  ? stops.slice(i + 1).some((z) => z[2] !== null && z[8] > s[8])
+                  : i > on && s[8] > stops[on][8] && name(i) !== name(on));
               return (
-                <li key={`${s.name}${i}`}>
+                <li key={i}>
                   <button
                     type="button"
                     className={chosen ? "own-row own-on" : "own-row"}
                     disabled={!usable && !chosen}
                     aria-pressed={chosen}
-                    onClick={() => pick(i)}
+                    onClick={() => chosen ? setOn(null) : pick(i)}
                   >
-                    <span className="own-time">{s.time === null ? "" : clock(s.time)}</span>
-                    <span className="own-name">{shortStation(s.name)}</span>
+                    <span className="own-time">{time === null ? "–" : clock(time)}</span>
+                    <span className="own-name">{shortStation(name(i))}
+                      {afterMidnight ? <small>{t("check.nextDay")}</small> : null}
+                    </span>
                   </button>
                 </li>
               );
