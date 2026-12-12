@@ -1,4 +1,6 @@
 import { shardKey } from "./searchCore";
+import { shortStation } from "./routeSlug";
+import type { TripParams } from "./trip";
 
 export type End = number | "x" | null;
 export type Day = null | "x" | "?" | [End, End] | [End, End, string | null, string | null];
@@ -12,10 +14,14 @@ export interface WeekIndex {
   days: string[];
   gaps: Record<string, number[]>;
   shards: string[];
+  calls?: string[];
 }
+type StopDay = null | "?" | [string, End, End][];
+type CallShard = { asOf: string; trains: Record<string, StopDay[]> };
 export interface WeekSummary {
   arrDays: number;
   arrAvg: number | null;
+  late6: number;
   late15: number;
   cancelled: number;
   elsewhere: number;
@@ -25,6 +31,7 @@ export interface WeekSummary {
 
 let indexP: Promise<WeekIndex | null> | null = null;
 const shardP = new Map<string, Promise<Record<string, TrainWeek>>>();
+const callsP = new Map<string, Promise<CallShard>>();
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(path);
@@ -41,10 +48,23 @@ export function loadWeekIndex(): Promise<WeekIndex | null> {
 
 export async function loadTrainWeek(
   train: string,
+  trip?: TripParams,
 ): Promise<{ index: WeekIndex; week: TrainWeek | undefined } | null> {
   const index = await loadWeekIndex();
   if (!index) return null;
   const key = shardKey(train.split(" ")[1] ?? "");
+  if (trip) {
+    if (!index.calls?.includes(key)) return { index, week: undefined };
+    let calls = callsP.get(key);
+    if (!calls) {
+      calls = getJson<CallShard>(`/last7/calls-${key}.json`);
+      callsP.set(key, calls);
+      calls.catch(() => callsP.delete(key));
+    }
+    const data = await calls, days = data.trains[train];
+    if (data.asOf !== index.asOf) return null;
+    return { index, week: days && tripWeek(days, trip) };
+  }
   if (!index.shards.includes(key)) return { index, week: undefined };
   let p = shardP.get(key);
   if (!p) {
@@ -53,6 +73,24 @@ export async function loadTrainWeek(
     p.catch(() => shardP.delete(key));
   }
   return { index, week: (await p)[train] };
+}
+
+// Both events must belong to one ordered run. Never join separate dates or
+// use the terminus as a substitute when a stop is missing or ambiguous.
+export function tripWeek(days: StopDay[], { on, off }: TripParams): TrainWeek | undefined {
+  const c = days.map((day): Day => {
+    if (!Array.isArray(day)) return day;
+    const find = (name: string) => {
+      const exact = day.filter(([s]) => s === name);
+      const matches = exact.length ? exact : day.filter(([s]) => shortStation(s) === shortStation(name));
+      return matches.length === 1 ? matches[0] : null;
+    };
+    const a = find(on), b = find(off);
+    if (!a || !b || day.indexOf(a) >= day.indexOf(b) || a[1] === null || b[2] === null) return "?";
+    // A train reaching the destination after skipping boarding was unusable for this trip.
+    return [a[1], a[1] === "x" && b[2] !== "x" ? null : b[2]];
+  });
+  return c.some(Array.isArray) ? { o: on, d: off, c } : undefined;
 }
 
 export function summarise(cells: Day[]): WeekSummary {
@@ -75,6 +113,7 @@ export function summarise(cells: Day[]): WeekSummary {
   return {
     arrDays: arr.length,
     arrAvg: arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null,
+    late6: arr.filter((x) => x >= 6).length,
     late15: arr.filter((x) => x >= 15).length,
     cancelled,
     elsewhere,

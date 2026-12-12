@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { JourneyEnd } from "./JourneyEnd";
+import { LastWeek } from "./LastWeek";
 import { useLiveFeed } from "./useLiveFeed";
 import { usePageStops, useStops } from "./TrainStops";
 import { publishLive } from "@/lib/liveShare";
@@ -355,19 +356,32 @@ export function TripOrLive({ train, lang, fallback, changes = [] }: {
   );
 }
 
-export function WholeTrainDivider({
+export function TrainWeekHistory({
   train,
   from,
   to,
   lang,
+  compact,
+  endsAbroad,
+  startsAbroad,
 }: {
   train: string;
   from: string;
   to: string;
   lang: Lang;
+  compact?: boolean;
+  endsAbroad: boolean;
+  startsAbroad: boolean;
 }) {
   const { trip, valid } = useValidTrip(train);
+  if (trip === undefined || valid === null) return null;
   return trip && valid ? (
-    <p className="tr-scope">{makeT(lang)("trip.wholeTrain", { train, from, to })}</p>
-  ) : null;
+    <>
+      <LastWeek key={tripQuery(trip)} train={train} trip={trip} lang={lang} compact />
+      <p className="tr-scope">{makeT(lang)("trip.wholeTrain", { train, from, to })}</p>
+    </>
+  ) : (
+    <LastWeek key={train} train={train} lang={lang} origin={from} dest={to}
+      compact={compact} endsAbroad={endsAbroad} startsAbroad={startsAbroad} />
+  );
 }

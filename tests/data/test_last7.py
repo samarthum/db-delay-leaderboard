@@ -54,6 +54,20 @@ def test_usual_ends_are_named():
         assert (st[DOC["trains"][unit][0]], st[DOC["trains"][unit][1]]) == (o, d), unit
 
 
+def test_intermediate_stop_direction_order_and_independent_check():
+    day = DOC["calls"]["ICE 100"][0]
+    assert [(DOC["stations"][s], dep, arr) for s, dep, arr in day] == [
+        ("Köln Hbf", 2, None),
+        ("Frankfurt (Main) Hbf", 6, 5),
+        ("München Hbf", None, 8),
+    ]
+    assert DOC["calls"]["ICE 400"][4] == "?"
+    bad = json.loads(OUT.read_text(encoding="utf-8"))
+    bad["calls"]["ICE 100"][0][1][2] += 1
+    no = verify(bad, "bad-stop.json")
+    assert no.returncode == 1 and "ICE 100 2026-10-24: stops" in no.stdout, no.stdout
+
+
 def test_regional_and_replacement_trains_are_left_out():
     assert "RE 5" not in DOC["trains"] and "ICE 9500" not in DOC["trains"]
 

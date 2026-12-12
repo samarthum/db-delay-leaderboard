@@ -12,10 +12,9 @@ import { Arrow } from "../Arrow";
 import { foreignOrigin, shownOrigin } from "@/lib/origins";
 import { Figure } from "../Figure";
 import { LiveNow } from "../LiveNow";
-import { TripOrLive, WholeTrainDivider } from "../TripEnds";
+import { TripOrLive, TrainWeekHistory } from "../TripEnds";
 import { SaveButton } from "../PageTools";
 import { OwnStops } from "../OwnStops";
-import { LastWeek } from "../LastWeek";
 import { WeekdayBars } from "../WeekdayBars";
 import { remember } from "@/lib/recent";
 import { Rich } from "../Rich";
@@ -171,17 +170,11 @@ export function SearchResult({
             }
           />
           <OwnStops train={name} lang={lang} />
-          <WholeTrainDivider
+          <TrainWeekHistory
             train={name}
             from={shortStation(shownOrigin(name, unit.origin))}
             to={shortStation(unit.dest)}
             lang={lang}
-          />
-          <LastWeek
-            train={name}
-            lang={lang}
-            origin={shortStation(shownOrigin(name, unit.origin))}
-            dest={shortStation(unit.dest)}
             endsAbroad={abroadEnd}
             startsAbroad={Boolean(fOrigin)}
           />

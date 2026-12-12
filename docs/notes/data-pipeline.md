@@ -187,18 +187,31 @@ with the numbers already on the site beats a stricter rule nobody else applies. 
 Every long-distance number seen in the week is in it, so every card (not only the 50 train pages) has it. Measured
 with a synthetic week at full scale (1,732 trains, the real station list): 124 kB, 40 kB gzip. `copy-search.mjs` splits
 it into `public/last7/<first two digits>.json` (~1-2 kB each, like the search shards) plus `index.json`; a missing file
-gives an empty index (no 404 in the console). Per-stop 7-day data for the "Getting on or off at another stop?" picker
-was left out: ~10-15 stops per train would make it ~10x bigger (~1.2 MB, 400 kB gzip) for a fold few open; the block
-says it is for the whole run and names both stops.
+gives an empty index (no 404 in the console).
+
+### Seven days at the selected stops (12 December 2026)
+The additional `calls` map records seven days per train in the same file and uses the same service day,
+earliest run, cancellation, gap, deduplication and ordering rules as the endpoint rows. Each day is null
+(no run), "?" (gap), or an ordered list of [station index, departure, arrival]. Station ids for intermediate
+stops follow the existing ids. The initial week ending 10 December kept every existing endpoint cell.
+Only trip views request `public/last7/calls-NN.json`, with NN from the first two digits. A date mismatch
+with the index hides the result. International endpoint supplements apply only to the whole-train view.
+
+`tripWeek` in `lib/last7.ts` needs two unique stops in order and both events. A missing, repeated or reversed
+pair produces a gap. A cancellation at boarding excludes the arrival from that trip's average. A cancelled
+arrival still leaves the boarding time visible. Negative arrival delays contribute zero minutes. Counts at
+6 and 15 minutes share the same denominator of measured arrivals. With fewer than two, use the existing
+one-day or no-arrivals sentence. The whole-train claim shortcuts use terminal data, so they remain in
+the whole-train view. Run `tests/e2e/train-check.mjs` for the switch between views.
 
 ### Verify
-`tests/data/verify_last7.py` re-derives the window, the missing hours and every cell for a sample (all train pages,
-every train with a cancellation or "?", a spread of the rest) with regular expressions and plain dicts (no lxml, no
+`tests/data/verify_last7.py` re-derives the window, the missing hours and every endpoint and intermediate stop for a sample (all train pages,
+a sample with cancellations or "?", a spread of the rest) with regular expressions and plain dicts (no lxml, no
 DuckDB), and the workflow refuses to commit on any difference. `tests/data/compare_monthly.py` (pull requests only, a
 separate job) checks the rule itself against piebro's monthly file; on the fixture, piebro's own
 `parse_monthly_xml.py` + `create_monthly_data_release.py` agree with last7.py on 79 of 79 ride ends. `scripts/last7.py --check` gates the commit: 7
 consecutive days, asOf at most 4 days old and never older than the committed one, 600+ trains, 3+ days with 300+
-measured runs (relaxed from 5 in Dec 2026 so a multi-day upstream fetch outage does not freeze the strip once fetches resume), under 400 kB.
+measured runs (relaxed from 5 in Dec 2026 so a multi-day upstream fetch outage does not freeze the strip once fetches resume), under 400 kB for endpoint data and 2 MB overall.
 
 ## Per-train compensation counts (3 Dec 2026)
 - `scripts/compensation.py` adds `trains {"<type> <number>": [measured, n60, n120]}` to `data/compensation.json` (delay at

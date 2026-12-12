@@ -1,7 +1,7 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Change trains ("Will my connection work?", /change, /de/umsteigen)
 
-## Train check branch, 12 December 2026
+## Train check, 12 December 2026
 
 - `TripOrLive` links to Change trains for incoming trains with measured pairs. When a rider chooses stops,
   the shortcut only appears at an arrival station with pairs for that train. It carries the full station

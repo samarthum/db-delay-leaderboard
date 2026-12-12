@@ -1,7 +1,7 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Live status on route pages (on `main` since 31 Oct 2026; switched ON in Vercel at 16:06 UTC the same day)
 
-## Individual train checks (12 December 2026, local branch)
+## Individual train checks (12 December 2026)
 
 - `useLiveFeed` shares a request only for identical URLs. While visible, it polls every minute with a
   15-second timeout. Hiding the tab aborts the request. Returning refreshes the answer and drops readings

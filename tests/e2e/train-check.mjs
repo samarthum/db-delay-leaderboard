@@ -1,6 +1,7 @@
 // Run against tests/tools/serve.mjs. Fixed wall times and local responses only.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { days } from '../fixtures/last7.mjs';
 
 const base = process.env.BASE || 'http://127.0.0.1:4599';
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -23,7 +24,23 @@ try {
     const p = await browser.newPage({ viewport: { width, height: 844 }, isMobile: width < 600, hasTouch: width < 600 });
     p.setDefaultTimeout(6000);
     const errors = [], downloads = [];
-    let noData = false, offline = false, calls = 0;
+    let noData = false, offline = false, calls = 0, histories = 0;
+    const dates = days(), asOf = dates.at(-1);
+    await p.route('**/last7/index.json', r => r.fulfill({ json: {
+      days: dates, asOf, gaps: {}, shards: ['55'], calls: ['55'],
+    } }));
+    await p.route('**/last7/55.json', r => r.fulfill({ json: {
+      'ICE 550': { o: plan.from, d: plan.to, c: dates.map(() => [0, 98]) },
+    } }));
+    await p.route('**/last7/calls-55.json', r => {
+      histories++;
+      const on = ['Hannover Hbf', 4, 20], off = ['Dortmund Hbf', 30, 15];
+      const row = [
+        [on, off], [on, [off[0], 10, 6]], [on, [off[0], 4, -2]],
+        [[on[0], 'x', 7], off], [off, on], [on, on, off], [on, [plan.to, null, 98]],
+      ];
+      return r.fulfill({ json: { asOf, trains: { 'ICE 550': noData ? Array(7).fill('?') : row } } });
+    });
     p.on('pageerror', e => errors.push(e.message));
     p.on('request', r => { if (r.url().includes('/search/stops.json')) downloads.push(r.url()); });
     await p.addInitScript(() => Object.defineProperty(navigator, 'share', { value: async data => { window.payload = data; } }));
@@ -41,6 +58,7 @@ try {
     });
     await p.goto(base + whole, { waitUntil: 'networkidle' });
     assert.equal(calls, 0);
+    assert.equal(histories, 0);
     await p.click('.run-stops summary');
     if (width === 320) {
       await p.getByText('Keine Zeitangaben', { exact: false }).waitFor();
@@ -67,6 +85,18 @@ try {
     await p.waitForSelector('.trip[data-state=live]');
     assert.equal(p.url(), base + whole + trip);
     assert.equal(await p.innerText('.trip [data-end=off] .journey-clock b'), '00:44');
+    const week = p.locator('.wk[data-trip]');
+    await week.waitFor();
+    assert.match(await week.innerText(), /im Schnitt 7\s*Min/);
+    assert.match(await week.innerText(), /2 von 3 Tagen .*1 von 3/);
+    await week.locator('summary').click();
+    assert.deepEqual(await week.locator('.wk-label').allInnerTexts(), ['Abfahrt in Hannover Hbf', 'Ankunft in Dortmund Hbf']);
+    assert.equal(await week.locator('.wk-canc').count(), 1);
+    assert.equal(await week.locator('.wk-gap').count(), 6);
+    assert.equal(await week.locator('.wk-v').first().innerText(), '4');
+    assert.equal(await p.locator('.wk').count(), 1);
+    await noOverflow(p);
+    await week.locator('summary').click();
     await noOverflow(p);
     await p.click('main .savebtn');
     const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('gp-saved-v1')).de[0]);
@@ -79,6 +109,8 @@ try {
     assert.match(payload.text, /00:44/);
     await p.goBack();
     await p.waitForSelector('.run-stops');
+    await p.locator('.wk:not([data-trip])').waitFor();
+    assert.equal(await week.count(), 0);
     assert.equal(p.url(), base + whole);
     await p.goForward();
     await p.waitForSelector('.trip[data-state=live]');
@@ -103,6 +135,8 @@ try {
     noData = true;
     await p.getByRole('link', { name: 'English' }).first().click();
     await p.getByText('No live times available for these stops.').waitFor();
+    await p.getByText('No records link both stops on the same trip in these 7 days.').waitFor();
+    assert.equal(await p.locator('.wk-table').count(), 0);
     assert.equal(new URL(p.url()).search, trip);
     assert.equal(await p.locator('.trip .ln-dot, .trip .ln-status').count(), 0);
     await share.click();

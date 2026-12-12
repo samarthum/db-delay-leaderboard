@@ -223,7 +223,7 @@ console.log(
     const week = JSON.parse(await fs.readFile(path.join(ROOT, "data", "last7.json"), "utf8"));
     const abroadWeek = readJsonOpt("data/last7-abroad.json", { trains: {} });
     const name = (i) => (i == null || i < 0 ? null : week.stations[i]),
-      lShards = {};
+      lShards = {}, callShards = {};
     let mergedAbroad = 0;
     for (const [unit, [o, d, cells]] of Object.entries(week.trains)) {
       const key = (/^\d*/.exec(unit.split(" ")[1] ?? "")?.[0] ?? "").slice(0, 2) || "_";
@@ -260,6 +260,15 @@ console.log(
         }
       }
       (lShards[key] ??= {})[unit] = { o: origName, d: destName, c };
+      if (week.calls?.[unit]) {
+        (callShards[key] ??= {})[unit] = week.calls[unit].map((day) =>
+          Array.isArray(day) ? day.map(([s, dep, arr]) => [name(s), dep, arr]) : day,
+        );
+      }
+    }
+    // Keep intermediate calls off the main train-page request path.
+    for (const [key, trains] of Object.entries(callShards)) {
+      await fs.writeFile(path.join(OUT, `calls-${key}.json`), JSON.stringify({ asOf: week.asOf, trains }));
     }
     let lBytes = 0;
     for (const [key, trs] of Object.entries(lShards)) {
@@ -274,6 +283,7 @@ console.log(
         days: week.days,
         gaps: week.gaps,
         shards: Object.keys(lShards).sort(),
+        calls: Object.keys(callShards).sort(),
       }),
     );
     console.log(

@@ -16,6 +16,7 @@ import {
 } from "@/lib/last7";
 import { claimFormHref } from "@/lib/claimLink";
 import { shortStation } from "@/lib/routeSlug";
+import type { TripParams } from "@/lib/trip";
 import { makeT, type Key, type T } from "@/lib/t";
 import { TrackedLink } from "./WhatNow";
 
@@ -117,6 +118,7 @@ function Row({
 
 export function LastWeek({
   train,
+  trip,
   compact = false,
   lang,
   origin: pageOrigin,
@@ -125,6 +127,7 @@ export function LastWeek({
   startsAbroad = false,
 }: {
   train: string;
+  trip?: TripParams;
   compact?: boolean;
   lang: Lang;
   origin?: string;
@@ -138,7 +141,7 @@ export function LastWeek({
   useEffect(() => {
     let alive = true;
     setData(null);
-    loadTrainWeek(train).then(
+    loadTrainWeek(train, trip).then(
       (r) => {
         if (alive && r) {
           setData(r);
@@ -150,7 +153,7 @@ export function LastWeek({
     return () => {
       alive = false;
     };
-  }, [train]);
+  }, [train, trip]);
   if (!data || age > 7) return null;
   const stale = age > 3,
     { index, week } = data;
@@ -163,6 +166,15 @@ export function LastWeek({
       {stale ? t("wk.titleStale", { date: asOf }) : t("wk.title")}
     </h3>
   );
+  const tripTitle = trip && t("wk.trip", { from: shortStation(trip.on), to: shortStation(trip.off) });
+  if (trip && !week)
+    return (
+      <section className="wk" aria-label={tripTitle}>
+        {head}
+        <p className="wk-asof">{firstWd} – {asOf}</p>
+        <p className="wk-sum">{t("wk.missing")}</p>
+      </section>
+    );
   if (!week)
     return endsAbroad ? null : (
       <section className="wk" aria-label={t("wk.title")}>
@@ -211,7 +223,7 @@ export function LastWeek({
     if (x[3] && dest) other.push(t("wk.otherEnd", { day, st: shortStation(x[3]), usual: dest }));
   });
   // Days a rider to the train's last stop could claim for: 60+ min late there, or cancelled.
-  const claimDays = week.d
+  const claimDays = week.d && !trip
     ? index.days.filter((d, i) => {
         const c = week.c[i];
         if (c === "x") return true;
@@ -257,6 +269,7 @@ export function LastWeek({
         </tbody>
       </table>
       {other.length ? <p className="wk-fine">{t("wk.other", { list: other.join("; ") })}</p> : null}
+      {trip ? <p className="wk-fine">{t("wk.serviceDay")}</p> : null}
       <p className="wk-key" aria-hidden="true">
         <span className="wk-k">
           {t("wk.key.min")}
@@ -298,7 +311,7 @@ export function LastWeek({
   );
   const fold = compact && (s.incomplete > 0 || s.arrDays < 4 || stale);
   return (
-    <section className="wk" aria-labelledby={`wk-${train.replace(/\s/g, "-")}`}>
+    <section className="wk" data-trip={trip ? true : undefined} aria-labelledby={`wk-${train.replace(/\s/g, "-")}`}>
       {head}
       {stale ? <p className="wk-stale">{t("wk.stale", { n: age })}</p> : null}
       <p className="wk-asof">
@@ -307,9 +320,12 @@ export function LastWeek({
           : t("wk.asOf", { first: firstWd, date: asOf })}
       </p>
       <p className="wk-sum">
-        {sum}
+        {trip && s.arrDays >= 2 ? <><b>{tripTitle}</b><br />{avg}</> : sum}
         {canc ? ` ${canc}` : ""}
       </p>
+      {trip && s.arrDays >= 2 ? (
+        <p className="wk-asof">{t("wk.thresholds", { n: s.arrDays, six: s.late6, fifteen: s.late15 })}</p>
+      ) : null}
       {fold ? (
         <details className="week-fold">
           <summary>{t("check.days")}{s.incomplete ? <small>{t("check.gaps")}</small> : null}</summary>

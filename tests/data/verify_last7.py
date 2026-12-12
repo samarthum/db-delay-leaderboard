@@ -268,6 +268,8 @@ def main():
                 return None
             if s["x" + kind]:
                 return "x"
+            if not s["p" + kind]:
+                return None
             m = int(((s["cd"] - s["pd"]) if kind == "d" else (s["ca"] - s["pa"])).total_seconds() // 60)
             return m if -10 <= m <= 600 else None
 
@@ -280,13 +282,25 @@ def main():
             cell = [end_v(o, "d"), end_v(d, "a"), (o or {}).get("name"), (d or {}).get("name")]
         key = (timed[0]["unit"], t0.date())
         if key not in mine or mine[key][0] > (t0, ride):
-            mine[key] = ((t0, ride), cell)
+            calls = "?" if flagged else [
+                [s["name"], end_v(s, "d"), end_v(s, "a")]
+                for s in sorted(timed, key=lambda x: (x["pa"] or x["pd"], x["seq"]))
+                if s["name"]
+            ]
+            mine[key] = ((t0, ride), cell, calls)
 
-    st, checked, cells = doc["stations"], 0, 0
+    st, checked, cells, stops = doc["stations"], 0, 0, 0
     for unit in sorted(sample):
         o, d, row = doc["trains"][unit]
         for i, day in enumerate(days):
             got, want = row[i], mine.get((unit, day), (None, None))[1]
+            actual = doc["calls"][unit][i]
+            if isinstance(actual, list):
+                actual = [[st[s], dep, arr] for s, dep, arr in actual]
+                stops += len(actual)
+            expected = mine.get((unit, day), (None, None, None))[2]
+            if actual != expected:
+                problems.append(f"{unit} {day}: stops {actual} vs {expected}")
             if isinstance(want, list):
                 if isinstance(got, list):
                     station = lambda k, usual: (
@@ -308,7 +322,7 @@ def main():
     for (unit, _), _ in mine.items():
         if unit not in doc["trains"]:
             problems.append(f"{unit} missing from the file")
-    print(f"verify_last7: {checked} trains, {cells} day cells compared, {len(problems)} differences")
+    print(f"verify_last7: {checked} trains, {cells} day cells, {stops} stops compared, {len(problems)} differences")
     for p in problems[:40]:
         print("DIFF", p)
     sys.exit(1 if problems else 0)

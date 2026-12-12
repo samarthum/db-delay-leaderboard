@@ -111,21 +111,23 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
-## Individual train check (12 December 2026, local branch)
+## Individual train check (12 December 2026)
 
-- Built on `codex/train-check`. Both languages show today's times first, separate live readings from history,
+- Both languages show today's times first, separate live readings from history,
   and keep a rider's stops through save, share, language changes and browser navigation. The optional
   domestic timetable checks the run against DB. Search uses Berlin time and excludes unopenable train rows.
 - Added a connection check from the chosen arrival stop. The train and station are prefilled. The selected
   pair now opens on the forecast, with a share link for the exact change. Train links load one number group.
   The historical comparison uses the existing delay bins and the rider's walking allowance.
+- Choosing two stops switches the seven-day history to the rider’s trip. Only matching DB records on
+  a single service day count. Missing days, cancelled stops and a partial week remain visible.
 - After release, compare train-page visits, live shares per 1,000 train visits and returning visitors against
   the preceding two weeks with the same weekdays. Check for holiday effects and changes in search impressions.
   No new tracking was added. A local build cannot establish a traffic lift.
 - Next usability check on a phone: board in Hannover, get off in Dortmund after midnight, share with a person
   meeting the train, then reopen from home. Test a platform change and loss of signal. On ICE 787 pick
   Hamburg Dammtor to Hannover Hbf, choose ICE 545, switch to a six-minute walk and open the shared link.
-- Still open: seven days of history at the rider's own stops, matching international stop boards and
+- Still open: matching international stop boards and weekly records for foreign stops, and
   showing how often the domestic feed yields a complete timetable.
 
 ## Next (owner picks the order)
@@ -139,8 +141,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 
 ## Data gaps found by the home redesign (story: "how has my train been doing lately?")
 - ~~Last 7 days per train~~: done (item 9), from piebro's raw files (updated every 6 h), not the stopped collector.
-  Left open: per-stop 7-day data for riders getting on/off mid-route (~10x the file; the block says "whole run");
-  check the first real runs' logs for the fchg reach-back and file sizes (data-pipeline notes).
+  Selected stops now load separately. See the individual train check above.
 - ~~Latest month on the search result card~~: done & live (Nov 2026, PR #5): search record field 17 (`s-*.json`) is populated (`2026-08`..`2026-10`) and verified by `verify_monthly.py`.
 - ~~Route lists include trains running the other way~~: fixed in `scripts/routes.py`, committed `data/routes.json` has 0 backward rows, and the temporary `runsThisWay` filter was removed.
 - ~~A run's last stop by planned time~~: done (Nov 2026, owner's yes; PR #6): every first/last and previous/next stop is

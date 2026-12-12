@@ -343,6 +343,9 @@ def compute_runs(plan, fchg, days, missing):
     select ride, any_value(tt) tt, any_value(num) num,
       min(coalesce(dep_plan, arr_plan)) filter (where has_time) start_plan, max(coalesce(arr_plan, dep_plan)) filter (where has_time) end_plan,
       bool_and(arr_canc or dep_canc) filter (where has_time) all_canc,
+      list({{'station': station, 'dp': date_diff('minute', dep_plan, dep_change),
+            'ar': date_diff('minute', arr_plan, arr_change), 'xd': dep_canc, 'xa': arr_canc}}
+           order by ord) filter (where station <> '' and (dep_plan is not null or arr_plan is not null)) calls,
       arg_min({{'station': station, 'eva': eva, 'delay': date_diff('minute', dep_plan, dep_change), 'canc': dep_canc, 'seq': seq}}, ord) filter (where has_time and dep_plan is not null) dep,
       arg_max({{'station': station, 'eva': eva, 'delay': date_diff('minute', arr_plan, arr_change), 'canc': arr_canc, 'seq': seq}}, ord) filter (where has_time and arr_plan is not null) arr
     from (select *, coalesce(dep_change, arr_change) is not null has_time, epoch(coalesce(arr_plan, dep_plan, timestamp '2999-01-01'))::bigint * 100000 + seq ord
@@ -358,18 +361,20 @@ def compute_runs(plan, fchg, days, missing):
             "start": start,
             "end": end,
             "all_canc": bool(all_canc),
+            "calls": calls or [],
             "gap": (nf is not None and (dep is None or arr is None or nf < dep["seq"] or nl > arr["seq"]))
             or near_missing(missing, start, end),
             "dep": dep,
             "arr": arr,
         }
-        for ride, tt, num, start, end, all_canc, nf, nl, dep, arr in con.execute(
-            "select ride, tt, num, start_plan, end_plan, all_canc, noplan_first, noplan_last, dep, arr from runs left join holes using (ride) order by tt, num, start_plan, ride"
+        for ride, tt, num, start, end, all_canc, nf, nl, dep, arr, calls in con.execute(
+            "select ride, tt, num, start_plan, end_plan, all_canc, noplan_first, noplan_last, dep, arr, calls from runs left join holes using (ride) order by tt, num, start_plan, ride"
         ).fetchall()
     ]
 
 
 def build(runs, days, missing, as_of_snapshot):
+    calls = {}
     by_unit, stations, index, trains, doubles, day_pos = {}, [], {}, {}, 0, {d: i for i, d in enumerate(days)}
     for r in runs:
         by_unit.setdefault(r["unit"], []).append(r)
@@ -387,6 +392,7 @@ def build(runs, days, missing, as_of_snapshot):
             Counter(r["arr"]["station"] for r in rs if r["arr"] and r["arr"]["station"]).most_common(1),
         )
         o, d, cells = (o_c[0][0] if o_c else None), (d_c[0][0] if d_c else None), [None] * len(days)
+        calls[unit] = [None] * len(days)
         for r in rs:
             i = day_pos[r["day"]]
             if cells[i] is not None:
@@ -409,7 +415,17 @@ def build(runs, days, missing, as_of_snapshot):
                 if eo is not None or ed is not None:
                     cell += [eo, ed]
                 cells[i] = cell
+            calls[unit][i] = "?" if r["gap"] else r["calls"]
         trains[unit] = [sidx(o) if o else None, sidx(d) if d else None, cells]
+    # Assign the extra station ids last so the original endpoint records stay stable.
+    for row in calls.values():
+        for i, stops in enumerate(row):
+            if isinstance(stops, list):
+                row[i] = [
+                    [sidx(s["station"]), measured({"delay": s["dp"], "canc": s["xd"]}),
+                     measured({"delay": s["ar"], "canc": s["xa"]})]
+                    for s in stops
+                ]
     if doubles:
         log(f"{doubles} train numbers ran twice on one day; the earlier run is kept")
     gaps = {}
@@ -424,6 +440,7 @@ def build(runs, days, missing, as_of_snapshot):
         "gaps": gaps,
         "stations": stations,
         "trains": trains,
+        "calls": calls,
     }
 
 
@@ -446,8 +463,11 @@ def check(path, previous=None, min_trains=600, min_day_runs=300, min_good_days=3
         problems.append(
             f"only {good_days} days with {min_day_runs}+ measured runs (need {min_good_days}): {per_day}"
         )
-    if len(raw) > max_bytes:
-        problems.append(f"file is {len(raw)} bytes (limit {max_bytes})")
+    calls = doc.pop("calls", {})
+    if len(encode(doc).encode()) > max_bytes or len(raw) > 2_000_000:
+        problems.append(f"file exceeds {max_bytes} bytes for endpoints or 2 MB overall")
+    if calls.keys() != doc["trains"].keys() or any(len(row) != DAYS for row in calls.values()):
+        problems.append("missing stop histories")
     for unit, (_, _, cells) in doc["trains"].items():
         if len(cells) != len(days) or not re.match(r"^[A-Z]+ \S+$", unit):
             problems.append(f"bad record {unit}")

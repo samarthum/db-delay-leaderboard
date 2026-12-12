@@ -54,10 +54,9 @@ import { Columns, StopLine } from "../charts";
 import { BackLink, RememberPage, SaveButton, StickyTitle } from "../PageTools";
 import { TrainStopsProvider } from "../TrainStops";
 import { LiveNow } from "../LiveNow";
-import { TripOrLive, WholeTrainDivider } from "../TripEnds";
+import { TripOrLive, TrainWeekHistory } from "../TripEnds";
 import { OwnStops } from "../OwnStops";
 import { dtForTrain, untilKey } from "@/lib/dticket";
-import { LastWeek } from "../LastWeek";
 import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
@@ -284,17 +283,12 @@ function TrainHead({
             }
           />
           <OwnStops train={name} lang={lang} />
-          <WholeTrainDivider
+          <TrainWeekHistory
             train={name}
             from={shortStation(originShown)}
             to={shortStation(dest)}
             lang={lang}
-          />
-          <LastWeek compact
-            train={name}
-            lang={lang}
-            origin={shortStation(originShown)}
-            dest={shortStation(dest)}
+            compact
             endsAbroad={endsAbroad}
             startsAbroad={Boolean(fOrigin)}
           />
