@@ -127,7 +127,7 @@ export const exactTrain = (file: PairFile, input: string): string | null => {
   return q ? (Object.keys(file).find((k) => norm(k) === q) ?? null) : null;
 };
 export const stationKey = (t: PairTrain, name: string): string | null =>
-  t.s[name] ? name : (Object.keys(t.s).find((s) => fold(s) === fold(name)) ?? null);
+  Object.hasOwn(t.s, name) ? name : (Object.keys(t.s).find((s) => fold(s) === fold(name)) ?? null);
 
 let loading: Promise<PairFile> | undefined;
 export function loadPairs(): Promise<PairFile> {
@@ -140,4 +140,21 @@ export function loadPairs(): Promise<PairFile> {
       loading = undefined;
       throw e;
     }));
+}
+
+// Fall back to the complete index on version skew, an unknown number or a failed group.
+export async function loadIncomingTrain(name: string): Promise<PairFile> {
+  const suffix = norm(name).match(/(\d{1,2})$/)?.[1]?.padStart(2, "0");
+  if (suffix && !loading) {
+    try {
+      const r = await fetch(`/search/pairs-${suffix}.json`);
+      if (r.ok) {
+        const part: PairFile = await r.json();
+        if (exactTrain(part, name)) return part;
+      }
+    } catch {
+      // The unsharded file is also available on older deployments.
+    }
+  }
+  return loadPairs();
 }

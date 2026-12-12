@@ -28,6 +28,14 @@ measured arrivals keep the summary visible and put the daily table behind a disc
 The train page includes only its own stops. Route search filters the archive to current train numbers.
 See `docs/notes/live-status.md` for matching rules, limits and tests. Publication still needs owner approval.
 
+### Checking a connection from a train
+
+A trip with measured transfers at its arrival station opens Change trains with the incoming train and
+station selected. A whole train opens with its number selected. The answer shows the available time,
+both platform readings and a 2 or 6 minute walking allowance. The historical comparison stays separate.
+A shared link carries the train pair and station. The recipient gets a fresh check and their own walking
+allowance. This is on the same local branch. See `docs/notes/change-trains.md` for the data limits.
+
 ## What is live (all on `main`)
 | Area | What the visitor gets | Code |
 | --- | --- | --- |
@@ -126,6 +134,8 @@ wholesale (see RULES).
 | `e2e/live-share.mjs` | The train page share icon in every live state (EN + DE message text, plain page link, no picture, `/out/share-live/` pageview, cancelled share sheet, clipboard on desktop, 320/390/1280 layout) against MOCKED `/api/live/` | test server |
 | `e2e/next-run.mjs`, `e2e/abroad.mjs` | Next-run line; trains from abroad (cards, route search) | live keys (`node --env-file=.env.local tests/tools/serve.mjs`) or `BASE=https://zugmonitor.de`. Without keys, suites that only test real live data (next-run, live-now, abroad-live, cx-live) print SKIPPED and exit 0 (`tests/fixtures/real-live.mjs`); abroad.mjs runs its static checks and skips the live line |
 | `e2e/live-now.mjs` | Live box + save/Your trains. Set `SOON=` and `IDLE=` train slugs for the current Berlin time | live keys |
+| `e2e/connection-check.mjs` | Train to station to onward train, sharing, historical counts, tight, missed and cancelled connections, unavailable data and recovery | test server, mocked DB |
+| `unit/live-change.mjs` | Midnight, overlapping plan hours, duplicate train numbers and DB platform changes | local mock DB |
 | `e2e/cx-live.mjs` | Change trains live, picks changes due in 10-120 min | live keys |
 | `e2e/cross-border.mjs` | The owner's six cross-border searches typed into the box (+ one in German), at 390 and 320 px: a list, then "Your trip" with both stops, live at both ends (MOCKED trip answers) and history at both ends; other live states; "no data abroad" | test server |
 | `e2e/upcoming.mjs` | Upcoming-trains filtering relative to local time + progressive "Earlier trains" reveal across inline route search, cross-border route pages, and domestic route pages (fixed clock, explicit time bypass, late-night fallback, EN+DE, 320/390/1280 px) | test server |

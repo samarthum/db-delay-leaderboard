@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLiveFeed } from "@/components/useLiveFeed";
+import { localMinutes } from "./upcomingWindow";
 import STATIONS from "../data/live-stations.json";
 import { shortStation } from "./routeSlug";
 
@@ -27,21 +29,7 @@ export function liveStation(name: string): string | null {
   return LIVE[s] && !NO_LONG.has(s) ? s : null;
 }
 
-export function berlinNow(): number {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Berlin",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(new Date())
-      .map((x) => [x.type, x.value]),
-  );
-  return Number(p.hour) * 60 + Number(p.minute);
-}
-
-export const isSoon = (t: number, now = berlinNow()) => {
+export const isSoon = (t: number, now = localMinutes()) => {
   const d = (t - now + 1440) % 1440;
   return d <= 240 || d >= 1380;
 };
@@ -52,10 +40,20 @@ export function useLiveChange(
   ta: number | null,
   b: string | null,
   tb: number | null,
-): LiveChange | null {
-  const [v, setV] = useState<LiveChange | null>(null);
+) {
+  // A tab may stay open past the four-hour window in either direction.
+  const [now, setNow] = useState(localMinutes);
+  useEffect(() => {
+    const update = () => setNow(localMinutes());
+    const timer = setInterval(update, 60_000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
   const key =
-    at && a && ta !== null && isSoon(ta)
+    at && a && ta !== null && isSoon(ta, now)
       ? new URLSearchParams({
           at,
           a,
@@ -63,34 +61,14 @@ export function useLiveChange(
           ...(b && tb !== null ? { b, tb: String(tb) } : {}),
         }).toString()
       : null;
-  useEffect(() => {
-    setV(null);
-    if (!key) return;
-    let alive = true,
-      timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      try {
-        const j = await (await fetch(`/api/live/?${key}`)).json();
-        if (alive && j?.ok) setV(j.run ?? null);
-      } catch {}
-      clearTimeout(timer);
-      if (alive && document.visibilityState === "visible") timer = setTimeout(load, 60_000);
-    };
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        clearTimeout(timer);
-        void load();
-      }
-    };
-    void load();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [key]);
-  return v;
+  const answer = useLiveFeed<{ ok: true; run: LiveChange | null } | { ok: false; error: string }>(
+    key ? `/api/live/?${key}` : null,
+  );
+  return {
+    run: answer?.ok ? answer.run : null,
+    loading: !!key && !answer,
+    unavailable: !!answer && (answer.ok ? !answer.run?.a && !answer.run?.b : answer.error !== "disabled"),
+  };
 }
 
 export const LATE_BINS = [5, 10, 15, 20, 30, 60];

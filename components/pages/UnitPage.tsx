@@ -12,7 +12,7 @@ import {
   getTrainCompensation,
   getTrainSchedule,
   getUnit,
-  hasConnectionsFrom,
+  connectionStations,
   hasLiveTrain,
   isForeignStation,
 } from "@/lib/data";
@@ -265,6 +265,7 @@ function TrainHead({
           <TripOrLive
             train={name}
             lang={lang}
+            changes={connectionStations(name)}
             fallback={
               quiet || hasLiveTrain(name) ? (
                 <LiveNow
@@ -324,23 +325,6 @@ const DtNote = ({ name, origin, dest, lang }: { name: string; origin: string; de
       })}
     </>
   );
-};
-
-const ChangeLink = ({ name, lang }: { name: string; lang: Lang }) => {
-  const tr = makeT(lang);
-  return hasConnectionsFrom(name) ? (
-    <Link
-      href={`${route(lang, "change")}?t=${encodeURIComponent(name)}`}
-      className="rowlink"
-      prefetch={false}
-      style={{ borderBottom: "1px solid var(--rule)" }}
-    >
-      <span>
-        {tr("conn.train.title", { train: name })}
-        <small>{tr("cx.train.link")}</small>
-      </span>
-    </Link>
-  ) : null;
 };
 
 export function UnitPage({ category, slug, lang }: { category: Category; slug: string; lang: Lang }) {
@@ -570,7 +554,6 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             ) : null}
           </dl>
           {!isLine ? <TrainRights train={t.name} endsAbroad={endsAbroad} lang={lang} arr={sched?.arr ?? null} /> : null}
-          {!isLine ? <ChangeLink name={t.name} lang={lang} /> : null}
         </div>
         <div className="aside">
           <section className="blk" aria-labelledby="distribution">
@@ -904,7 +887,6 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
             </p>
           ) : null}
           <TrainRights train={name} endsAbroad={endsAbroad} lang={lang} arr={sched?.arr ?? null} />
-          <ChangeLink name={name} lang={lang} />
         </div>
         <div className="aside">
           <WeekdayBars values={unit.weekday} minRuns={params.searchMinWeekdayRuns} lang={lang} />

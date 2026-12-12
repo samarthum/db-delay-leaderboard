@@ -166,6 +166,18 @@ for (const [file, label, div, dec, unit, miss] of [
   }
 }
 
+// An incoming train is known on links from train pages. Fetch only its number group.
+// Keep the full index for free-text lookup and older builds.
+const groups = new Map();
+for (const [train, info] of Object.entries(readJsonOpt("data/connection-pairs.json", {}, "No train pairs"))) {
+  const suffix = train.match(/(\d{1,2})$/)?.[1]?.padStart(2, "0");
+  if (!suffix) continue;
+  if (!groups.has(suffix)) groups.set(suffix, {});
+  groups.get(suffix)[train] = info;
+}
+for (const [suffix, data] of groups)
+  await fs.writeFile(path.join(TO, `pairs-${suffix}.json`), JSON.stringify(data));
+
 const trains = [];
 for (const name of shards.sort()) {
   for (const r of JSON.parse(await fs.readFile(path.join(FROM, name), "utf8"))) {

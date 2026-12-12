@@ -1,7 +1,27 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Change trains ("Will my connection work?", /change, /de/umsteigen)
 
-## What it is
+## Train check branch, 12 December 2026
+
+- `TripOrLive` links to Change trains for incoming trains with measured pairs. When a rider chooses stops,
+  the shortcut only appears at an arrival station with pairs for that train. It carries the full station
+  key into `?t=&at=`. The rider selects the onward train. There is no inferred onward journey.
+- `scripts/copy-search.mjs` also emits `public/search/pairs-NN.json`, grouped by the last two digits of
+  the incoming train number (left padded). These contain unchanged records. Direct links load the group.
+  Free-text search, changing the incoming train or a missing group uses the full file.
+- The selected pair replaces the list with a compact summary and an edit button. `ConnectionToday`
+  places the time available and DB's two clock and platform readings before history. A negative interval,
+  same-minute change, short walk, cancellation and missing reading have separate states. The app makes
+  no guarantee of reaching a train. The share action carries `t`, `at` and `n` with the planned gap only.
+  Walking preference stays on the reader's device. The recipient fetches a fresh answer.
+- The page requests the arriving train alone while choosing an onward train and the pair once selected.
+  `useLiveFeed` clears old readings on a failed refresh or changed pair. `dbEvent` caches by station and hour,
+  looks at adjacent hours near the boundary and chooses the unique nearest scheduled event within 60 minutes.
+  A tie yields no time. The existing DB budget and the −60 to +240 minute live window still apply.
+- Check `node tests/unit/live-change.mjs` and `node tests/e2e/connection-check.mjs` with the static server.
+  The latter uses a fixed Berlin time and mock responses. `tests/e2e/cx-live.mjs` needs live credentials.
+
+## Earlier behaviour on main
 - `/change` asks for the ARRIVING TRAIN (typeahead on number; "IC 543" falls back to the digits when the letters look like a train type), the STATION (chips in route order), then the NEXT TRAIN (table of departures), and answers from what really happened between that pair on the days the arriving train ran. Code: `components/ChangeTrains.tsx`, `lib/changeTrains.ts`; data `data/connection-pairs.json` shipped to `/search/connection-pairs.json` (~0.55 MB gzipped). The address keeps the choices (`?t=ICE 1541&at=Berlin Hauptbahnhof&n=ICE 240`; `s=` is reserved for the station guide).
 - The answer opens as a detail row (`tr.det`) directly under the tapped departure: big %, "made it on N of M days", three-part bar Made it / Missed / Next train cancelled (missed = days - cancelled - ok) with counts, the other walking time (2 vs 6 min), a "History, not live" line. Steps 1 and 2 collapse to one-line `.sum` rows with "Change"; the walking-time toggle sits ABOVE the list; destination chips only on lists over 8 rows (median list has 3).
 - The station-level ladder survives as a closed "typical change" section (`TypicalGuide`, `#typical`, opens for `?s=` or `#typical`), labelled a rough guide, with a time-of-day row (Any time / Morning / Midday / Evening / Night by the NEXT train's departure; `connections-daypart.json`, localStorage `gp-conn-part`). At the same planned change the odds differ by ~13 points (median) between best and worst time of day. Train pages and route pages link into the flow instead of embedding it.

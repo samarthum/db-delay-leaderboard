@@ -148,12 +148,12 @@ export const getReverseRoute = (r: RouteEntry) =>
 
 const pairsCache = memo(() => {
   try {
-    return readJson<Record<string, unknown>>("connection-pairs.json");
+    return readJson<import("./changeTrains").PairFile>("connection-pairs.json");
   } catch {
     return null;
   }
 });
-export const hasConnectionsFrom = (train: string) => Boolean(pairsCache()?.[train]);
+export const connectionStations = (train: string) => Object.keys(pairsCache()?.[train]?.s ?? {});
 export function getConnectionsMeta(): { firstMonth: string; lastMonth: string } | null {
   try {
     return readJson<{ window: { firstMonth: string; lastMonth: string } }>("connections.json").window;

@@ -942,7 +942,7 @@ table.visually-hidden {
 .sum .tx b {
   font-weight: 650;
 }
-.sum button {
+.sum > button {
   flex: 0 0 auto;
   min-height: 44px;
   padding: 0 4px 0 12px;
@@ -963,21 +963,12 @@ table.visually-hidden {
   vertical-align: middle;
 }
 .bt.ct .two {
-  overflow: hidden;
+  overflow-wrap: anywhere;
   padding-right: 6px;
 }
-.bt.ct .two b,
 .bt.ct .two span {
   display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.bt.ct tr.det td {
-  padding: 4px 10px 14px;
-}
-.bt.ct tr.sel td:first-child {
-  padding-left: 10px;
+  margin-top: 2px;
 }
 .bt.ct thead th:first-child {
   padding-left: 0;
@@ -1066,9 +1057,6 @@ table.visually-hidden {
 }
 .bt.ct td.tb {
   padding: 0 8px;
-}
-.bt.ct tr.det {
-  scroll-margin-bottom: calc(var(--tabbar-h) + 24px);
 }
 ul.plain {
   display: grid;
@@ -1581,34 +1569,111 @@ ul.plain li {
   font-size: 12px;
   color: var(--muted);
 }
+.train-change {
+  min-height: 48px;
+  font-size: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.trip .train-change {
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+  margin-top: 12px;
+}
+.train-change + .stop-history {
+  margin-top: 0;
+}
 .cx-live {
   margin-top: 8px;
-  padding: 8px 10px;
   font-size: 15px;
-  background: #fff;
-  border-left: 4px solid var(--c, var(--ink-2));
 }
-.cx-today {
-  margin-bottom: 14px;
-  padding: 10px 12px 10px;
-  background: #fff;
+.cx-dest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cx-dest select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 8px;
+  font: inherit;
+  font-size: 16px;
   border: 1px solid var(--ink);
+  color: var(--ink);
+  background: var(--paper);
   border-radius: var(--radius);
 }
-.cx-today-h {
-  font-size: 13px;
-  font-weight: 650;
+.cx-pair {
+  gap: 4px;
+  border-bottom: 0;
+}
+.cx-pair .tx {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.cx-pair .tx b {
+  font-size: 20px;
+  font-stretch: 85%;
+}
+.cx-pair .tx b .nobr {
+  white-space: normal;
+}
+.cx-answer {
+  scroll-margin-top: 68px;
+  outline: none;
+}
+.cx-answer .tx small, .cx-time small, .cx-time s {
+  display: block;
+  font-size: 14px;
   color: var(--ink-2);
 }
-.cx-today-l {
+.cx-answer .tx small {
   margin-top: 4px;
-  font-size: 19px;
+}
+.cx-today, .cx-history {
+  padding-top: 10px;
+  margin-top: 16px;
+  border-top: 2px solid var(--ink);
+}
+.cx-today-l {
+  font-size: clamp(22px, 6.6vw, 29px);
   font-weight: 750;
-  line-height: 1.2;
+  font-stretch: 87%;
+  line-height: 1.15;
+  text-wrap: balance;
+  margin: 6px 0 12px;
+}
+.cx-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) auto;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--rule);
+  padding: 9px 0;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.cx-time > :first-child {
+  font-stretch: 90%;
+}
+.cx-time > .num {
+  text-align: right;
+  font-size: 28px;
+  font-stretch: 80%;
+  line-height: 1.1;
+}
+.cx-time s {
+  font-stretch: 100%;
 }
 .cx-today-like {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 15px;
+}
+.cx-history .lead {
+  margin-top: 8px;
 }
 .ln-next {
   margin-top: 14px;

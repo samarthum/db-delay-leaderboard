@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BUSY,
   LADDER,
@@ -29,6 +29,7 @@ import {
   destinationsOf,
   exactTrain,
   loadPairs,
+  loadIncomingTrain,
   matchTrains,
   rowsFor,
   stationKey,
@@ -37,13 +38,17 @@ import {
   type PairRow,
 } from "@/lib/changeTrains";
 import { fmtInt, fmtShare, spanLabel } from "@/lib/format";
-import type { Lang } from "@/lib/i18n";
+import { route, type Lang } from "@/lib/i18n";
+import { absoluteUrl } from "@/lib/site";
+import { ShareButton } from "./ShareButton";
 import { clock } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
 import { makeT } from "@/lib/t";
-import { daysLike, liveStation, useLiveChange, type LiveSide } from "@/lib/liveChange";
-import { clockOf } from "./LiveNow";
-import { delayColor, LATE, successColor } from "@/lib/colors";
+import { liveStation, useLiveChange } from "@/lib/liveChange";
+import { ConnectionToday } from "./ConnectionToday";
+import { clockOf } from "@/lib/liveClock";
+import { RouteName } from "./Arrow";
+import { successColor } from "@/lib/colors";
 import styles from "./ConnectionTool.module.css";
 
 const DEST_FILTER_ROWS = 8,
@@ -98,10 +103,11 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   const [dest, setDest] = useState<string | null>(null),
     [slow, setSlow] = useState(false),
     [ready, setReady] = useState(false);
-  const answerRef = useRef<HTMLTableRowElement>(null),
+  const answerRef = useRef<HTMLDivElement>(null),
     inputRef = useRef<HTMLInputElement>(null);
   const warm = () => {
-    if (!file) loadPairs().then(setFile, () => setFailed(true));
+    setFailed(false);
+    loadPairs().then(setFile, () => setFailed(true));
   };
 
   useEffect(() => {
@@ -112,25 +118,27 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
       setReady(true);
       return;
     }
-    loadPairs().then(
+    let active = true;
+    loadIncomingTrain(want.t).then(
       (f) => {
+        if (!active) return;
         setFile(f);
         const key = exactTrain(f, want.t as string);
         if (key) {
           setTrain(key);
           setText(key);
           const only = stationsOf(f[key]),
-            chosen = (want.s ? stationKey(f[key], want.s) : null) ?? (only.length === 1 ? only[0] : null);
+            chosen = want.s ? stationKey(f[key], want.s) : only.length === 1 ? only[0] : null;
           setStation(chosen);
           if (chosen && want.n && f[key].s[chosen].b.some((b) => b[0] === want.n)) setNext(want.n);
         } else setText(want.t as string);
         setReady(true);
       },
       () => {
-        setFailed(true);
-        setReady(true);
+        if (active) setFailed(true);
       },
     );
+    return () => { active = false; };
   }, []);
   useEffect(() => {
     if (ready) writeUrl(train, station, next);
@@ -147,7 +155,7 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   const st = tr && station ? tr.s[station] : null,
     rows = useMemo(() => (st ? rowsFor(st, walk) : []), [st, walk]);
   const dests = useMemo(
-    () => (rows.length > DEST_FILTER_ROWS ? destinationsOf(rows).slice(0, 5) : []),
+    () => (rows.length > DEST_FILTER_ROWS ? destinationsOf(rows) : []),
     [rows],
   );
   const shown = dest ? rows.filter((r) => r.to === dest) : rows,
@@ -179,8 +187,11 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
     setDest(null);
   };
   const pickNext = (r: PairRow) => {
-    setNext(r.train === next ? null : r.train);
-    window.setTimeout(() => answerRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
+    setNext(r.train);
+    requestAnimationFrame(() => {
+      answerRef.current?.focus({ preventScroll: true });
+      answerRef.current?.scrollIntoView({ block: "start" });
+    });
   };
   const pickPace = (v: boolean) => {
     setSlow(v);
@@ -194,27 +205,48 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   };
 
   const liveAt = station ? liveStation(station) : null;
-  const liveA = useLiveChange(liveAt, train, st ? st.t : null, null, null);
-  const liveP = useLiveChange(liveAt, train, st ? st.t : null, sel ? sel.train : null, sel ? sel.dep : null);
-  const aNow: LiveSide | null = liveP?.a || liveA?.a || null,
-    arrives = st && train ? st.a : null;
+  const live = useLiveChange(liveAt, train, st?.t ?? null, sel?.train ?? null, sel?.dep ?? null);
+  const aNow = live.run?.a;
+  if (!ready) return failed ? (
+    <p className="note" role="alert">
+      {t("conn.failed")} <button className="tr-act" onClick={() => window.location.reload()}>{t("cx.retry")}</button>
+    </p>
+  ) : <p className="note" role="status">{t("conn.loading")}</p>;
+
+  const paceControl = (
+    <>
+      <p className="seglabel" id="ct-pace">
+        {t("conn.q3")}
+      </p>
+      <div className="seg c2" role="group" aria-labelledby="ct-pace">
+        <button type="button" aria-pressed={!slow} onClick={() => pickPace(false)}>
+          {t("conn.p2")}
+        </button>
+        <button type="button" aria-pressed={slow} onClick={() => pickPace(true)}>
+          {t("conn.p6")}
+        </button>
+      </div>
+    </>
+  );
 
   return (
-    <section className="sec" aria-labelledby="ct-q1" style={{ marginTop: 8, paddingTop: 0, borderTop: 0 }}>
+    <section className="sec" aria-labelledby={sel ? "ct-q3" : "ct-q1"} style={{ marginTop: 8, paddingTop: 0, borderTop: 0 }}>
       {!train ? (
         <p className="sec-sub" style={{ marginTop: 0 }}>
           {t("cx.sub")}
         </p>
       ) : null}
-      {train && tr ? (
+      {sel ? null : train && tr ? (
         <div className="sum" id="ct-q1">
           <span className="tx">
-            <b>{train}</b> {`${shortStation(tr.o)} → ${shortStation(tr.d)}`}
+            <b>{train}</b>{" "}
+            <RouteName from={shortStation(tr.o)} to={shortStation(tr.d)} word={t("route.to")} />
           </span>
           <button
             type="button"
             onClick={() => {
               reset();
+              setFile(null);
               warm();
               window.setTimeout(() => inputRef.current?.focus(), 30);
             }}
@@ -297,7 +329,7 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
       ) : null}
       {st && station && train ? (
         <>
-          <div className="sum" id="ct-q2">
+          {!sel ? <div className="sum" id="ct-q2">
             <span className="tx">{t("cx.at", { station: shortStation(station) })}</span>
             {stations.length > 1 ? (
               <button
@@ -311,107 +343,168 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
                 {t("cx.edit")}
               </button>
             ) : null}
-          </div>
-          <p className="seglabel" id="ct-q3">
-            {t("cx.q3")}
-          </p>
-          <p className="basis" style={{ marginTop: 2 }}>
-            {t("cx.due", { a: train, time: clock(st.t) })}
-          </p>
-          {aNow ? (
-            <p
-              className="cx-live"
-              style={{ ["--c" as string]: aNow.canc ? LATE : delayColor(aNow.late ?? 0) }}
-            >
-              <span className="ln-dot" aria-hidden="true" />
-              <b>{t("live.now.title")}</b>{" "}
-              {aNow.canc
-                ? t("cx.live.aCanc", { a: train })
-                : (aNow.late ?? 0) > 0
-                  ? t("cx.live.aLate", { a: train, n: aNow.late ?? 0, time: clockOf(aNow.ct || aNow.pt) })
-                  : t("cx.live.aOn", { a: train })}
-              {aNow.plat
-                ? ` · ${aNow.platChanged ? t("live.platNew", { p: aNow.plat }) : t("live.plat", { p: aNow.plat })}`
-                : ""}
-            </p>
-          ) : null}
-          <p className="seglabel" id="ct-pace">
-            {t("conn.q3")}
-          </p>
-          <div className="seg c2" role="group" aria-labelledby="ct-pace">
-            <button type="button" aria-pressed={!slow} onClick={() => pickPace(false)}>
-              {t("conn.p2")}
-            </button>
-            <button type="button" aria-pressed={slow} onClick={() => pickPace(true)}>
-              {t("conn.p6")}
-            </button>
-          </div>
-          {dests.length >= 3 ? (
-            <>
-              <p className="seglabel" id="ct-to">
-                {t("cx.to")}
-              </p>
-              <div className="seg wrap" role="group" aria-labelledby="ct-to">
-                <button type="button" aria-pressed={dest === null} onClick={() => setDest(null)}>
-                  {t("cx.toAll")}
-                </button>
-                {dests.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={dest === d}
-                    onClick={() => setDest(dest === d ? null : d)}
-                  >
-                    {shortStation(d)}
-                  </button>
-                ))}
+          </div> : null}
+          {sel ? (
+            <div className="cx-answer" tabIndex={-1} ref={answerRef}>
+              <div className="sum cx-pair" id="ct-q3">
+                <span className="tx">
+                  <b><RouteName from={train} to={sel.train} word={t("route.to")} /></b>
+                  <small>{t("cx.at", { station: shortStation(station) })}</small>
+                  <small>
+                    {t(live.run?.a && live.run.b ? "check.plan" : "check.usual")}{" "}
+                    {live.run?.a && live.run.b ? clockOf(live.run.a.pt) : clock(st.t)}
+                    {" – "}{live.run?.a && live.run.b ? clockOf(live.run.b.pt) : clock(sel.dep)}
+                  </small>
+                </span>
+                <button type="button" onClick={() => {
+                  setNext(null);
+                  requestAnimationFrame(() => document.getElementById("ct-q3")?.focus());
+                }}>{t("cx.edit")}</button>
+                <ShareButton
+                  lang={lang}
+                  look="icon"
+                  title={t("conn.title")}
+                  label={t("check.share")}
+                  url={absoluteUrl(route(lang, "change") + "?" + new URLSearchParams({ t: train, at: station, n: sel.train }))}
+                  text={t("cx.res.where", { a: train, b: sel.train, station: shortStation(station), gap: sel.gap })}
+                />
               </div>
-            </>
-          ) : null}
-          {range && dest ? (
-            <p className={styles.sentence} style={{ marginTop: 14 }}>
-              {t("cx.range", {
-                dest: shortStation(dest),
-                lo: fmtShare(range.lo, lang),
-                hi: fmtShare(range.hi, lang),
-              })}
-            </p>
-          ) : null}
-          <table className="bt ct">
-            <colgroup>
-              <col style={{ width: 60 }} />
-              <col />
-              <col style={{ width: 64 }} />
-              <col style={{ width: 56 }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>{t("cx.th.time")}</th>
-                <th>{t("cx.th.next")}</th>
-                <th />
-                <th className="r">{t("cx.th.made")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => {
-                const open = r.train === next,
-                  A = liveP?.a,
-                  B = liveP?.b;
-                const like = A && !A.canc ? daysLike(r.bins, A.late ?? 0, slow) : null;
-                const lRange = like
-                  ? like.hi === null
-                    ? t("cx.live.rangeOpen", { lo: like.lo })
-                    : t("cx.live.range", { lo: like.lo, hi: like.hi })
-                  : "";
-                return (
-                  <Fragment key={r.train}>
-                    <tr className={`tap${open ? " sel" : ""}${r.n < 40 ? " few" : ""}`}>
+              {live.loading ? <p className="note" role="status">{t("check.loading")}</p> : null}
+              {live.unavailable ? <p className="note" role="status">{t("cx.live.unknown")}</p> : null}
+              {live.run && (live.run.a || live.run.b) ? (
+                <ConnectionToday run={live.run} train={train} row={sel} walk={walk} lang={lang} />
+              ) : null}
+              {paceControl}
+              <section className="res cx-history" aria-labelledby="cx-history">
+                <h2 className="ln-head" id="cx-history">{t("cx.history", { span })}</h2>
+                <p className="lead">
+                  <span className="big">{fmtShare(sel.pct, lang)}</span>
+                  <span className="lt">
+                    {t("cx.res.lead", { ok: fmtInt(sel.ok, lang), n: fmtInt(sel.n, lang) })}
+                  </span>
+                </p>
+                <Tri ok={sel.ok} late={sel.late} canc={sel.cancelled} n={sel.n} className="full" />
+                <ul className="parts">
+                  <li>
+                    <i className="m" />
+                    {t("cx.leg.made")} <b>{fmtInt(sel.ok, lang)}</b>
+                  </li>
+                  <li>
+                    <i className="l" />
+                    {t("cx.leg.late")} <b>{fmtInt(sel.late, lang)}</b>
+                  </li>
+                  <li>
+                    <i className="c" />
+                    {t("cx.res.canc", { b: sel.train })} <b>{fmtInt(sel.cancelled, lang)}</b>
+                  </li>
+                </ul>
+                {sel.cancelled > sel.late && sel.cancelled > 0 ? (
+                  <p className="why">{t("cx.res.why", { b: sel.train })}</p>
+                ) : null}
+                <p className="fine">
+                  {t("cx.res.where", {
+                    a: train,
+                    b: sel.train,
+                    station: shortStation(station),
+                    gap: sel.gap,
+                  })}{" "}
+                  {t("cx.res.assume", {
+                    walk,
+                    other: otherWalk,
+                    ok2: fmtInt(other ? other.ok : sel.ok, lang),
+                    n: fmtInt(sel.n, lang),
+                    pct2: fmtShare(other ? other.pct : sel.pct, lang),
+                  })}
+                </p>
+                <p className="fine">
+                  {st.a[1] > 0
+                    ? t("cx.a.late", {
+                        a: train,
+                        station: shortStation(station),
+                        x: st.a[1],
+                        pct: st.a[4],
+                      })
+                    : t("cx.a.ontime", {
+                        a: train,
+                        station: shortStation(station),
+                        pct: st.a[4],
+                      })}{" "}
+                  {sel.leftMed > 0
+                    ? t("cx.b.late", { b: sel.train, x: sel.leftMed })
+                    : t("cx.b.ontime", { b: sel.train })}
+                </p>
+                {sel.n < ROUGH_DAYS ? (
+                  <p className="fine">{t("cx.res.rough", { n: fmtInt(sel.n, lang) })}</p>
+                ) : null}
+              </section>
+            </div>
+          ) : (
+            <>
+              <p className="seglabel" id="ct-q3" tabIndex={-1}>
+                {t("cx.q3")}
+              </p>
+              {!aNow || (!aNow.canc && !aNow.late) ? (
+                <p className="basis" style={{ marginTop: 2 }}>
+                  {t("cx.due", { a: train, time: aNow ? clockOf(aNow.pt) : clock(st.t) })}
+                </p>
+              ) : null}
+              {live.loading ? <p className="note" role="status">{t("check.loading")}</p> : null}
+              {aNow ? (
+                <p className="cx-live">
+                  <span className="ln-dot" aria-hidden="true" />
+                  <b>{t("live.now.title")}</b>{" "}
+                  {aNow.canc
+                    ? t("cx.live.aCanc", { a: train })
+                    : (aNow.late ?? 0) > 0
+                      ? t("cx.live.aLate", { a: train, n: aNow.late ?? 0, time: clockOf(aNow.ct || aNow.pt) })
+                      : t("cx.live.aOn", { a: train })}
+                  {!aNow.canc && aNow.plat
+                    ? ` · ${aNow.platChanged ? t("live.platNew", { p: aNow.plat }) : t("live.plat", { p: aNow.plat })}`
+                    : ""}
+                </p>
+              ) : null}
+              {paceControl}
+              {dests.length >= 3 ? (
+                <label className="cx-dest">
+                  {t("cx.to")}
+                  <select value={dest ?? ""} onChange={(e) => setDest(e.target.value || null)}>
+                    <option value="">{t("cx.toAll")}</option>
+                    {dests.map((d) => <option key={d} value={d}>{shortStation(d)}</option>)}
+                  </select>
+                </label>
+              ) : null}
+              {range && dest ? (
+                <p className={styles.sentence} style={{ marginTop: 14 }}>
+                  {t("cx.range", {
+                    dest: shortStation(dest),
+                    lo: fmtShare(range.lo, lang),
+                    hi: fmtShare(range.hi, lang),
+                  })}
+                </p>
+              ) : null}
+              <table className="bt ct">
+                <colgroup>
+                  <col style={{ width: 60 }} />
+                  <col />
+                  <col style={{ width: 64 }} />
+                  <col style={{ width: 56 }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>{t("cx.th.time")}</th>
+                    <th>{t("cx.th.next")}</th>
+                    <th />
+                    <th className="r">{t("cx.th.made")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r) => (
+                    <tr key={r.train} className={`tap${r.n < 40 ? " few" : ""}`}>
                       <td className="tm">{clock(r.dep)}</td>
                       <td className="two">
                         <button
                           type="button"
                           className="rowbtn"
-                          aria-pressed={open}
                           onClick={() => pickNext(r)}
                         >
                           <b>{t("cx.row", { train: r.train, dest: shortStation(r.to || "—") })}</b>
@@ -423,152 +516,28 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
                       </td>
                       <td className="v">{fmtShare(r.pct, lang)}</td>
                     </tr>
-                    {open && arrives ? (
-                      <tr className="det" ref={answerRef}>
-                        <td colSpan={4}>
-                          <div className="res">
-                            {A && !A.canc && liveP ? (
-                              <div className="cx-today">
-                                <p className="cx-today-h">
-                                  <span className="ln-dot" aria-hidden="true" />
-                                  {t("cx.live.title")}
-                                </p>
-                                <p className="cx-today-l">
-                                  {B?.canc
-                                    ? t("cx.live.bCanc", { b: r.train })
-                                    : liveP.spare !== null
-                                      ? liveP.spare <= 0
-                                        ? t("cx.live.spareNone", { a: train, b: r.train })
-                                        : liveP.spare < walk
-                                          ? t("cx.live.spareShort", { n: liveP.spare })
-                                          : t("cx.live.spare", { n: liveP.spare })
-                                      : (A.late ?? 0) > 0
-                                        ? t("cx.live.aLate", {
-                                            a: train,
-                                            n: A.late ?? 0,
-                                            time: clockOf(A.ct || A.pt),
-                                          })
-                                        : t("cx.live.aOn", { a: train })}
-                                </p>
-                                {liveP.spare !== null && B ? (
-                                  <p className="fine" style={{ marginTop: 2 }}>
-                                    {t("cx.live.both", {
-                                      a: train,
-                                      al:
-                                        (A.late ?? 0) > 0
-                                          ? t("live.late", { n: A.late ?? 0 })
-                                          : t("live.onTime"),
-                                      b: r.train,
-                                      bl:
-                                        (B.late ?? 0) > 0
-                                          ? t("live.late", { n: B.late ?? 0 })
-                                          : t("live.onTime"),
-                                    })}
-                                  </p>
-                                ) : null}
-                                {like ? (
-                                  <p className="cx-today-like">
-                                    {t("cx.live.like", {
-                                      a: train,
-                                      range: lRange,
-                                      ok: fmtInt(like.ok, lang),
-                                      n: fmtInt(like.n, lang),
-                                    })}
-                                  </p>
-                                ) : null}
-                                <p className="fine" style={{ marginTop: 4 }}>
-                                  {t("cx.live.src", { time: clockOf(liveP.asOf) })}
-                                </p>
-                              </div>
-                            ) : null}
-                            <p className="lead">
-                              <span className="big">{fmtShare(r.pct, lang)}</span>
-                              <span className="lt">
-                                {t("cx.res.lead", { ok: fmtInt(r.ok, lang), n: fmtInt(r.n, lang) })}
-                              </span>
-                            </p>
-                            <Tri ok={r.ok} late={r.late} canc={r.cancelled} n={r.n} className="full" />
-                            <ul className="parts">
-                              <li>
-                                <i className="m" />
-                                {t("cx.leg.made")} <b>{fmtInt(r.ok, lang)}</b>
-                              </li>
-                              <li>
-                                <i className="l" />
-                                {t("cx.leg.late")} <b>{fmtInt(r.late, lang)}</b>
-                              </li>
-                              <li>
-                                <i className="c" />
-                                {t("cx.res.canc", { b: r.train })} <b>{fmtInt(r.cancelled, lang)}</b>
-                              </li>
-                            </ul>
-                            {r.cancelled > r.late && r.cancelled > 0 ? (
-                              <p className="why">{t("cx.res.why", { b: r.train })}</p>
-                            ) : null}
-                            <p className="fine">
-                              {t("cx.res.where", {
-                                a: train,
-                                b: r.train,
-                                station: shortStation(station),
-                                gap: r.gap,
-                              })}{" "}
-                              {t("cx.res.assume", {
-                                walk,
-                                other: otherWalk,
-                                ok2: fmtInt(other ? other.ok : r.ok, lang),
-                                n: fmtInt(r.n, lang),
-                                pct2: fmtShare(other ? other.pct : r.pct, lang),
-                              })}
-                            </p>
-                            <p className="fine">
-                              {arrives[1] > 0
-                                ? t("cx.a.late", {
-                                    a: train,
-                                    station: shortStation(station),
-                                    x: arrives[1],
-                                    pct: arrives[4],
-                                  })
-                                : t("cx.a.ontime", {
-                                    a: train,
-                                    station: shortStation(station),
-                                    pct: arrives[4],
-                                  })}{" "}
-                              {r.leftMed > 0
-                                ? t("cx.b.late", { b: r.train, x: r.leftMed })
-                                : t("cx.b.ontime", { b: r.train })}
-                            </p>
-                            {r.n < ROUGH_DAYS ? (
-                              <p className="fine">{t("cx.res.rough", { n: fmtInt(r.n, lang) })}</p>
-                            ) : null}
-                            <p className="fine">
-                              {liveP?.a ? t("cx.res.histLive", { span }) : t("cx.res.hist", { span })}
-                            </p>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-          {shown.length === 0 ? (
-            <p className="note">{t("cx.noRows", { station: shortStation(station) })}</p>
-          ) : null}
-          <ul className="parts key" aria-hidden="true">
-            <li>
-              <i className="m" />
-              {t("cx.leg.made")}
-            </li>
-            <li>
-              <i className="l" />
-              {t("cx.leg.late")}
-            </li>
-            <li>
-              <i className="c" />
-              {t("cx.leg.canc")}
-            </li>
-          </ul>
+                  ))}
+                </tbody>
+              </table>
+              {shown.length === 0 ? (
+                <p className="note">{t("cx.noRows", { station: shortStation(station) })}</p>
+              ) : null}
+              <ul className="parts key" aria-hidden="true">
+                <li>
+                  <i className="m" />
+                  {t("cx.leg.made")}
+                </li>
+                <li>
+                  <i className="l" />
+                  {t("cx.leg.late")}
+                </li>
+                <li>
+                  <i className="c" />
+                  {t("cx.leg.canc")}
+                </li>
+              </ul>
+            </>
+          )}
           <div className="visually-hidden" role="status" aria-live="polite">
             {sel
               ? t("cx.answer", {

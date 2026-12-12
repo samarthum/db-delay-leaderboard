@@ -160,7 +160,7 @@ async function upstream(path) {
   return r.text();
 }
 const plan = (eva, h) =>
-  cached(`p:${eva}:${h}`, 20 * 60000, async () =>
+  cached(`p:${eva}:${h.slice(0, 8)}`, 20 * 60000, async () =>
     services(await upstream(`/plan/${eva}/${h.slice(0, 6)}/${h.slice(6, 8)}`)),
   );
 const changes = (eva) => cached(`c:${eva}`, 45000, async () => services(await upstream(`/fchg/${eva}`)));
@@ -784,7 +784,7 @@ async function callsForRun(train, current) {
   return { calls, asOf: stampOf(Date.now()), pd: run.pd, from };
 }
 
-async function dbEnd(st, train, kind, plannedMin) {
+async function dbEvent(st, train, kind, plannedMin) {
   const [tt, num] = train.split(" ");
   const hours = new Set([
     stampAt(plannedMin),
@@ -795,18 +795,23 @@ async function dbEnd(st, train, kind, plannedMin) {
     Promise.all([...hours].map((h) => plan(st.eva, h))),
     changes(st.eva),
   ]);
-  const s = plans
-    .flat()
-    .find(
-      (x) =>
-        x.tl?.c === tt && x.tl.n === num && x[kind]?.pt && Math.abs(minutesOf(x[kind].pt) - plannedMin) <= 60,
-    );
-  if (!s) return null;
-  const info = evInfo(
-    s,
-    chg.find((x) => tripKey(x.id) === tripKey(s.id)),
-    kind,
-  );
+  // The number may repeat across hour boundaries. Require one closest scheduled
+  // event for this date and direction. An equal-distance tie has no safe match.
+  const candidates = new Map();
+  for (const x of plans.flat()) {
+    if (x.tl?.c !== tt || x.tl.n !== num || !x[kind]?.pt || !x.id) continue;
+    const distance = Math.abs(minutesOf(x[kind].pt) - plannedMin);
+    if (distance <= 60) candidates.set(x.id, { x, distance });
+  }
+  const [best, second] = [...candidates.values()].sort((a, b) => a.distance - b.distance);
+  if (!best || second?.distance === best.distance) return null;
+  const event = best.x;
+  return evInfo(event, chg.find((x) => tripKey(x.id) === tripKey(event.id)), kind);
+}
+
+async function dbEnd(st, train, kind, plannedMin) {
+  const info = await dbEvent(st, train, kind, plannedMin);
+  if (!info) return null;
   return {
     pt: info.pt,
     late: info.late,
@@ -903,20 +908,10 @@ async function changeNow(st, an, ta, bn, tb) {
   }
   if (arr === null) return { run: null };
   const dep = arr - ta + tb + (tb < ta - 600 ? 1440 : 0);
-  const [plans, chg] = await Promise.all([
-    Promise.all([...new Set([stampAt(arr), stampAt(dep)])].map((h) => plan(st.eva, h))),
-    changes(st.eva),
+  const [A, B] = await Promise.all([
+    dbEvent(st, an, "ar", arr),
+    bn ? dbEvent(st, bn, "dp", dep) : null,
   ]);
-  const all = plans.flat(),
-    byKey = new Map(chg.map((x) => [tripKey(x.id), x]));
-  const [at, anum] = an.split(" "),
-    [bt, bnum] = bn ? bn.split(" ") : [];
-  const side = (s, k) => (s ? evInfo(s, byKey.get(tripKey(s.id)), k) : null);
-  const A = side(
-    all.find((x) => x.tl?.c === at && x.tl.n === anum && x.ar?.pt),
-    "ar",
-  );
-  const B = side(bn ? all.find((x) => x.tl?.c === bt && x.tl.n === bnum && x.dp?.pt) : null, "dp");
   return {
     run: {
       a: A,
@@ -988,7 +983,8 @@ module.exports = async function handler(req, res) {
       ta = Number(q.get("ta")),
       tb = Number(q.get("tb")),
       noB = bn === "" && !q.has("tb");
-    if (!st || !TRAIN_RE.test(an) || !okMin(ta) || (!noB && (!TRAIN_RE.test(bn) || !okMin(tb))))
+    if (!st || !TRAIN_RE.test(an) || !q.get("ta") || !okMin(ta) ||
+        (!noB && (!TRAIN_RE.test(bn) || !q.get("tb") || !okMin(tb))))
       return send(res, 400, { error: "change" });
     return reply(res, async () =>
       send(

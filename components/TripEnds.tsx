@@ -6,7 +6,8 @@ import { useLiveFeed } from "./useLiveFeed";
 import { usePageStops, useStops } from "./TrainStops";
 import { publishLive } from "@/lib/liveShare";
 import { fmt1, fmtDuration, fmtShare } from "@/lib/format";
-import type { Lang } from "@/lib/i18n";
+import Link from "next/link";
+import { route, type Lang } from "@/lib/i18n";
 import { makeT, type Key } from "@/lib/t";
 
 import { countryOf, hasHistory, type RawStop, type StopsIndex } from "@/lib/routeSearch";
@@ -142,12 +143,28 @@ function stopHistory(
 
 const reported = (e?: TripEnd | null) => Boolean(e && (e.canc || (e.live && e.late !== null)));
 
-export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; trip: TripParams }) {
+function ConnectionLink({ train, lang, at }: { train: string; lang: Lang; at?: string }) {
+  const t = makeT(lang);
+  return (
+    <Link
+      className="rowlink train-change"
+      href={route(lang, "change") + "?t=" + encodeURIComponent(train) + (at ? "&at=" + encodeURIComponent(at) : "")}
+      prefetch={false}
+    >
+      <span>{at ? t("cx.checkAt", { station: shortStation(at) }) : t("cx.checkTrain", { train })}</span>
+    </Link>
+  );
+}
+
+function TripEnds({ train, lang, trip, changes }: {
+  train: string; lang: Lang; trip: TripParams; changes: string[];
+}) {
   const t = makeT(lang), idx = useStops();
   const onTrainPage = Boolean(usePageStops());
   const recs = idx ? tripRecords(idx, train, trip.on, trip.off) : null;
   const apiOn = idx && recs ? idx.raw.stations[recs.a[0]] : null,
     apiOff = idx && recs ? idx.raw.stations[recs.b[0]] : null;
+  const at = apiOff && changes.find((s) => s === apiOff || shortStation(s) === shortStation(apiOff));
   const ans = useLiveFeed<TripAnswer>(apiOn && apiOff
     ? `/api/live/?${new URLSearchParams({ train, on: apiOn, off: apiOff })}` : null);
   const reading = ans?.ok ? ans.run : null;
@@ -280,6 +297,7 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
           {credits.join(" · ")}
         </p>
       ) : null}
+      {at ? <ConnectionLink train={train} lang={lang} at={at} /> : null}
       <div className="stop-history">
         <p className="ln-head">{t("trip.colUsual")}</p>
         {ends.map(({ key, s, hist }) => (
@@ -321,11 +339,20 @@ export function TripEnds({ train, lang, trip }: { train: string; lang: Lang; tri
   );
 }
 
-export function TripOrLive({ train, lang, fallback }: { train: string; lang: Lang; fallback: ReactNode }) {
+export function TripOrLive({ train, lang, fallback, changes = [] }: {
+  train: string; lang: Lang; fallback: ReactNode; changes?: string[];
+}) {
   const { trip, valid } = useValidTrip(train);
   if (trip === undefined || (trip && valid === null))
     return <p className="train-loading" role="status">{makeT(lang)("check.loading")}</p>;
-  return trip && valid ? <TripEnds key={tripQuery(trip)} train={train} lang={lang} trip={trip} /> : <>{fallback}</>;
+  if (trip && valid)
+    return <TripEnds key={tripQuery(trip)} train={train} lang={lang} trip={trip} changes={changes} />;
+  return (
+    <>
+      {fallback}
+      {changes.length ? <ConnectionLink train={train} lang={lang} /> : null}
+    </>
+  );
 }
 
 export function WholeTrainDivider({

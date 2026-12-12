@@ -35,14 +35,14 @@ try {
     if (seen >= 4) break;
     await pg.goto(`${BASE}/change/?${new URLSearchParams({ t: a, at: st, n: bn })}`, { waitUntil: 'networkidle' });
     await pg.waitForTimeout(2500);
-    const banner = pg.locator('.cx-live');
+    const banner = pg.locator('.cx-today .ln-head');
     if (!(await banner.count())) { console.log(`  ${a} @ ${short(st)} in ${d}m: DB has no record (no banner)`); continue; }
     seen++;
     const bt = (await banner.innerText()).replace(/\s+/g, ' ');
     const today = pg.locator('.cx-today');
     const tt = (await today.count()) ? (await today.innerText()).replace(/\s+/g, ' ') : '(no today block)';
     console.log(`  ${a} @ ${short(st)} in ${d}m -> ${bn}\n    banner: ${bt}\n    today: ${tt}`);
-    ok(/^Today /.test(bt), 'banner starts with Today');
+    ok(/^Today,/.test(bt), 'banner starts with Today');
     ok(await today.count() === 1, 'answer has Today, live');
     ok(!/-\d+ min to change|NaN|undefined/.test(tt + bt), 'no negative/NaN text');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth - visualViewport.width) <= 0.5, 'no overflow');
@@ -53,7 +53,7 @@ try {
   const far = Object.entries(P).flatMap(([a, t]) => Object.entries(t.s).map(([st, x]) => [a, st, x])).find(([, , x]) => (x.t - now + 1440) % 1440 > 600 && (x.t - now + 1440) % 1440 < 1300);
   await pg.goto(`${BASE}/change/?${new URLSearchParams({ t: far[0], at: far[1], n: far[2].b[0][0] })}`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1500);
   ok(await pg.locator('.cx-live, .cx-today').count() === 0, 'far change: no live parts');
-  ok(/History, not live/.test(await pg.locator('tr.det').innerText()), 'far change: history line');
+  ok(/History, not live/.test(await pg.locator('.cx-history').innerText()), 'far change: history line');
   ok(errs.length === 0, 'no page errors ' + errs.join('|'));
 } finally { await b.close(); }
 console.log(`cx-live: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

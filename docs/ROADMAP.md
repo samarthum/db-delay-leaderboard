@@ -116,11 +116,15 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - Built on `codex/train-check`. Both languages show today's times first, separate live readings from history,
   and keep a rider's stops through save, share, language changes and browser navigation. The optional
   domestic timetable checks the run against DB. Search uses Berlin time and excludes unopenable train rows.
+- Added a connection check from the chosen arrival stop. The train and station are prefilled. The selected
+  pair now opens on the forecast, with a share link for the exact change. Train links load one number group.
+  The historical comparison uses the existing delay bins and the rider's walking allowance.
 - After release, compare train-page visits, live shares per 1,000 train visits and returning visitors against
   the preceding two weeks with the same weekdays. Check for holiday effects and changes in search impressions.
   No new tracking was added. A local build cannot establish a traffic lift.
 - Next usability check on a phone: board in Hannover, get off in Dortmund after midnight, share with a person
-  meeting the train, then reopen from home. Test a platform change and loss of signal.
+  meeting the train, then reopen from home. Test a platform change and loss of signal. On ICE 787 pick
+  Hamburg Dammtor to Hannover Hbf, choose ICE 545, switch to a six-minute walk and open the shared link.
 - Still open: seven days of history at the rider's own stops, matching international stop boards and
   showing how often the domestic feed yields a complete timetable.
 
