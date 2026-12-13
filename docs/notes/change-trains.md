@@ -1,6 +1,24 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Change trains ("Will my connection work?", /change, /de/umsteigen)
 
+## Comparing stations (13 December 2026)
+
+`lib/transferTimes.ts` filters the existing exact gap rows at 5, 8, 10, 15 and 20 minutes. Use a minimum
+of 500 scheduled train pairs at each station and gap for this comparison only. This is a sample-size
+filter, not a significance test. The original guide still shows smaller samples. No interpolation or
+passenger weighting. Station and time comparisons involve different train mixes. Cancelled departures
+remain in the denominator after the pipeline exclusions below. Both walking assumptions use the same pairs.
+The CSV supplies raw counts, first and last month inclusive. The two ten-minute cards use the five
+stations with the largest denominators, in descending sample order.
+
+`tests/data/verify_transfer_times.py /path/to/monthly/files` independently joins exact timestamps
+and compares every eligible key, denominator, cancellation count and both success counts against
+the monthly files in `data/stats.json`'s window. December 2025 through November 2026 matched 152 rows.
+Run `node tests/e2e/transfer-times.mjs` after the build with the test server running. It also checks
+the CSV, both languages, sort controls, file sharing via a stub and the station detail handoff.
+A link with `?s=...&gap=10` opens the all-day station result. A station link alone keeps the saved
+time and daypart. The walking preference applies to both.
+
 ## Saved connections, 13 December 2026
 
 The star and share button use the same validated pair URL. A `change` entry in `gp-saved-v1` contains

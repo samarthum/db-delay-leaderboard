@@ -169,6 +169,19 @@ export function methodMetadata(lang: Lang): Metadata {
     path: route(lang, "method"),
   });
 }
+export function transferMetadata(lang: Lang): Metadata {
+  const t = makeT(lang),
+    title = t("transfer.title", { gap: 10 });
+  return pageMetadata({
+    lang,
+    title,
+    socialTitle: title,
+    description: t("transfer.desc"),
+    path: route(lang, "transfer"),
+    image: "transfer-times",
+    imageAlt: title + " " + t("transfer.card"),
+  });
+}
 export function changeMetadata(lang: Lang): Metadata {
   const t = makeT(lang),
     title = t("seo.change.title");

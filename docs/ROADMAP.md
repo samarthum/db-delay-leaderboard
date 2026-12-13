@@ -111,6 +111,20 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Transfer comparison and next growth tests (13 December 2026)
+
+- Added a bilingual comparison with downloadable counts, a share graphic, and links to the station guide.
+  It updates with the monthly window. Exact train pairs and live forecasts stay in the change tool.
+- After publication, inspect search impressions, clicks and new referring domains for the comparison.
+  Compare full weeks with the same weekdays and separate the holidays and timetable change. Use the
+  existing analytics. No additional event collection, paid promotion or outreach is enabled.
+- Investigate German train-number searches first. Split mobile and desktop, then check impressions,
+  position and click-through rate separately before changing train titles. Test a subset against similar
+  unchanged pages. Check for changes in train service and retired numbers.
+- Next product experiment: let a rider set an arrival deadline and compare earlier direct departures
+  between the same two stops. First establish which timetable variants, service days, destination
+  timestamps and cancellations are covered. Suppress unsupported comparisons.
+
 ## Repeat visits and organic discovery (13 December 2026)
 
 - A rider can save a change from the answer, check it from home, open it from the search sheet

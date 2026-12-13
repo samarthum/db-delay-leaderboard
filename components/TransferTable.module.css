@@ -1,0 +1,97 @@
+.lead {
+  font-size: 19px;
+  line-height: 1.35;
+  margin-top: 20px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+  margin: 20px 0;
+}
+.table caption {
+  text-align: left;
+  font-size: 21px;
+  font-weight: 720;
+  line-height: 1.15;
+  text-wrap: balance;
+  margin-bottom: 4px;
+}
+.table th {
+  text-align: left;
+  font-weight: 600;
+}
+.table thead th {
+  border-bottom: 2px solid var(--ink);
+}
+.table thead th:not(:first-child) {
+  width: 23%;
+  text-align: right;
+}
+.table button {
+  background: none;
+  border: none;
+  color: var(--ink-2);
+  width: 100%;
+  padding: 0;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 15px;
+  text-align: inherit;
+}
+.table button span {
+  display: inline-block;
+  margin-left: 6px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-3px) rotate(45deg);
+}
+.table [aria-sort="ascending"] span {
+  transform: rotate(225deg);
+}
+.table [aria-sort="none"] span {
+  color: var(--muted);
+}
+.table [aria-sort]:not([aria-sort="none"]) button {
+  color: var(--ink);
+  font-weight: 750;
+}
+.table tbody tr {
+  border-bottom: 1px solid var(--rule);
+}
+.table a {
+  display: block;
+  padding: 11px 0;
+  font-size: 17px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.table a strong {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.table a span {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.table td {
+  text-align: right;
+  font-size: 19px;
+  font-weight: 670;
+}
+.track {
+  margin: 5px 0 0 18%;
+  height: 5px;
+  background: var(--track);
+}
+.track > div {
+  height: 100%;
+  background: var(--safe);
+}

@@ -1,5 +1,6 @@
 .tool {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
 .title {
@@ -68,5 +69,22 @@
 @media (min-width: 960px) {
   .title {
     font-size: 30px;
+  }
+}
+
+.parts {
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+}
+.gaps {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.tool .parts button,
+.tool .gaps button {
+  padding-inline: 2px;
+  font-size: 15px;
+}
+@media (max-width: 364px) {
+  .gaps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

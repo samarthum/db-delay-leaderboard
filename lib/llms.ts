@@ -53,6 +53,13 @@ const PAGES: [RouteKey, string, string, string, string, string?][] = [
     "Wie pünktlich FlixTrain-Züge (FLX){vs} sind, die regelmäßigen FlixTrain-Züge und wie du Entschädigung bei Flix statt bei der DB beantragst.",
   ],
   [
+    "transfer",
+    makeT("en")("transfer.title", { gap: 10 }),
+    makeT("de")("transfer.title", { gap: 10 }),
+    makeT("en")("transfer.desc"),
+    makeT("de")("transfer.desc"),
+  ],
+  [
     "change",
     "Change trains",
     "Umstiege",

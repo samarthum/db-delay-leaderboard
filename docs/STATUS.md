@@ -16,6 +16,14 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. He gives the go to publish (see `docs/RULES.md`).
 
+## Transfer-time comparison (13 December 2026)
+
+The comparison at `/de/umstiegszeit/` and `/transfer-times/` starts at ten scheduled minutes.
+Sort by station or by the share with at least two or six minutes left. A station opens the relevant
+all-day result in the change tool without replacing a saved time or time of day. The method fold links
+to `/transfer-times.csv` with aggregate counts for all five intervals. The portrait and link preview
+always show ten minutes. See `docs/notes/change-trains.md` for sampling and verification.
+
 ## Saved connections and station links (13 December 2026)
 
 A star on a completed change saves the two train numbers and station in the current language.
@@ -156,6 +164,8 @@ wholesale (see RULES).
 | `e2e/live-share.mjs` | The train page share icon in every live state (EN + DE message text, plain page link, no picture, `/out/share-live/` pageview, cancelled share sheet, clipboard on desktop, 320/390/1280 layout) against MOCKED `/api/live/` | test server |
 | `e2e/next-run.mjs`, `e2e/abroad.mjs` | Next-run line; trains from abroad (cards, route search) | live keys (`node --env-file=.env.local tests/tools/serve.mjs`) or `BASE=https://zugmonitor.de`. Without keys, suites that only test real live data (next-run, live-now, abroad-live, cx-live) print SKIPPED and exit 0 (`tests/fixtures/real-live.mjs`); abroad.mjs runs its static checks and skips the live line |
 | `e2e/live-now.mjs` | Live box + save/Your trains. Set `SOON=` and `IDLE=` train slugs for the current Berlin time | live keys |
+| `data/verify_transfer_times.py <parquet-directory>` | Independently recount the transfer table for all five scheduled times | DuckDB, all window months |
+| `e2e/transfer-times.mjs` | CSV, sorting, station handoff and simulated file share in both languages | test server |
 | `e2e/connection-check.mjs` | Train to station to onward train, sharing, historical counts, tight, missed and cancelled connections, unavailable data and recovery | test server, mocked DB |
 | `unit/live-change.mjs` | Midnight, overlapping plan hours, duplicate train numbers and DB platform changes | local mock DB |
 | `e2e/cx-live.mjs` | Change trains live, picks changes due in 10-120 min | live keys |

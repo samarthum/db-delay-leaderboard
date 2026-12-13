@@ -824,6 +824,40 @@ function leaguePortrait(worst, best, t, lang, span, n) {
   );
 }
 
+function transferCard(file, t, lang, portrait) {
+  const col = file.params.walk.indexOf(2);
+  const rows = file.stations
+    .map(({ name, gaps }) => ({ name, row: gaps.find(([gap, n]) => gap === 10 && n >= 500) }))
+    .filter(({ row }) => row)
+    .sort((a, b) => b.row[1] - a.row[1])
+    .slice(0, 5);
+  if (rows.length !== 5 || col < 0) throw new Error("Missing transfer card data");
+  const span = spanLabel(file.window.firstMonth, file.window.lastMonth, lang);
+  const title = d(
+    { flexDirection: "column", width: portrait ? 952 : 426, marginTop: portrait ? 44 : 0 },
+    d({ fontFamily: COND, fontWeight: 800, fontSize: portrait ? 96 : 72, lineHeight: 0.99 },
+      t("transfer.title", { gap: 10 })),
+    d({ color: C.ink2, fontSize: portrait ? 36 : 24, marginTop: 22, lineHeight: 1.26 }, t("transfer.card")),
+  );
+  const chart = d(
+    { flexDirection: "column", width: portrait ? 952 : 572, marginTop: portrait ? 42 : 0 },
+    rows.map(({ name, row }) => {
+      const pct = (100 * row[3 + col]) / row[1];
+      return d(
+        { flexDirection: "column", marginBottom: portrait ? 30 : 14 },
+        d({ alignItems: "baseline", justifyContent: "space-between", marginBottom: portrait ? 12 : 7 },
+          d({ fontSize: portrait ? 44 : 30, fontWeight: 600 }, cardName(name)),
+          d({ fontSize: portrait ? 60 : 38, fontFamily: COND, fontWeight: 800 }, fmtShare(pct, lang))),
+        d({ width: "100%", height: portrait ? 16 : 10, background: C.track },
+          d({ width: pct + "%", height: "100%", background: C.safe })),
+      );
+    }),
+  );
+  return portrait
+    ? sheet(1080, 1350, [56, 64, 44], span, t, title, chart)
+    : wideSheet(span, t, title, chart);
+}
+
 function leagueWide(worst, t, lang, span, n) {
   const top = Math.max(...worst.map((r) => r.avg));
   const o = {
@@ -1240,6 +1274,7 @@ async function main() {
     return jobs.length;
   };
 
+  const transfers = await readJson(path.join(DATA_DIR, "connections.json"));
   let count = 0,
     routeCount = 0,
     monthCount = 0;
@@ -1249,6 +1284,8 @@ async function main() {
         span = spanLabel(firstMonth, lastMonth, lang),
         facts = { span, ld: stats.recap.longDistance, reg: stats.recap.regional };
       const jobs = [
+        ["transfer-times", transferCard(transfers, t, lang, false), W, H],
+        ["transfer-times-portrait", transferCard(transfers, t, lang, true), 1080, 1350],
         ["home", homeCard(stats, t, lang), W, H],
         ...(flix ? [["flixtrain", flixCard(flix, stats, t, lang), W, H]] : []),
         ["recap", recapWide(facts, t, lang), W, H],

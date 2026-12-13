@@ -144,6 +144,11 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
                 <span>{t("station.change", { name: st.name })}</span>
               </Link>
             ) : null}
+            {st.connName ? (
+              <Link href={route(lang, "transfer")} className="rowlink" prefetch={false}>
+                <span>{t("transfer.title", { gap: 10 })}</span>
+              </Link>
+            ) : null}
             <Link href={route(lang, "routes")} className="rowlink" prefetch={false}>
               <span>{t("route.rankings")}</span>
             </Link>

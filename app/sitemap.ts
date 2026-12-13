@@ -13,6 +13,7 @@ export const dynamic = "force-static";
 const FRESH_PAGES: RouteKey[] = ["home", "ranking", "routes", "trains"];
 const ARCHIVE_PAGES: RouteKey[] = [
   "change",
+  "transfer",
   "network",
   "method",
   "recap",

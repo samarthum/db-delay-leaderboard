@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Arrow } from "../Arrow";
 import { getConnectionsMeta } from "@/lib/data";
 import { spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
@@ -19,6 +21,9 @@ export function ChangePage({ lang }: { lang: Lang }) {
       <div style={{ maxWidth: 720 }}>
         <ChangeTrains lang={lang} span={span} />
         <TypicalGuide lang={lang} />
+        <Link className="more" href={route(lang, "transfer")} prefetch={false}>
+          {t("transfer.compare")} <Arrow />
+        </Link>
       </div>
     </main>
   );

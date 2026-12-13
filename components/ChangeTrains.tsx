@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   BUSY,
   LADDER,
@@ -571,7 +571,9 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
 export function TypicalGuide({ lang }: { lang: Lang }) {
   const t = makeT(lang),
     ref = useRef<HTMLDetailsElement>(null),
-    uid = useRef(`conn-${Math.random().toString(36).slice(2, 7)}`).current;
+    uid = useId(),
+    resultRef = useRef<HTMLDivElement>(null),
+    revealResult = useRef(false);
   const [file, setFile] = useState<ConnFile | null>(null),
     [failed, setFailed] = useState(false),
     [name, setName] = useState<string | null>(null);
@@ -590,10 +592,14 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
       ref.current.scrollIntoView({ block: "start" });
     }
     setSlow(readSlow());
-    const remembered = readPart();
+    // A comparison row covers the entire day. Don't apply or overwrite a saved daypart.
+    const minutes = Number(q.get("gap"));
+    const fromComparison = q.has("s") && LADDER.includes(minutes);
+    revealResult.current = fromComparison;
+    const remembered = fromComparison ? null : readPart();
     setPart(remembered);
     if (remembered) loadDayparts().then(setParts, () => setPartsFailed(true));
-    setGap(readGap());
+    setGap(fromComparison ? minutes : readGap());
     setName(q.get("s") ?? readStation());
     loadConnections().then(setFile, () => setFailed(true));
   }, []);
@@ -615,6 +621,12 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
   const found = useMemo(() => (file && query.trim() ? matchStations(file, query) : []), [file, query]);
   const row = rows.find((r) => r.gap === gap) ?? null,
     span = file ? spanLabel(file.window.firstMonth, file.window.lastMonth, lang) : "";
+  useEffect(() => {
+    if (!revealResult.current || !row || !resultRef.current) return;
+    revealResult.current = false;
+    resultRef.current.scrollIntoView({ block: "center" });
+  }, [row]);
+
   const chips = useMemo(() => {
     const base = file ? BUSY.filter((n) => stationFor(file, n)) : BUSY;
     return st && !base.includes(st.name) ? [st.name, ...base] : base;
@@ -709,7 +721,7 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
             <p className="seglabel" id={`${uid}-qp`}>
               {t("conn.part.q")}
             </p>
-            <div className="seg c5" role="group" aria-labelledby={`${uid}-qp`}>
+            <div className={`seg ${styles.parts}`} role="group" aria-labelledby={`${uid}-qp`}>
               <button type="button" aria-pressed={part === null} onClick={() => pickPart(null)}>
                 {t("conn.part.any")}
               </button>
@@ -724,7 +736,7 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
             <p className="seglabel" id={`${uid}-q2`}>
               {t("conn.q2")}
             </p>
-            <div className="seg c5" role="group" aria-labelledby={`${uid}-q2`}>
+            <div className={`seg ${styles.gaps}`} role="group" aria-labelledby={`${uid}-q2`}>
               {LADDER.map((g) => (
                 <button key={g} type="button" aria-pressed={gap === g} onClick={() => pickGap(g)}>
                   {t("conn.min", { n: g })}
@@ -742,7 +754,7 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
                 {t("conn.p6")}
               </button>
             </div>
-            <div className={styles.answer} aria-live="polite">
+            <div ref={resultRef} className={styles.answer} aria-live="polite">
               {row ? (
                 <>
                   <p className={styles.sentence}>

@@ -154,9 +154,10 @@ const pairsCache = memo(() => {
   }
 });
 export const connectionStations = (train: string) => Object.keys(pairsCache()?.[train]?.s ?? {});
+export const getConnections = memo(() => readJson<import("./connections").ConnFile>("connections.json"));
 export function getConnectionsMeta(): { firstMonth: string; lastMonth: string } | null {
   try {
-    return readJson<{ window: { firstMonth: string; lastMonth: string } }>("connections.json").window;
+    return getConnections().window;
   } catch {
     return null;
   }
