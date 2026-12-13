@@ -41,6 +41,7 @@ import { fmtInt, fmtShare, spanLabel } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/site";
 import { ShareButton } from "./ShareButton";
+import { SaveButton } from "./PageTools";
 import { clock } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
 import { makeT } from "@/lib/t";
@@ -207,6 +208,9 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   const liveAt = station ? liveStation(station) : null;
   const live = useLiveChange(liveAt, train, st?.t ?? null, sel?.train ?? null, sel?.dep ?? null);
   const aNow = live.run?.a;
+  const pairHref = train && station && sel
+    ? route(lang, "change") + "?" + new URLSearchParams({ t: train, at: station, n: sel.train })
+    : null;
   if (!ready) return failed ? (
     <p className="note" role="alert">
       {t("conn.failed")} <button className="tr-act" onClick={() => window.location.reload()}>{t("cx.retry")}</button>
@@ -344,7 +348,7 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
               </button>
             ) : null}
           </div> : null}
-          {sel ? (
+          {sel && pairHref ? (
             <div className="cx-answer" tabIndex={-1} ref={answerRef}>
               <div className="sum cx-pair" id="ct-q3">
                 <span className="tx">
@@ -360,12 +364,16 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
                   setNext(null);
                   requestAnimationFrame(() => document.getElementById("ct-q3")?.focus());
                 }}>{t("cx.edit")}</button>
+                <SaveButton key={pairHref} lang={lang} item={{
+                  kind: "change", href: pairHref, title: `${train} → ${sel.train}`,
+                  sub: t("cx.at", { station: shortStation(station) }),
+                }} />
                 <ShareButton
                   lang={lang}
                   look="icon"
                   title={t("conn.title")}
                   label={t("check.share")}
-                  url={absoluteUrl(route(lang, "change") + "?" + new URLSearchParams({ t: train, at: station, n: sel.train }))}
+                  url={absoluteUrl(pairHref)}
                   text={t("cx.res.where", { a: train, b: sel.train, station: shortStation(station), gap: sel.gap })}
                 />
               </div>

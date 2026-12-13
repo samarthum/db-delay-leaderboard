@@ -57,6 +57,7 @@ import { LiveNow } from "../LiveNow";
 import { TripOrLive, TrainWeekHistory } from "../TripEnds";
 import { OwnStops } from "../OwnStops";
 import { dtForTrain, untilKey } from "@/lib/dticket";
+import { UsualStops } from "../UsualStops";
 import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
@@ -550,6 +551,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
           {!isLine ? <TrainRights train={t.name} endsAbroad={endsAbroad} lang={lang} arr={sched?.arr ?? null} /> : null}
         </div>
         <div className="aside">
+          {!isLine ? <UsualStops train={t.name} lang={lang} /> : null}
           <section className="blk" aria-labelledby="distribution">
             <h2 id="distribution">
               {hourShare >= 10
@@ -883,6 +885,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
           <TrainRights train={name} endsAbroad={endsAbroad} lang={lang} arr={sched?.arr ?? null} />
         </div>
         <div className="aside">
+          <UsualStops train={name} lang={lang} />
           <WeekdayBars values={unit.weekday} minRuns={params.searchMinWeekdayRuns} lang={lang} />
           {runs.length > 0 ? (
             <section className="blk" aria-labelledby="train-routes">

@@ -55,7 +55,7 @@ try {
     await p.locator('[aria-labelledby="ct-pace"] button').last().click();
     assert.match(await text('.cx-today-l'),/^Nur 3 Min/);
     assert.match(await text('.cx-history .lead'), new RegExp(row[9] + ' von ' + row[2]));
-    await p.click('.cx-pair button[title]');
+    await p.click('.cx-pair button[title]:not(.savebtn)');
     const shared = await p.evaluate(() => window.shared);
     assert.equal(new URL(shared.url).search,pair);
     assert.doesNotMatch(shared.text,/11:32|Gleis/);

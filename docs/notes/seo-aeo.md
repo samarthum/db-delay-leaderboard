@@ -116,3 +116,16 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
 - Not done, on purpose: the "bloated" /routes/ and /trains/ directories are 57 KB and 84 KB over the wire (brotli);
   their size is the Next RSC payload repeated next to the HTML, and the long lists sit in closed folds. The German
   Compensation hub ranks ~78 against DB, consumer groups and news for head terms; canonical and hreflang are right.
+
+## Train and station links (13 December 2026)
+
+- `StationTrains` keeps the first 12 by measured runs and includes the remaining numbers as links
+  in an HTML disclosure. Searching the local list by number or type and number also covers that fold.
+- `UsualStops` reads the same prebuilt per-train records as the stop picker. The clocks are the existing
+  usual arrival and departure values. It aligns them to the offset day for overnight trips. A new
+  origin, an earlier terminus, overlapping times, an offset discrepancy over two minutes or a dwell
+  of an hour or more switches to an alphabetical list of stations seen on past runs.
+- The initial export has 1,023 timetables and 358 lists per language. 190 other train pages have too
+  few stops for this section. Only names with a matching station hub become links. No new URLs.
+- Check every reciprocal pair in static HTML with `python3 -I tests/tools/station-links.py` after
+  build. The initial result was 10,017 pairs in each language across 1,375 trains and 83 station pages.

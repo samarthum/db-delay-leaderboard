@@ -1,6 +1,16 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Change trains ("Will my connection work?", /change, /de/umsteigen)
 
+## Saved connections, 13 December 2026
+
+The star and share button use the same validated pair URL. A `change` entry in `gp-saved-v1` contains
+the URL, title and station subtitle. The home page requests the incoming train group with `loadPairGroup`
+and looks up the current pair. Only the full change tool falls back to the full 3 MB directory. If the
+station or onward number has disappeared, no forecast is inferred. The existing limit of four live
+rows applies. Home and the detail page share `useLiveChange` and `changeHeadline`. Typical times and
+the forecast have separate labels. The user's pace remains a local setting. Test with
+`node tests/e2e/return-visits.mjs`.
+
 ## Train check, 12 December 2026
 
 - `TripOrLive` links to Change trains for incoming trains with measured pairs. When a rider chooses stops,

@@ -104,6 +104,7 @@ export function SaveButton({
   const t = makeT(lang),
     [eff, setEff] = useState<Saved>(item),
     [on, setOn] = useState(false),
+    [issue, setIssue] = useState<"failed" | "full" | null>(null),
     [confirmed, setConfirmed] = useState<string | null>(null);
   const page = usePageStops();
   useEffect(() => {
@@ -112,6 +113,7 @@ export function SaveButton({
       resolveTracked(lang, item, trackUrl, page, (next) => {
         if (alive) {
           setEff(next);
+          setIssue(null);
           setOn(isSaved(lang, next.href));
         }
       });
@@ -127,7 +129,8 @@ export function SaveButton({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, item.href, item.sub, item.title, trackUrl, page]);
-  const label = on ? t("save.remove") : t(eff.kind === "train" ? "save.addTrain" : "save.addRoute");
+  const label = on ? t("save.remove") : t(eff.kind === "change" ? "save.addChange" :
+    eff.kind === "train" ? "save.addTrain" : "save.addRoute");
   return (
     <button
       type="button"
@@ -137,6 +140,10 @@ export function SaveButton({
       title={label}
       onClick={() => {
         const saved = toggleSaved(lang, eff);
+        if (typeof saved !== "boolean") {
+          setIssue(saved);
+          return;
+        }
         setOn(saved);
         setConfirmed(saved ? eff.href : null);
       }}
@@ -150,7 +157,10 @@ export function SaveButton({
           strokeLinejoin="round"
         />
       </svg>
-      {page && on && confirmed === eff.href ? <span className="save-feedback" role="status">{t("check.saved")}</span> : null}
+      {issue ? <span className="save-feedback save-error" key={issue} role="alert"
+        onAnimationEnd={() => setIssue(null)}>{t(`save.${issue}`)}</span>
+        : (page || eff.kind === "change") && on && confirmed === eff.href ?
+          <span className="save-feedback" role="status">{t("check.saved")}</span> : null}
       {words ? <span>{on ? t("save.wordsOn") : t("save.words")}</span> : null}
     </button>
   );

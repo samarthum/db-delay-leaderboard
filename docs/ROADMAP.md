@@ -111,6 +111,18 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Repeat visits and organic discovery (13 December 2026)
+
+- A rider can save a change from the answer, check it from home, open it from the search sheet
+  and remove it from home. Forecasts are fetched again on return. No new analytics or notification service.
+- Train and station pages link both ways. A local number filter covers the entire station list.
+  The static export has 10,017 station-to-train links per language, up from 996.
+- Measure 14–27 December against 30 November–13 December. Compare Google clicks, impressions and position
+  for train and station pages in Search Console. Separate train pages newly linked from stations from
+  those already linked. Check home and change pageviews and live shares per 1,000 train views. Daily
+  visitor counts cannot identify returning riders. Christmas travel and the December timetable change
+  both affect comparisons. Check again in January before drawing conclusions.
+
 ## Individual train check (12 December 2026)
 
 - Both languages show today's times first, separate live readings from history,

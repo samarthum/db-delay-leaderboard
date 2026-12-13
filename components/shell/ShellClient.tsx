@@ -167,7 +167,7 @@ export function SearchSheet({ lang }: { lang: Lang }) {
       href: s.href,
       title: s.title,
       sub: s.sub,
-      value: s.href.includes("?on=") ? undefined : t("list.avg", { x: fmt1(Math.max(0, s.avg), lang) }),
+      value: s.avg == null || s.href.includes("?on=") ? undefined : t("list.avg", { x: fmt1(Math.max(0, s.avg), lang) }),
     }));
     const seen = new Set(saved.map((s) => s.href));
     setRecent(
@@ -234,7 +234,16 @@ export function SearchSheet({ lang }: { lang: Lang }) {
                     <ul>
                       {recent.map((r) => (
                         <li key={r.href}>
-                          <Link href={r.href} prefetch={false} onClick={() => setOpen(false)}>
+                          <Link href={r.href} prefetch={false} onClick={(event) => {
+                            setOpen(false);
+                            // Same-page shortcuts change only the query. Re-read it even when
+                            // Next would retain the mounted picker and its previous selection.
+                            if (r.href.split("?")[0] === window.location.pathname &&
+                                !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                              event.preventDefault();
+                              window.location.assign(r.href);
+                            }
+                          }}>
                             <span>
                               <b>{r.title}</b>
                               {r.sub ? <small>{r.sub}</small> : null}

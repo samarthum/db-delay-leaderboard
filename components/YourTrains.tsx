@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { delayColor, LATE, liveColor } from "@/lib/colors";
 import { fmt1 } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
-import { onSavedChange, readSaved } from "@/lib/saved";
+import { onSavedChange, readSaved, toggleSaved, type Saved } from "@/lib/saved";
 import { readRecent } from "@/lib/recent";
 import { loadRouteTable, runSearch } from "@/lib/searchClient";
 import { unitName } from "@/lib/searchCore";
@@ -15,10 +15,16 @@ import { tripFromUrl, type TripParams } from "@/lib/trip";
 import type { LiveTrain } from "./LiveBoard";
 import { clockAfter, clockOf, dayWord, liveName, useLiveAnswer } from "./LiveNow";
 import { useLiveFeed } from "./useLiveFeed";
+import { loadPairGroup } from "@/lib/changeTrains";
+import { readSlow, WALK_FAST, WALK_SLOW } from "@/lib/connections";
+import { liveStation, useLiveChange } from "@/lib/liveChange";
+import { clock } from "@/lib/routeSearch";
+import { parseTimeParam } from "@/lib/routePage";
+import { changeHeadline } from "./ConnectionToday";
 import type { TripEnd } from "./TripEnds";
 
 interface Row {
-  kind: "train" | "route";
+  kind: Saved["kind"];
   href: string;
   title: string;
   sub: string;
@@ -198,31 +204,20 @@ function RouteRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
   const t = makeT(lang),
     usual = useUsual(r),
     [from, to] = r.title.split(" → ");
-  const [first, setFirst] = useState<LiveTrain | null>(null),
-    [down, setDown] = useState(false);
-  useEffect(() => {
-    if (!live || !from || !to) return;
-    let on = true;
-    fetch(`/api/live/?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
-      .then((x) => x.json())
-      .then((j: { ok: boolean; error?: string; asOf?: string; trains?: LiveTrain[] }) => {
-        if (!on) return;
-        if (j.ok && j.trains)
-          setFirst(j.trains.find((x) => !x.canc && x.pd >= (j.asOf ?? "")) ?? j.trains[0] ?? null);
-        else if (j.error === "busy" || j.error === "upstream") setDown(true);
-      })
-      .catch(() => undefined);
-    return () => {
-      on = false;
-    };
-  }, [from, to, live]);
+  const data = useLiveFeed<{ ok: true; asOf: string; trains: LiveTrain[] } | { ok: false; error: string }>(
+    live && from && to ? `/api/live/?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : null,
+  );
+  const pinned = parseTimeParam(new URLSearchParams(r.href.split("?")[1]).get("t"));
+  const first = data?.ok ? data.trains.find((x) => x.pd >= data.asOf &&
+    (pinned === null ? !x.canc : clockOf(x.pd) === clock(pinned))) : null,
+    down = data && !data.ok && (data.error === "busy" || data.error === "upstream");
   return (
     <li>
       <Link href={r.href} prefetch={false}>
         <span className="yt-main">
           <b>{nb(r.title)}</b>
           <small>
-            {!/[?&]t=/.test(r.href) && first
+            {first
               ? t("yt.routeNext", { time: clockOf(first.pd), train: `${first.cat}\u00a0${first.n}` })
               : r.sub}
           </small>
@@ -250,15 +245,60 @@ function RouteRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
   );
 }
 
+function ChangeRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
+  const t = makeT(lang), params = new URLSearchParams(r.href.split("?")[1]),
+    incoming = params.get("t") ?? "", station = params.get("at") ?? "", next = params.get("n") ?? "";
+  const [times, setTimes] = useState<{ arrival: number; departure: number } | null>(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let active = true;
+    loadPairGroup(incoming).then((file) => {
+      if (!active) return;
+      const at = file[incoming]?.s?.[station], row = at?.b.find(([name]) => name === next);
+      if (row) setTimes({ arrival: at.t, departure: row[4] });
+      else setMissing(true);
+    }, () => { if (active) setMissing(true); });
+    return () => { active = false; };
+  }, [incoming, station, next]);
+  const { run, unavailable } = useLiveChange(live ? liveStation(station) : null, incoming,
+    times?.arrival ?? null, next, times?.departure ?? null);
+  const walk = readSlow() ? WALK_SLOW : WALK_FAST;
+  const forecast = run && (run.a || run.b) ? changeHeadline(run, incoming, next, walk, lang) : null;
+  return (
+    <li>
+      <Link href={r.href} prefetch={false}>
+        <span className="yt-main">
+          <b>{nb(r.title)}</b>
+          <small>{r.sub}</small>
+        </span>
+        {times ? (
+          <span className="yt-avg num">
+            {clock(times.arrival)}–{clock(times.departure)}
+            <small>{t("check.usual")}</small>
+          </span>
+        ) : null}
+        {forecast || unavailable || missing ? (
+          <span className="yt-live">
+            {forecast ? <strong>{forecast}</strong> : <span className="yt-down">{t("cx.live.unknown")}</span>}
+          </span>
+        ) : null}
+      </Link>
+    </li>
+  );
+}
+
 export function YourTrains({ lang }: { lang: Lang }) {
   const t = makeT(lang),
-    [saved, setSaved] = useState<Row[]>([]),
+    [saved, setSaved] = useState<Saved[]>([]),
+    [editing, setEditing] = useState(false),
+    [failed, setFailed] = useState(false),
     [recent, setRecent] = useState<Row[]>([]);
   useEffect(() => {
     const read = () => {
       const s = readSaved(lang),
         seen = new Set(s.map((x) => x.href));
-      setSaved(s.map((x) => ({ kind: x.kind, href: x.href, title: x.title, sub: x.sub, live: x.live })));
+      setSaved(s);
+      if (!s.length) setEditing(false);
       setRecent(
         readRecent(lang)
           .filter((x) => !seen.has(x.href))
@@ -281,6 +321,8 @@ export function YourTrains({ lang }: { lang: Lang }) {
   const list = (rows: Row[]) => (
     <ul>
       {rows.map((r) => {
+        if (r.kind === "change")
+          return <ChangeRow key={r.href} r={r} lang={lang} live={liveLeft-- > 0} />;
         if (r.kind === "route")
           return <RouteRow key={r.href} r={r} lang={lang} live={routeLive-- > 0 && liveLeft-- > 0} />;
         const live = Boolean(r.live) && liveLeft-- > 0,
@@ -298,8 +340,28 @@ export function YourTrains({ lang }: { lang: Lang }) {
     <div className="yt-wrap">
       {saved.length > 0 ? (
         <section className="yt" aria-labelledby="yt-h">
-          <h2 id="yt-h">{t("save.title")}</h2>
-          {list(saved)}
+          <h2 id="yt-h">
+            {t("save.title")}
+            <button type="button" className="own-reset" aria-expanded={editing}
+              onClick={() => { setEditing(!editing); setFailed(false); }}>
+              {t(editing ? "save.done" : "save.manage")}
+            </button>
+          </h2>
+          {failed ? <p role="alert">{t("save.failed")}</p> : null}
+          {editing ? (
+            <ul>
+              {saved.map((r) => (
+                <li className="yt-edit" key={r.href}>
+                  <span className="yt-main"><b>{r.title}</b><small>{r.sub}</small></span>
+                  <button type="button" className="own-reset"
+                    aria-label={t("save.removeItem", { name: r.title + " " + r.sub })}
+                    onClick={() => setFailed(toggleSaved(lang, r) === "failed")}>
+                    {t("save.remove")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : list(saved)}
         </section>
       ) : null}
       {recent.length > 0 ? (

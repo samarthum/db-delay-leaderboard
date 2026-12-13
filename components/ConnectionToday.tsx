@@ -28,29 +28,30 @@ function TransferTime({ side, train, arrival, lang }: {
   );
 }
 
+export function changeHeadline(run: LiveChange, train: string, next: string, walk: number, lang: Lang) {
+  const { a, b, spare } = run, t = makeT(lang), names = { a: train, b: next };
+  if (a?.canc) return t("cx.live.aCanc", names);
+  if (b?.canc) return t("cx.live.bCanc", names);
+  if (!a) return t("cx.live.noArrival", names);
+  if (!b) return t("cx.live.missing", names);
+  if (spare === null) return t("cx.live.unknown");
+  if (spare < 0) return t("cx.live.spareNone", names);
+  if (spare === 0) return t("cx.live.same", names);
+  return t(spare < walk ? "cx.live.spareShort" : "cx.live.spare", { n: spare });
+}
+
 export function ConnectionToday({ run, train, row, walk, lang }: {
   run: LiveChange; train: string; row: PairRow; walk: number; lang: Lang;
 }) {
-  const t = makeT(lang), { a, b, spare } = run;
-  const names = { a: train, b: row.train };
+  const t = makeT(lang), { a, b } = run;
   const like = a && b && !a.canc && !b.canc && a.late !== null
     ? daysLike(row.bins, a.late, walk === WALK_SLOW) : null;
-  const headline = () => {
-    if (a?.canc) return t("cx.live.aCanc", names);
-    if (b?.canc) return t("cx.live.bCanc", names);
-    if (!a) return t("cx.live.noArrival", names);
-    if (!b) return t("cx.live.missing", names);
-    if (spare === null) return t("cx.live.unknown");
-    if (spare < 0) return t("cx.live.spareNone", names);
-    if (spare === 0) return t("cx.live.same", names);
-    return t(spare < walk ? "cx.live.spareShort" : "cx.live.spare", { n: spare });
-  };
   return (
     <section className="cx-today" aria-labelledby="cx-today">
       <p className="ln-head" id="cx-today">
         <span className="ln-dot" aria-hidden="true" />{t("cx.live.title")}
       </p>
-      <p className="cx-today-l" role="status">{headline()}</p>
+      <p className="cx-today-l" role="status">{changeHeadline(run, train, row.train, walk, lang)}</p>
       {a && !a.canc ? <TransferTime side={a} train={train} arrival lang={lang} /> : null}
       {b && !b.canc ? <TransferTime side={b} train={row.train} arrival={false} lang={lang} /> : null}
       <p className="ln-src">{t("cx.live.source", { time: clockOf(run.asOf) })}</p>

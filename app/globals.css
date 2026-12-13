@@ -2687,3 +2687,113 @@ main:has(.yt-wrap) .home-lead {
   font-size: 14px;
   line-height: 1.5;
 }
+
+/* Saved trips and changes */
+.yt > h2:has(button), .yt-edit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.yt-edit {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.yt-main { overflow-wrap: anywhere; }
+.yt-edit button, .yt h2 button { min-height: 44px; }
+.yt-edit button { max-width: 40%; }
+.yt > h2:has(button) + ul { margin-top: 0; }
+.cx-pair .savebtn {
+  padding: 0;
+  text-decoration: none;
+  position: relative;
+}
+.save-feedback.save-error {
+  position: fixed;
+  inset: auto 12px calc(88px + env(safe-area-inset-bottom)) 12px;
+  max-width: 420px;
+  margin: auto;
+  white-space: normal;
+  padding: 12px;
+  z-index: 20;
+  animation-duration: 6s;
+}
+@media (max-width: 359px) {
+  .cx-pair > button:not(.savebtn) { padding: 0 2px; font-size: 14px; }
+  .cx-pair .tx b { font-size: 17px; }
+}
+
+/* Usual timetable and station directory */
+.usual-stops {
+  margin-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.usual-stops table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+.usual-stops th, .usual-stops td {
+  border-top: 1px solid var(--rule);
+  padding: 8px 0;
+  height: 44px;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.usual-stops td, .usual-stops th:not(:first-child) {
+  text-align: right;
+  width: 26%;
+}
+.usual-stops thead th, .usual-stops small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.usual-stops small { display: block; }
+.usual-stops a, .station-numbers a {
+  text-underline-offset: 3px;
+  text-decoration-color: var(--muted);
+}
+.station-numbers ul, .usual-stops ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.station-numbers ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  column-gap: 8px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.station-numbers li, .usual-stops li { border-top: 1px solid var(--rule); }
+.station-numbers a, .usual-stops li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.station-filter {
+  width: 100%;
+  min-height: 44px;
+  margin: 12px 0 4px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--ink-2);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+@media (scripting: none) {
+  .station-filter { display: none; }
+}
+.cx-pair .save-feedback:not(.save-error) {
+  position: fixed;
+  inset: auto 0 calc(82px + env(safe-area-inset-bottom)) 0;
+  width: fit-content;
+  margin: auto;
+  z-index: 20;
+}

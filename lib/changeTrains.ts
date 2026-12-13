@@ -142,19 +142,31 @@ export function loadPairs(): Promise<PairFile> {
     }));
 }
 
-// Fall back to the complete index on version skew, an unknown number or a failed group.
-export async function loadIncomingTrain(name: string): Promise<PairFile> {
+const groups = new Map<string, Promise<PairFile>>();
+
+// Home may need several pairs. Never download the 3 MB directory there.
+export async function loadPairGroup(name: string): Promise<PairFile> {
+  if (loading) return loading;
   const suffix = norm(name).match(/(\d{1,2})$/)?.[1]?.padStart(2, "0");
-  if (suffix && !loading) {
-    try {
-      const r = await fetch(`/search/pairs-${suffix}.json`);
-      if (r.ok) {
-        const part: PairFile = await r.json();
-        if (exactTrain(part, name)) return part;
-      }
-    } catch {
-      // The unsharded file is also available on older deployments.
-    }
+  if (!suffix) return {};
+  let group = groups.get(suffix);
+  if (!group) {
+    group = fetch(`/search/pairs-${suffix}.json`).then((r) => {
+      if (!r.ok) throw new Error(`pairs ${r.status}`);
+      return r.json() as Promise<PairFile>;
+    });
+    groups.set(suffix, group);
+    group.catch(() => groups.delete(suffix));
+  }
+  return group;
+}
+
+export async function loadIncomingTrain(name: string): Promise<PairFile> {
+  try {
+    const part = await loadPairGroup(name);
+    if (exactTrain(part, name)) return part;
+  } catch {
+    // The full index also works on older deployments.
   }
   return loadPairs();
 }

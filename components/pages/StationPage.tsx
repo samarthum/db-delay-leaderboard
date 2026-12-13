@@ -12,6 +12,7 @@ import { PageLd } from "../PageLd";
 import { RememberPage, StickyTitle } from "../PageTools";
 import { Rich } from "../Rich";
 import { RouteList } from "../RouteList";
+import { StationTrains } from "../StationTrains";
 import { StationLiveBoard } from "../LiveBoard";
 
 function StationRoutes({ rows, lang, t }: { rows: RouteEntry[]; lang: Lang; t: ReturnType<typeof makeT> }) {
@@ -38,7 +39,7 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
     w = getStats().window,
     span = spanLabel(w.firstMonth, w.lastMonth, lang),
     path = route(lang, "station", st.slug);
-  const stationTrains = getTrainsForStation(st.name, 12),
+  const stationTrains = getTrainsForStation(st.name, Infinity),
     cbRoutes = getCrossBorderRoutesForStation(st.name),
     allTrainCount = getAllTrainSlugs().length;
   return (
@@ -127,27 +128,7 @@ export function StationPage({ st, lang }: { st: StationPageData; lang: Lang }) {
           {stationTrains.length > 0 ? (
             <section className="blk" aria-labelledby="station-trains">
               <h2 id="station-trains">{t("station.trains.title", { name: st.name })}</h2>
-              <table className="bt">
-                <colgroup>
-                  <col />
-                  <col style={{ width: 92 }} />
-                </colgroup>
-                <tbody>
-                  {stationTrains.map((tr) => (
-                    <tr key={tr.slug} className="tap">
-                      <td className="two">
-                        <Link href={route(lang, "train", tr.slug)} prefetch={false}>
-                          <b>{tr.name}</b>
-                          <span>
-                            {tr.origin} <Arrow /> {tr.dest}
-                          </span>
-                        </Link>
-                      </td>
-                      <td className="v">{tr.avg !== null ? t("list.avg", { x: fmt1(tr.avg, lang) }) : ""}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <StationTrains station={st.name} trains={stationTrains} lang={lang} />
               <Link href={route(lang, "trains")} className="more" prefetch={false}>
                 {t("trains.link", { n: fmtInt(allTrainCount, lang) })} <Arrow />
               </Link>

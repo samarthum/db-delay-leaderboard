@@ -20,11 +20,11 @@ export function migrateTrainHref(href: string, lang: Lang): string {
 }
 
 export interface Saved {
-  kind: "train" | "route";
+  kind: "train" | "route" | "change";
   href: string;
   title: string;
   sub: string;
-  avg: number;
+  avg?: number;
   live?: string;
 }
 
@@ -59,13 +59,16 @@ function all(): Record<Lang, Saved[]> {
 export const readSaved = (lang: Lang): Saved[] => (typeof window === "undefined" ? [] : all()[lang]);
 export const isSaved = (lang: Lang, href: string) => readSaved(lang).some((s) => s.href === href);
 
-export function toggleSaved(lang: Lang, item: Saved): boolean {
+export function toggleSaved(lang: Lang, item: Saved): boolean | "failed" | "full" {
   const a = all(),
     on = a[lang].some((s) => s.href === item.href);
-  a[lang] = on ? a[lang].filter((s) => s.href !== item.href) : [item, ...a[lang]].slice(0, 8);
+  if (!on && a[lang].length >= 8) return "full";
+  a[lang] = on ? a[lang].filter((s) => s.href !== item.href) : [item, ...a[lang]];
   try {
     window.localStorage.setItem(KEY, JSON.stringify(a));
-  } catch {}
+  } catch {
+    return "failed";
+  }
   window.dispatchEvent(new Event(EVENT));
   return !on;
 }
