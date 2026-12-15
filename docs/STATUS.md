@@ -11,7 +11,7 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Live: https://zugmonitor.de (Vercel project `german-punctuality`, deploys every push to `main`). The project's own address `german-punctuality.vercel.app` cannot be removed, so `vercel.json` redirects it (308, every path) to zugmonitor.de; preview deployments are unaffected.
   Canonical domain: https://zugmonitor.de (apex; www redirects to it). Canonical URLs, the sitemap, `llms.txt`, and share cards all derive from it.
 - Repo: https://github.com/samarthum/db-delay-leaderboard (public, MIT; data keeps its source licences, see README).
-- Stack: Next.js 16.4.6 static export (`out/`), React 19, TypeScript; one Vercel Function in `api/live.js`,
+- Stack: Next.js 16.4.6 static export (`out/`), React 19, TypeScript; Vercel Functions for live data, warnings and the disabled legacy signup endpoint,
   protected by Vercel Firewall rules on `/api/*`; data built offline with Python + DuckDB from monthly Parquet files; share images drawn at build time with satori + resvg + sharp (`scripts/og.mjs`).
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. Verified releases have standing approval (see `docs/RULES.md`).
@@ -19,9 +19,11 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 ## Connection warnings (15 December 2026)
 
 On a live pair, open the warning controls to confirm the dated journey and destination. Start saves
-the pair and watches it in this tab, including across navigation. Device notifications are optional.
-The browser may suspend background checks. Closing the tab ends monitoring. Removing the saved pair
-stops warnings. Stopping warnings alone keeps the saved pair. See `docs/notes/alerts.md`.
+the pair and watches it in this tab. The optional push checkbox starts a server watch that survives
+closing the tab. One dated connection per browser, about every two minutes for up to five hours.
+iPhone and iPad require a Home Screen install. Removing the saved pair stops warnings. Stopping
+warnings alone keeps the pair. Production needs `PUSH_PRIVATE_KEY`, DB credentials and a published
+privacy notice. See `docs/notes/alerts.md` for free-tier limits, tests and shutdown.
 
 ## Alternatives for a tight change (15 December 2026)
 

@@ -25,6 +25,7 @@ function sections(): { h: PrivacyKey; p: PrivacyKey[] }[] {
     { h: "privacy.stats.h", p: ["privacy.stats.p"] },
     { h: "privacy.live.h", p: ["privacy.live.p"] },
     { h: "privacy.device.h", p: ["privacy.device.p"] },
+    { h: "privacy.push.h", p: ["privacy.push.p"] },
     ...(ALERTS_ACTION
       ? [
           {
@@ -85,7 +86,7 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
         {sections().map((sec) => (
           <details key={sec.h} className="fold">
             <summary>
-              <span>{t(sec.h)}</span>
+              <span id={sec.h === "privacy.push.h" ? "push" : undefined}>{t(sec.h)}</span>
             </summary>
             <div className="body">
               {sec.p.map((k) => (

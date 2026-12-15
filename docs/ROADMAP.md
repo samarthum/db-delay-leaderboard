@@ -113,7 +113,9 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 
 ## Connection warnings (15 December 2026)
 
-- A rider can watch one saved connection per tab, choose a destination and request device notifications.
+- Optional Web Push continues the watch after all site tabs close. One dated connection per browser.
+  Validate on a locked Android phone and on an iOS Home Screen install. Track queue and function
+  usage before extending to multiple journeys or faster checks.
   A warning shows the next suitable train when available. It expires with the dated live window.
 - Routine verified releases now have standing approval. Follow `docs/RULES.md` and verify production.
 
@@ -179,8 +181,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
-2. **Closed-browser notifications** need a server that checks saved trains on a schedule plus push or email.
-   Owner: wait until there is traffic (it costs money and upkeep).
+2. **Recurring and email notifications** remain separate from one-trip Web Push.
    The delay-alert waitlist uses Buttondown's hosted confirmation flow (`docs/notes/alerts.md`). When alerts are
    ready, email confirmed subscribers once. Design a separate opt-in for recurring alerts or post-trip claim
    reminders, with an explicit date and destination stop. Close and clear the launch list when that rollout ends.

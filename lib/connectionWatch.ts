@@ -4,6 +4,7 @@ import { isSaved, onSavedChange } from "./saved";
 import { liveStation } from "./liveChange";
 
 const KEY = "zm-watch-v1";
+const PUSH = "zm-push-v1";
 const EVENT = "zm:watch";
 
 export type Watch = {
@@ -17,7 +18,9 @@ export type Watch = {
   departure: string;
   to: string;
   expires: number;
-  device: "on" | "off" | "blocked";
+  device: "on" | "off" | "blocked" | "push" | "failed";
+  token?: string;
+  walk?: number;
   sent?: string;
 };
 
@@ -27,32 +30,48 @@ export function watchHref(w: Watch) {
 
 export function readWatch(): Watch | null {
   try {
-    const w: Watch | null = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
-    if (!w) return null;
-    if ((w.lang === "de" || w.lang === "en") && w.expires > Date.now() &&
-        w.expires <= Date.now() + 6 * 3600000 && liveStation(w.station) && liveStation(w.to) &&
-        isSaved(w.lang, watchHref(w))) return w;
-    clearNotification(w);
-    sessionStorage.removeItem(KEY);
+    for (const [storage, key] of [[localStorage, PUSH], [sessionStorage, KEY]] as const) {
+      const w: Watch | null = JSON.parse(storage.getItem(key) ?? "null");
+      if (!w) continue;
+      if ((w.lang === "de" || w.lang === "en") && w.expires > Date.now() &&
+          w.expires <= Date.now() + 6 * 3600000 && liveStation(w.station) && liveStation(w.to) &&
+          isSaved(w.lang, watchHref(w))) return w;
+      storage.removeItem(key);
+      clearNotification(w);
+    }
   } catch { /* Storage is optional. */ }
   return null;
 }
 
 function clearNotification(w: Watch) {
-  if (w.device !== "on" || !w.sent || !("serviceWorker" in navigator)) return;
+  if (w.token && w.expires > Date.now()) {
+    void fetch("/api/push/", {
+      method:"DELETE", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token:w.token}), keepalive:true,
+    }).catch(() => undefined);
+  }
+  if ((!w.token && (w.device !== "on" || !w.sent)) || !("serviceWorker" in navigator)) return;
   void navigator.serviceWorker.getRegistration(workerPath).then(async reg => {
     if (!reg) return;
+    if (w.token) {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub && !localStorage.getItem(PUSH)) await sub.unsubscribe();
+    }
     for (const note of await reg.getNotifications({tag:"connection-" + w.expires})) note.close();
   }).catch(() => undefined);
 }
 
 export function setWatch(w: Watch | null) {
   try {
-    if (w) sessionStorage.setItem(KEY, JSON.stringify(w));
-    else {
+    if (w) {
+      if (localStorage.getItem(PUSH)) return false;
+      if (w.device === "push") localStorage.setItem(PUSH, JSON.stringify(w));
+      else sessionStorage.setItem(KEY, JSON.stringify(w));
+    } else {
       const current = readWatch();
+      if (current?.token) localStorage.removeItem(PUSH);
+      else sessionStorage.removeItem(KEY);
       if (current) clearNotification(current);
-      sessionStorage.removeItem(KEY);
     }
     window.dispatchEvent(new Event(EVENT));
     return true;
@@ -111,4 +130,31 @@ export async function enableNotifications() {
       check();
     });
   } catch { return false; }
+}
+
+// Never request a subscription on page load. Only the explicit push opt-in
+// reaches here, after the browser has granted permission for notifications.
+export async function startPush(w: Watch, key: string, walk: number) {
+  let sub: PushSubscription | null = null;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(workerPath);
+    if (!reg || readWatch()) return false;
+    const applicationServerKey = Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+    sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey });
+    const res = await fetch("/api/push/", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({a:w.a, b:w.b, station:w.station, to:w.to, lang:w.lang,
+        arrival:w.arrival, departure:w.departure, walk, subscription:sub.toJSON()}),
+      signal:AbortSignal.timeout(20000),
+    });
+    if (!res.ok) throw Error();
+    const {token, expires} = await res.json();
+    if (!/^[a-f0-9]{64}$/.test(token) || !Number.isFinite(expires)) throw Error();
+    const confirmed: Watch = {...w, token, expires, walk, device:"push"};
+    if (isSaved(w.lang, watchHref(w)) && setWatch(confirmed)) return true;
+    clearNotification(confirmed);
+  } catch {
+    if (sub && !readWatch()?.token) await sub.unsubscribe().catch(() => undefined);
+  }
+  return false;
 }

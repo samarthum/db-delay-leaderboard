@@ -1,5 +1,10 @@
 {
   "regions": ["fra1"],
+  "functions": {
+    "api/push-check.js": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "connection-check" }]
+    }
+  },
   "redirects": [
     {
       "source": "/:path(.*)",

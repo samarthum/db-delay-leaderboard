@@ -6,7 +6,7 @@
 `ConnectionAlternatives` runs only on the chosen pair. A must have an arrival and still serve the
 station. B must have a matching scheduled departure and either be cancelled or leave fewer minutes
 than the selected walk. Use B's planned stops for the destination selector, including on cancellations.
-The last covered stop can differ from the final stop. An active watch remembers the selected stop for this tab. The saved pair keeps its original URL.
+The last covered stop can differ from the final stop. A tab watch remembers the selected stop. Web Push fixes the destination and walking time across tabs until stopped or expired (see `alerts.md`). The saved pair keeps its original URL.
 Missing or unsupported paths leave a short explanation. An arrival beyond two hours skips the board.
 
 List up to three other direct trains that depart after the latest reading and at or after A's arrival

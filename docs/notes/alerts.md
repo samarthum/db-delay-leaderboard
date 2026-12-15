@@ -30,7 +30,7 @@ a confirmation with a test address you control to verify delivery in Buttondown.
 
 ## Opt-in connection warnings (15 December 2026)
 
-This is separate from the email list. No email, push subscription or server-side journey storage.
+Separate from the email list. By default a watch stays in the tab.
 On a DB-matched future transfer, the rider selects a destination and starts warnings explicitly. Saving
 a pair alone never enables them. One watch lives in sessionStorage per tab and ends at the original
 arrival window's cutoff. Both dated scheduled times must match for a tight-change warning. Either
@@ -39,8 +39,33 @@ The same walking setting, current destination and direct departure filter drive 
 
 Only an explicit request for device notifications asks the browser for permission. The service worker
 under `/connection-alerts/` displays notifications and handles taps. It does not intercept site traffic.
-Only the watched pair and its relevant replacement board may poll while the tab is hidden with device
-notifications enabled. The browser may suspend the tab. Page-only warnings refresh on return.
+In browsers with local notifications only, the watched pair and its relevant replacement board may poll while hidden. The browser may suspend the tab. Page-only warnings refresh on return.
 Do not promise delivery while closed. A failure clears the live warning without resetting the notification
 for a continuing disruption. A confirmed recovery allows a fresh warning.
 Run `node tests/e2e/connection-watch.mjs` on a local export. Production checks use simulated DB events.
+
+### One-journey Web Push
+
+- The checkbox requires a secure browser with PushManager. On iOS/iPadOS 16.4+ open the Home Screen
+  app. Desktop delivery after quitting the entire browser depends on the platform. Warnings are best
+  effort. Never opt in from a saved item. The fallback stays in the current tab.
+- `/api/push/` returns the public VAPID key only in production with a valid controller contact, DB
+  access and `PUSH_PRIVATE_KEY` (production Vercel Secret, approved 15 December 2026). Never commit
+  the key. Removing the secret and redeploying turns off new registrations. Rotating invalidates old
+  subscriptions and encrypted jobs. Check existing deployment consumers during a shutdown.
+- The API validates the train pair, scheduled times, destination and subscription. One job per
+  browser endpoint, starting only after an explicit request. The browser waits for the queue worker
+  to acknowledge the registration before confirming push. The walk and destination are fixed for
+  that job. Stop and start again to change them. The browser remembers the confirmed journey and
+  stop token under `zm-push-v1` in localStorage. Stopping removes the active record and unsubscribes.
+  Expired local records are cleaned on the next visit. Browser permission is a separate setting.
+- `api/push-check.js` consumes `connection-check` in fra1. Each AES-GCM encrypted message expires
+  after 300 seconds. A new check is scheduled after 120 seconds until one hour after the planned
+  arrival, at most five hours. A missing Runtime Cache activation ends the chain. No permanent
+  subscription database. Only a new risk or cancellation sends an encrypted notification (90 s TTL).
+  Unknown readings do not reset a warning. A replacement board is fetched only for a new alert.
+- Hobby includes one million queue operations. Count idempotent sends at double the base rate.
+  Function, cache and upstream limits apply separately. Monitor the Vercel usage dashboard.
+  See https://vercel.com/docs/queues/pricing. No scheduled cron runs or paid provider.
+- Run `node tests/unit/push.mjs`, build, serve, then `node tests/e2e/push.mjs`. The latter loads
+  the built worker, closes all site tabs and injects a test event. Verify real device delivery separately.

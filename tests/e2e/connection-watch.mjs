@@ -32,6 +32,7 @@ try {
     const queries = [], errors = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+    await page.route("**/api/push/**", r => r.fulfill({json:{key:null}}));
     await page.route("**/api/live/**", r => {
       const q = new URL(r.request().url()).searchParams;
       queries.push(q);

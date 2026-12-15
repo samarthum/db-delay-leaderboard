@@ -1088,3 +1088,6 @@ module.exports = async function handler(req, res) {
     ),
   );
 };
+
+// The queue worker uses the same dated DB matches and rate-limited departure board.
+module.exports.connectionFeed = { changeNow, alternatives, lookupStation, NO_LONG, TRAIN_RE, minutesOf, stampOf };

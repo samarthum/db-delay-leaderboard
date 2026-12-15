@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { makeT } from "@/lib/t";
-import type { Lang } from "@/lib/i18n";
+import { route, type Lang } from "@/lib/i18n";
 import type { LiveChange } from "@/lib/liveChange";
 import { clockOf } from "@/lib/liveClock";
 import { minutes } from "@/lib/alternatives";
 import { isSaved, onSavedChange, toggleSaved, type Saved } from "@/lib/saved";
-import { enableNotifications, setWatch, supportsNotifications, useWatch, watchHref } from "@/lib/connectionWatch";
+import { enableNotifications, startPush, setWatch, supportsNotifications, useWatch, watchHref } from "@/lib/connectionWatch";
 import { ConnectionAlternatives } from "./ConnectionAlternatives";
 
 export function WatchControls({ lang, run, from, station, train, next, walk, item, ta, tb }: {
@@ -21,6 +21,18 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
   });
   const [saved, setSaved] = useState(false);
   const [system, setSystem] = useState(false);
+  const [key, setKey] = useState<string | null>();
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const install = ios && !matchMedia("(display-mode: standalone)").matches;
+  const canNotify = supportsNotifications() && !install;
+  const loadKey = async () => {
+    if (key !== undefined || !canNotify || !("PushManager" in window)) return;
+    try {
+      const res = await fetch("/api/push/", {signal:AbortSignal.timeout(5000)});
+      setKey(res.ok ? (await res.json()).key ?? null : null);
+    } catch { setKey(null); }
+  };
   const [starting, setStarting] = useState(false);
   const [issue, setIssue] = useState<"failed" | "full" | null>(null);
   useEffect(() => {
@@ -38,11 +50,11 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
     setPicked(stop);
     if (active) setWatch({ ...active, to: stop, sent: undefined });
   };
-  const board = <ConnectionAlternatives {...{lang, run, from, train, next, walk, to, pick}} />;
+  const locked = active?.device === "push";
+  const board = <ConnectionAlternatives {...{lang, run, from, train, next, walk:active?.walk ?? walk, to, pick, locked}} />;
   if (!a || !b || !to || a.canc || b.canc || (a.ct || a.pt) <= run.asOf || (b.ct || b.pt) <= run.asOf) return board;
   const date = new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", {timeZone:"UTC"})
     .format(new Date(minutes(b.pt) * 60000));
-  const canNotify = supportsNotifications();
   const start = async () => {
     if (!isSaved(lang, item.href)) {
       const result = toggleSaved(lang, item);
@@ -52,30 +64,37 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
     // Expire at the end of the API window for this scheduled arrival.
     const delta = (ta - minutes(run.asOf) % 1440 + 1440) % 1440;
     const expires = Date.now() + ((delta > 240 ? delta - 1440 : delta) + 60) * 60000;
-    const device = system ? await enableNotifications() ? "on" : "blocked" : "off";
-    if (!setWatch({lang, station, a:train, b:next, ta, tb, arrival:a.pt, departure:b.pt, to, expires, device}))
+    const data = {lang, station, a:train, b:next, ta, tb, arrival:a.pt, departure:b.pt, to, expires};
+    const enabled = system && await enableNotifications();
+    const push = enabled && key && await startPush({...data, device:"push"}, key, walk);
+    const device = !system ? "off" : !enabled ? "blocked" : key ? "failed" : "on";
+    if (!push && !setWatch({...data, device}))
       setIssue("failed");
+    setSystem(false);
     setStarting(false);
   };
   const risk = run.spare !== null && run.spare < walk;
   return <>
     {board}
-    <details className="watch-controls">
-      <summary>{active ? t(active.device === "on" ? "watch.on" : "watch.only") : t("watch.title")}</summary>
-      {watch && !active ? <p>{t("watch.other", {a:watch.a})}</p> : <>
-        <p>{t("watch.help")}</p>
+    <details className="watch-controls" onToggle={e => { if (e.currentTarget.open) void loadKey(); }}>
+      <summary>{active ? t(locked ? "push.on" : active.device === "on" ? "watch.on" : "watch.only") : t("watch.title")}</summary>
+      {watch && !active ? <p>{t(watch.token ? "push.limit" : "watch.other", {a:watch.a})}</p> : <>
+        <p>{locked ? t("push.fixed", {to:active.to, n:active.walk!}) : t(!active && key ? "push.help" : "watch.help")}</p>
+        {install && !active && <p>{t("push.ios")}</p>}
+        {active?.device === "failed" && <p role="status">{t("push.failed")}</p>}
         {active?.device === "blocked" && <p role="status">{t("watch.blocked")}</p>}
         <p><b>{t("watch.plan", {date, time:clockOf(b.pt), to})}</b></p>
-        {!risk && stops.length > 1 && <label className="cx-dest">{t("watch.to")}
-          <select value={to} onChange={e => pick(e.target.value)}>
+        {!locked && !risk && stops.length > 1 && <label className="cx-dest">{t("watch.to")}
+          <select disabled={starting} value={to} onChange={e => pick(e.target.value)}>
             {stops.map(s => <option key={s}>{s}</option>)}
           </select>
         </label>}
         {active ? <button className="tr-act" onClick={() => setWatch(null)}>{t("watch.stop")}</button> : <>
-          {canNotify && <label className="watch-system">
-            <input type="checkbox" checked={system} onChange={e => setSystem(e.target.checked)} />
-            <span>{t("watch.system")}<small>{t("watch.device")}</small></span>
+          {canNotify && (key !== undefined || !("PushManager" in window)) && <label className="watch-system">
+            <input type="checkbox" disabled={starting} checked={system} onChange={e => setSystem(e.target.checked)} />
+            <span>{t(key ? "push.opt" : "watch.system")}<small>{t(key ? "push.info" : "watch.device")}</small></span>
           </label>}
+          {key && system && <p><a href={route(lang,"privacy") + "#push"} target="_blank" rel="noopener">{t("push.privacy")}</a></p>}
           <button className="watch-start" type="button" disabled={starting} onClick={start}>
             {t(saved ? "watch.start" : "watch.save")}
           </button>

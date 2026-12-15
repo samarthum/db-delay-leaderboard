@@ -39,7 +39,7 @@ function useNotification(w: Watch, episode: string | null, title: string, body: 
 
 function ActiveWatch({ w, lang }: { w:Watch; lang:Lang }) {
   const t = makeT(lang), at = liveStation(w.station)!;
-  const [walk, setWalk] = useState(() => readSlow() ? WALK_SLOW : WALK_FAST);
+  const [pace, setWalk] = useState(() => readSlow() ? WALK_SLOW : WALK_FAST);
   useEffect(() => {
     const sync = () => setWalk(readSlow() ? WALK_SLOW : WALK_FAST);
     window.addEventListener("gp:pace", sync);
@@ -49,6 +49,7 @@ function ActiveWatch({ w, lang }: { w:Watch; lang:Lang }) {
       window.removeEventListener("storage", sync);
     };
   }, []);
+  const walk = w.walk ?? pace;
   const background = w.device === "on";
   const { run, loading } = useLiveChange(at, w.a, w.ta, w.b, w.tb, background);
   // Don't carry an alarm over to another service or guess from a partial pair.

@@ -7,9 +7,9 @@ import { makeT } from "@/lib/t";
 import { tripQuery } from "@/lib/trip";
 import { useAlternatives, minutes } from "@/lib/alternatives";
 
-export function ConnectionAlternatives({ lang, run, from, train, next, walk, to, pick }: {
+export function ConnectionAlternatives({ lang, run, from, train, next, walk, to, pick, locked }: {
   lang: Lang; run: LiveChange; from: string; train: string; next: string; walk: number;
-  to: string | undefined; pick: (to: string) => void;
+  to: string | undefined; locked?: boolean; pick: (to: string) => void;
 }) {
   const stops = run.b?.stops ?? [];
   const result = useAlternatives(run, from, to, train, next, walk);
@@ -22,7 +22,7 @@ export function ConnectionAlternatives({ lang, run, from, train, next, walk, to,
   return (
     <section className="cx-alt" aria-labelledby="cx-alt-heading">
       <h2 id="cx-alt-heading">
-        {stops.length > 1 ? (
+        {!locked && stops.length > 1 ? (
           <label className="cx-dest">
             {t("cx.alt.to")}
             <select value={to} onChange={e => pick(e.target.value)}>

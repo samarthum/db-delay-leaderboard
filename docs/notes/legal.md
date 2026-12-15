@@ -1,7 +1,7 @@
 # Legal pages, hosting and email (Dec 2026)
 
 Not legal advice. Researched 6 Dec 2026 from the primary sources named below; points marked "lawyer" need one.
-The privacy page itself (`/privacy/`, `/de/datenschutz/`) and the waitlist are documented in `docs/notes/alerts.md`.
+The privacy page itself (`/privacy/`, `/de/datenschutz/`) and the waitlist and optional connection push alerts are documented in `docs/notes/alerts.md`.
 
 ## What is built
 | Part | Where |
