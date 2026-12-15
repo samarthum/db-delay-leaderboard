@@ -1633,7 +1633,7 @@ ul.plain li {
 .cx-answer .tx small {
   margin-top: 4px;
 }
-.cx-today, .cx-history {
+.cx-alt, .cx-today, .cx-history {
   padding-top: 10px;
   margin-top: 16px;
   border-top: 2px solid var(--ink);
@@ -1671,6 +1671,48 @@ ul.plain li {
 .cx-today-like {
   margin-top: 10px;
   font-size: 15px;
+}
+.cx-alt {
+  scroll-margin-block: 70px;
+}
+.cx-alt h2, .cx-alt .cx-dest {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  font-stretch: 90%;
+}
+.cx-alt .cx-dest {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.cx-alt select {
+  flex-basis: 210px;
+  max-width: 100%;
+}
+.cx-alt-scope, .cx-alt-foot {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.cx-alt-scope {
+  text-wrap: balance;
+  margin: 6px 0 10px;
+}
+.cx-alt .cx-time {
+  text-decoration: none;
+  color: var(--ink);
+  min-height: 48px;
+}
+.cx-alt .cx-time > b, .cx-alt-foot a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cx-alt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
 }
 .cx-history .lead {
   margin-top: 8px;

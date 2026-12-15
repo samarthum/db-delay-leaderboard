@@ -44,6 +44,19 @@ const STATION_BY_FOLD = new Map([
   ...Object.values(STATIONS).map((s) => [fold(s.name), s]),
   ...Object.entries(STATIONS).map(([k, v]) => [fold(k), v]),
 ]);
+const STATION_LABEL = new Map(Object.entries(STATIONS).map(([label, station]) => [station, label]));
+
+// Keep the planned stops of the original connection even when it is cancelled.
+// For replacements, only the current path counts (including an empty changed path).
+function onwardStops(path, from) {
+  const stops = new Set();
+  for (const part of (path || "").split("|")) {
+    const station = STATION_BY_FOLD.get(fold(part));
+    const label = STATION_LABEL.get(station);
+    if (label && station.eva !== from.eva && !NO_LONG.has(label)) stops.add(label);
+  }
+  return [...stops];
+}
 
 function send(res, status, body, cache) {
   res.statusCode = status;
@@ -220,6 +233,31 @@ async function departures(eva, filter, extraFchgEva) {
   }
   rows.sort((a, b) => minutesOf(a.pt) - minutesOf(b.pt));
   return { nowStamp, rows };
+}
+
+// Only deep-link a segment if the train page also knows both stops in order.
+// A diversion can serve a destination outside the usual timetable.
+function alternativeTrip(train, from, to) {
+  const stops = tripStops(STOPS, FOREIGN, train);
+  if (!stops) return;
+  const on = stops.find(s => s.dep !== null && STATION_BY_FOLD.get(fold(s.name)) === from);
+  const off = on && stops.find(s => s.arr !== null && s.off > on.off && STATION_BY_FOLD.get(fold(s.name)) === to);
+  if (off) return { on: on.name, off: off.name };
+}
+
+async function alternatives(from, to) {
+  const { nowStamp, rows } = await departures(from.eva, null, to.eva);
+  const trains = [];
+  for (const { s, cf, toChg, pt, ct, canc, plat, platChanged } of rows) {
+    if (canc || cf?.dp?.hi === "1" || toChg?.ar?.cs === "c" || toChg?.ar?.hi === "1") continue;
+    if ((ct || pt) <= nowStamp || !/^\d{1,5}$/.test(s.tl.n)) continue;
+    if (!onwardStops(cf?.dp?.cpth ?? s.dp.ppth, from).includes(STATION_LABEL.get(to))) continue;
+    const train = `${s.tl.c} ${s.tl.n}`;
+    trains.push({ train, pt, ct, plat, platChanged, trip: alternativeTrip(train, from, to) });
+  }
+  // The client filters the entire two-hour window by arrival and walking time.
+  trains.sort((a, b) => minutesOf(a.ct || a.pt) - minutesOf(b.ct || b.pt));
+  return { asOf: nowStamp, alternatives: trains };
 }
 
 async function board(from, to) {
@@ -806,7 +844,9 @@ async function dbEvent(st, train, kind, plannedMin) {
   const [best, second] = [...candidates.values()].sort((a, b) => a.distance - b.distance);
   if (!best || second?.distance === best.distance) return null;
   const event = best.x;
-  return evInfo(event, chg.find((x) => tripKey(x.id) === tripKey(event.id)), kind);
+  const info = evInfo(event, chg.find((x) => tripKey(x.id) === tripKey(event.id)), kind);
+  if (kind === "dp") info.stops = onwardStops(event.dp.ppth, st);
+  return info;
 }
 
 async function dbEnd(st, train, kind, plannedMin) {
@@ -1036,11 +1076,14 @@ module.exports = async function handler(req, res) {
   const from = lookupStation(q.get("from")),
     to = lookupStation(q.get("to"));
   if (!from || !to || from.eva === to.eva) return send(res, 400, { error: "stations" });
+  const recovery = q.get("alternatives") === "1";
+  if (recovery && (NO_LONG.has(q.get("from")) || NO_LONG.has(q.get("to"))))
+    return send(res, 400, { error: "stations" });
   return reply(res, async () =>
     send(
       res,
       200,
-      { ok: true, from: from.name, to: to.name, ...(await board(from, to)) },
+      { ok: true, from: from.name, to: to.name, ...(await (recovery ? alternatives : board)(from, to)) },
       "public, s-maxage=45",
     ),
   );

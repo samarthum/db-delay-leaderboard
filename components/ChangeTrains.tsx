@@ -46,6 +46,7 @@ import { clock } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
 import { makeT } from "@/lib/t";
 import { liveStation, useLiveChange } from "@/lib/liveChange";
+import { ConnectionAlternatives } from "./ConnectionAlternatives";
 import { ConnectionToday } from "./ConnectionToday";
 import { clockOf } from "@/lib/liveClock";
 import { RouteName } from "./Arrow";
@@ -383,6 +384,10 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
                 <ConnectionToday run={live.run} train={train} row={sel} walk={walk} lang={lang} />
               ) : null}
               {paceControl}
+              {liveAt && live.run && (
+                <ConnectionAlternatives key={pairHref} run={live.run} from={liveAt}
+                  train={train} next={sel.train} walk={walk} lang={lang} />
+              )}
               <section className="res cx-history" aria-labelledby="cx-history">
                 <h2 className="ln-head" id="cx-history">{t("cx.history", { span })}</h2>
                 <p className="lead">

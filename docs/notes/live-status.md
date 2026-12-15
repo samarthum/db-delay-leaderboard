@@ -1,6 +1,16 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Live status on route pages (on `main` since 31 Oct 2026; switched ON in Vercel at 16:06 UTC the same day)
 
+## Live alternatives (15 December 2026)
+
+The change response includes supported stops from the onward departure's planned path in `run.b.stops`.
+The change page requests `?from=...&to=...&alternatives=1` for one selected destination when needed.
+This uses the route board's four plan hours, origin and destination changes, caches and quota.
+Use the changed path when present, even if empty. Reject hidden departures, cancelled departures,
+and reported hidden or cancelled destination arrivals. Sort by forecast departure, falling back to
+schedule. Return the full two-hour window for client-side walking time filtering. The ordinary route
+board retains its existing scheduled ordering and row limit. See `change-trains.md` for UI rules.
+
 ## Individual train checks (12 December 2026)
 
 - `useLiveFeed` shares a request only for identical URLs. While visible, it polls every minute with a

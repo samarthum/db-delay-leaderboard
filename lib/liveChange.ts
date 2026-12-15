@@ -16,7 +16,7 @@ export interface LiveSide {
 }
 export interface LiveChange {
   a: LiveSide | null;
-  b: LiveSide | null;
+  b: (LiveSide & { stops?: string[] }) | null;
   spare: number | null;
   asOf: string;
 }

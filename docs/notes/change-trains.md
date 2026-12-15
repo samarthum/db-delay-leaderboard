@@ -1,6 +1,20 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Change trains ("Will my connection work?", /change, /de/umsteigen)
 
+## Live alternatives (15 December 2026)
+
+`ConnectionAlternatives` runs only on the chosen pair. A must have an arrival and still serve the
+station. B must have a matching scheduled departure and either be cancelled or leave fewer minutes
+than the selected walk. Use B's planned stops for the destination selector, including on cancellations.
+The last covered stop can differ from the final stop. The picker is local to this pair and is not saved.
+Missing or unsupported paths leave a short explanation. An arrival beyond two hours skips the board.
+
+List up to three other direct trains that depart after the latest reading and at or after A's arrival
+plus the selected walk. Keep the date across midnight. A forecast and a timetable time have distinct
+labels. If a replacement has the stop pair in its usual order, pass the two stops to the train page.
+The DB link opens the route search. The tool does not check ticket acceptance or guarantee a transfer.
+Exercise with `node tests/unit/recovery.mjs` and `node tests/e2e/recovery.mjs`.
+
 ## Comparing stations (13 December 2026)
 
 `lib/transferTimes.ts` filters the existing exact gap rows at 5, 8, 10, 15 and 20 minutes. Use a minimum

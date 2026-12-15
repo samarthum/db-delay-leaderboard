@@ -16,6 +16,14 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. He gives the go to publish (see `docs/RULES.md`).
 
+## Alternatives for a tight change (15 December 2026)
+
+On `/de/umsteigen/` and `/change/`, a confirmed incoming train and a cancelled or too-tight
+onward departure trigger a search for up to three other direct long-distance departures in the next
+two hours. The last supported planned stop is selected initially. Riders can choose an earlier one.
+The results respect the selected walking time. A link to bahn.de opens a search for the station pair.
+See `docs/notes/change-trains.md` for the live data limits.
+
 ## Arrive by (15 December 2026)
 
 `/arrive-by/` and `/de/ankunftszeit/` compare past direct trains due to arrive in the three hours up to a
@@ -181,6 +189,8 @@ wholesale (see RULES).
 | `e2e/transfer-times.mjs` | CSV, sorting, station handoff and simulated file share in both languages | test server |
 | `e2e/connection-check.mjs` | Train to station to onward train, sharing, historical counts, tight, missed and cancelled connections, unavailable data and recovery | test server, mocked DB |
 | `unit/live-change.mjs` | Midnight, overlapping plan hours, duplicate train numbers and DB platform changes | local mock DB |
+| `unit/recovery.mjs` | Replacement departures, reroutes, cancelled stops, midnight and request reuse | mocked DB XML |
+| `e2e/recovery.mjs` | Alternatives, walking pace, destination changes, train links and failed refreshes | test server, mocked DB |
 | `e2e/cx-live.mjs` | Change trains live, picks changes due in 10-120 min | live keys |
 | `e2e/cross-border.mjs` | The owner's six cross-border searches typed into the box (+ one in German), at 390 and 320 px: a list, then "Your trip" with both stops, live at both ends (MOCKED trip answers) and history at both ends; other live states; "no data abroad" | test server |
 | `e2e/upcoming.mjs` | Upcoming-trains filtering relative to local time + progressive "Earlier trains" reveal across inline route search, cross-border route pages, and domestic route pages (fixed clock, explicit time bypass, late-night fallback, EN+DE, 320/390/1280 px) | test server |

@@ -111,6 +111,13 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Live alternatives (15 December 2026)
+
+- Added direct replacement departures to the selected connection when the forecast leaves too little
+  time to walk or the onward train is cancelled. Saved connections open the same result.
+- On a phone, check the selected destination, change the walking time, then open a replacement train.
+  Future coverage work could include regional departures. Verify the stop data and API budget first.
+
 ## Arrive by and transfer comparison (15 December 2026)
 
 - Arrive by compares scheduled direct trains against a rider's deadline. Exact times, weekday groups,
