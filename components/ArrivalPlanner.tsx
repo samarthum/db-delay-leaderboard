@@ -184,6 +184,8 @@ export function ArrivalPlanner({ routes, initial, lang }: {
           <ShareButton lang={lang} title={title} text={title} url={absoluteUrl(route(lang, "arrive") + fragment(choice))} label={t("by.share")} />
         </>
       )}
+      {selected?.commute && deadline !== null && <Link className="more" prefetch={false}
+        href={route(lang,"work")+fragment(choice)}>{t("work.link")} <Arrow/></Link>}
       {selected && <Link className="more" prefetch={false} href={route(lang, "route", slug)}>
         <RouteName from={current.from} to={current.to} word={t("route.to")} />
       </Link>}

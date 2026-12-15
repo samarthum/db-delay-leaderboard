@@ -1,6 +1,15 @@
 <!-- Working notes carried over from the agent's project notes; machine-specific paths removed. -->
 # Product, UI and engineering notes
 
+## My commute (15 December 2026)
+
+`CommuteEditor` previews a plan before saving. `zm-commute-v1` holds up to two local
+plans shared across languages, each with a route slug, arrival time, minutes to the
+platform including boarding time and arrival weekdays (Monday = 0). Either can be cleared.
+`YourTrains` reserves one live slot for the next deadline. No automatic alert enrolment.
+Use German local time even on devices abroad. Historical examples use the existing Arrive by
+data and day groups, including the previous day's group for arrivals before midnight.
+
 ## Product and design decisions
 - Headline number = AVERAGE MINUTES LATE, everywhere (his call: "% later than 15 min is not as useful as the avg delay"; average chosen over median because routes only carry `avg`). Big figure on home/route/train/recap pages, search results, list rows, sticky title, recents and every share card shows minutes; the 15+ min % and DB 6+ min % stay as the two bars under it. `Figure` takes `avg` + `pct` + `pct6`; sentences `fig.home/route/unit` put the bold phrase first ("**average delay** at the last stop.") because satori renders a space before a full stop that follows bold text. Per-train rows on route pages show their own average too (RouteTrain index 6, see below). A median would need a data recompute: offer it, don't assume.
 - LIVE FIRST is the product direction (his question: what does a frequent rider with a train soon want? Answer: "is my train late now, and what does that turn into", with no typing). Live goes at the TOP of the page it concerns, our history figure underneath as the forecast; never bury live below tables. Live on main: train-page `LiveNow` box, route live board under the figure (hidden when empty), star + home "Your trains" (device-only, no account). Live delay inside Change trains is LIVE (dd7835a). Trains from abroad show their real origin and the delay at departure abroad (Transitous, c13aafb). Notifications only once there is traffic (needs a paid scheduler). Order for a live feature: probe the DB feed for the exact lookup first (in-process call of `api/live.js` with the real key), then data, then UI, then a real-feed browser test picked for the current Berlin time. Mechanics, coverage and tests: `docs/notes/live-status.md`.

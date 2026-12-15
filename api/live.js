@@ -245,15 +245,30 @@ function alternativeTrip(train, from, to) {
   if (off) return { on: on.name, off: off.name };
 }
 
-async function alternatives(from, to) {
+async function alternatives(from, to, commute = false) {
   const { nowStamp, rows } = await departures(from.eva, null, to.eva);
   const trains = [];
-  for (const { s, cf, toChg, pt, ct, canc, plat, platChanged } of rows) {
-    if (canc || cf?.dp?.hi === "1" || toChg?.ar?.cs === "c" || toChg?.ar?.hi === "1") continue;
-    if ((ct || pt) <= nowStamp || !/^\d{1,5}$/.test(s.tl.n)) continue;
-    if (!onwardStops(cf?.dp?.cpth ?? s.dp.ppth, from).includes(STATION_LABEL.get(to))) continue;
+  const candidates = rows.filter(({ s, cf, toChg, pt, ct, canc }) => {
+    if (canc || cf?.dp?.hi === "1" || toChg?.ar?.cs === "c" || toChg?.ar?.hi === "1") return false;
+    if ((ct || pt) <= nowStamp || !/^\d{1,5}$/.test(s.tl.n)) return false;
+    return onwardStops(cf?.dp?.cpth ?? s.dp.ppth, from).includes(STATION_LABEL.get(to));
+  });
+  // Match arrival and departure by the dated DB run, never just a reused
+  // number. All commuters on a station pair share the same cached board.
+  const arrivals = new Map();
+  if (commute && candidates.length) {
+    const now = Date.now();
+    const hours = Array.from({ length: 6 }, (_, i) => stampOf(now + i * 3600000));
+    for (const stop of (await Promise.all(hours.map(h => plan(to.eva, h)))).flat()) {
+      if (stop.ar?.pt) arrivals.set(tripKey(stop.id), stop.ar);
+    }
+  }
+  for (const { s, toChg, pt, ct, plat, platChanged, key } of candidates) {
+    const arrival = arrivals.get(key);
+    if (arrival?.hi === "1" || arrival?.cs === "c") continue;
     const train = `${s.tl.c} ${s.tl.n}`;
-    trains.push({ train, pt, ct, plat, platChanged, trip: alternativeTrip(train, from, to) });
+    trains.push({ train, pt, ct, plat, platChanged, trip: alternativeTrip(train, from, to),
+      ...(commute && { pa: arrival?.pt || null, ca: toChg?.ar?.ct || null }) });
   }
   // The client filters the entire two-hour window by arrival and walking time.
   trains.sort((a, b) => minutesOf(a.ct || a.pt) - minutesOf(b.ct || b.pt));
@@ -1076,14 +1091,15 @@ module.exports = async function handler(req, res) {
   const from = lookupStation(q.get("from")),
     to = lookupStation(q.get("to"));
   if (!from || !to || from.eva === to.eva) return send(res, 400, { error: "stations" });
-  const recovery = q.get("alternatives") === "1";
-  if (recovery && (NO_LONG.has(q.get("from")) || NO_LONG.has(q.get("to"))))
+  const recovery = q.get("alternatives") === "1", commute = q.get("commute") === "1";
+  if ((recovery || commute) && (NO_LONG.has(q.get("from")) || NO_LONG.has(q.get("to"))))
     return send(res, 400, { error: "stations" });
   return reply(res, async () =>
     send(
       res,
       200,
-      { ok: true, from: from.name, to: to.name, ...(await (recovery ? alternatives : board)(from, to)) },
+      { ok: true, from: from.name, to: to.name,
+        ...(await (recovery || commute ? alternatives(from, to, commute) : board(from, to))) },
       "public, s-maxage=45",
     ),
   );

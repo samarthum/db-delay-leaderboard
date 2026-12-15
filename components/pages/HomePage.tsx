@@ -24,7 +24,10 @@ export function HomePage({ lang }: { lang: Lang }) {
   const league = data.routes.filter((r) => r.rank !== null).sort((a, b) => b.avg - a.avg);
   const idle = (
     <div className="home-idle">
-      <YourTrains lang={lang} />
+      <YourTrains lang={lang} month={w.lastMonth} />
+      <Link href={route(lang,"work")} className="more home-alarm home-work" prefetch={false}>
+        {t("work.link")} <Arrow />
+      </Link>
       <Link href={route(lang,"alarm")} className="more home-alarm" prefetch={false}>
         {t("alarm.link")} <Arrow />
       </Link>

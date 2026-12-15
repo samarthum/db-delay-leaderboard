@@ -58,6 +58,11 @@ const PAGES: [RouteKey, string, string, string, string, string?][] = [
     makeT("en")("alarm.desc"), makeT("de")("alarm.desc"),
   ],
   [
+    "work",
+    makeT("en")("work.title"), makeT("de")("work.title"),
+    makeT("en")("work.desc"), makeT("de")("work.desc"),
+  ],
+  [
     "arrive",
     makeT("en")("by.title"),
     makeT("de")("by.title"),

@@ -1,6 +1,20 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Live status on route pages (on `main` since 31 Oct 2026; switched ON in Vercel at 16:06 UTC the same day)
 
+## Commute plans (15 December 2026)
+
+`/api/live/?from=…&to=…&commute=1` reuses the alternatives board. When there are candidates,
+look up six hours of destination plans through the shared cache (up to 12 DB calls total
+on a cold request). Match by dated run key. Return scheduled arrival `pa` and DB update `ca`
+separately. Drop hidden or cancelled calls and services no longer scheduled to stop there.
+The board is cached for 45 seconds. Days, deadline and walking time stay client-side.
+
+Within five hours of arrival, use a visible tab's minute refresh and a rolling two-hour
+departure window. Suppress stale data and ambiguous clock changes. Compute leave-by from
+the earlier of scheduled and updated departure. A delayed departure needs a destination
+update to qualify. Show the earliest reachable arrival, plus a later departure only if
+the rider can leave later and still meet the deadline. Show misses without a leave instruction.
+
 ## Live alternatives (15 December 2026)
 
 The change response includes supported stops from the onward departure's planned path in `run.b.stops`.

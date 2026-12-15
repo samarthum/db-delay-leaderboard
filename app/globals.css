@@ -2917,6 +2917,7 @@ main:has(.yt-wrap) .home-lead {
   justify-self: start;
   text-wrap: pretty;
 }
+.home-idle:has([data-commute="active"]) > .home-work { display: none; }
 .alarm-page {
   max-width: 660px;
   margin-top: 20px;

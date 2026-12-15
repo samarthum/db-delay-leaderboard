@@ -3,6 +3,11 @@
 Added 4 Nov 2026, right after the move to https://zugmonitor.de. Everything is generated from the same data and
 dictionary as the pages, so the structured data and the text files cannot disagree with what a visitor reads.
 
+The commute planner has two indexable pages, `/commute/` and `/de/pendeln/`. Home, Arrive by
+and eligible route pages link there. Route and deadline presets use a fragment, stripped
+from analytics. Keep personal variants out of the sitemap and IndexNow. Check the linked
+set with `node scripts/indexnow.mjs --dry --linked=/de/pendeln/ --linked=/commute/`.
+
 ## What is in place
 | Piece | Where | Notes |
 | --- | --- | --- |

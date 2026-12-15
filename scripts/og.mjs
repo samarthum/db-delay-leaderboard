@@ -835,17 +835,18 @@ function alarmCard(t) {
         h("path",{d:"M78 123a72 72 0 0 1 144 0c0 65 29 85 29 85H49s29-20 29-85Z M121 241a32 32 0 0 0 58 0 M39 101Q44 60 79 32 M261 101Q256 60 221 32"}))));
 }
 
-function arrivalCard(t, span) {
+function arrivalCard(t, span, work = false) {
   // The planner opens at 09:00. Use the same clock on shares without implying a live service.
   const hand = (angle, inner, outer, strokeWidth) => {
     const x = Math.sin(angle), y = -Math.cos(angle);
     return h("line", { x1: 180 + inner*x, y1: 180 + inner*y, x2: 180 + outer*x, y2: 180 + outer*y,
       stroke: C.ink, strokeWidth });
   };
-  return wideSheet(span, t,
+  const copy = key => work && key === "card.data" ? t("work.buffer") : t(key);
+  return wideSheet(work ? "ICE · IC · EC" : span, copy,
     d({ flexDirection: "column", width: 610 },
-      d({ fontFamily: COND, fontWeight: 800, fontSize: 74, lineHeight: 1.02 }, t("by.title")),
-      d({ fontSize: 25, color: C.ink2, marginTop: 24, lineHeight: 1.28 }, t("by.desc"))),
+      d({ fontFamily: COND, fontWeight: 800, fontSize: 74, lineHeight: 1.02 }, t(work ? "work.title" : "by.title")),
+      d({ fontSize: 25, color: C.ink2, marginTop: 24, lineHeight: 1.28 }, t(work ? "work.desc" : "by.desc"))),
     d({ width: 380, justifyContent: "center" },
       h("svg", { width: 340, height: 340, viewBox: "0 0 360 360" },
         h("circle", { cx: 180, cy: 180, r: 175, fill: "none", stroke: C.ink, strokeWidth: 7 }),
@@ -1317,6 +1318,7 @@ async function main() {
       const jobs = [
         ["train-alerts", alarmCard(t), W, H],
         ["arrive-by", arrivalCard(t, span), W, H],
+        ["commute", arrivalCard(t, span, true), W, H],
         ["transfer-times", transferCard(transfers, t, lang, false), W, H],
         ["transfer-times-portrait", transferCard(transfers, t, lang, true), 1080, 1350],
         ["home", homeCard(stats, t, lang), W, H],

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { supportsCommute } from "@/lib/commuteRoutes";
 import type { RouteEntry } from "@/lib/types";
 import type { CrossBorderRoute } from "@/lib/crossBorderRoutes";
 import {
@@ -185,6 +186,11 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
           <section className="blk" aria-labelledby="trains">
             <h2 id="trains">{t("route.trains.heading")}</h2>
             <TrainList rows={trainRows} lang={lang} />
+            {supportsCommute(r) && (
+              <Link href={route(lang,"work")+"#"+r.slug} className="more" prefetch={false}>
+                {t("work.link")} <Arrow />
+              </Link>
+            )}
             {book ? (
               <OutLink className="cta" href={book} name="bahn">
                 {t("route.book", { from: r.from, to: r.to })} <Arrow />

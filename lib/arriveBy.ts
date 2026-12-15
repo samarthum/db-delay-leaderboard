@@ -3,7 +3,7 @@
 type Sample = [number, number, number, ...number[]];
 export type Pattern = [train: string, dep: number, arr: number, week: Sample, weekend: Sample];
 export type DayGroup = "all" | "week" | "weekend";
-export type ArrivalRoute = { slug: string; from: string; to: string };
+export type ArrivalRoute = { slug: string; from: string; to: string; commute?: boolean };
 export type ArrivalData = {
   slug: string;
   month: string;
@@ -33,13 +33,13 @@ export function nearbyTimes(rows: Pattern[], deadline: number, day: DayGroup) {
   return [earlier, later].filter(Number.isFinite);
 }
 
-export function compareArrivals(rows: Pattern[], deadline: number, day: DayGroup, reliable: boolean) {
+export function compareArrivals(rows: Pattern[], deadline: number, day: DayGroup, reliable: boolean, previousDay = day) {
   return rows.flatMap(([train, dep, arr, week, weekend]) => {
     // All times are local wall-clock minutes. Place the service on the deadline's
     // timeline before comparing, including a previous-day departure or arrival.
     const spare = (deadline - arr + 1440) % 1440;
     if (spare > 180) return [];
-    const sample = qualified(week, weekend, day);
+    const sample = qualified(week, weekend, deadline < spare ? previousDay : day);
     if (!sample) return [];
     const { groups, total, cancelled } = sample;
     const hit = groups.reduce((s, g) => s + reached(g, spare), 0);

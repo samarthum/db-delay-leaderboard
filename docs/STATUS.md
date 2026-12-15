@@ -16,6 +16,20 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. Verified releases have standing approval (see `docs/RULES.md`).
 
+## My commute (15 December 2026)
+
+`/de/pendeln/` and `/commute/` plan direct long-distance trips by the time you need to reach
+the destination station. Choose arrival days and allow time to get to the platform and board.
+The browser can remember an outbound and a return plan. Home shows the next deadline.
+The current data covers 680 directions, 630 with a supported reverse direction. Both ends
+need live boards and the route needs Arrive by history.
+
+Earlier than five hours before arrival, the card shows a past example. Inside five hours it
+checks the next two hours of departures while open. A later backup must still meet the deadline.
+This does not register recurring notifications. See `docs/notes/live-status.md` and
+`docs/notes/product-and-ui.md`. Run `node tests/unit/commute-plan.mjs` and
+`node tests/e2e/commute-plan.mjs` alongside the Arrive by and recovery tests.
+
 ## Train search test (15 December 2026)
 
 The live ICE search test changes titles and descriptions on 361 train numbers in both languages.
@@ -140,7 +154,7 @@ Phone navigation: four tabs (Search, Change trains, Rankings, Network); top bar 
 
 Brand: the header mark is a calm front-view train (windscreen, two headlights on a rail, ink only; rebranded 4 Nov 2026); the same train at 16 px is the favicon, on every share card, and in the Android/install icons (web manifest per language, `short_name: "Zugmonitor"`). Sources and how to redraw the icons: `docs/notes/product-and-ui.md` (Brand mark).
 
-Search and answer engines (Nov 2026, `docs/notes/seo-aeo.md`): schema.org JSON-LD on every page (site-wide Organization + WebSite + Dataset on the home pages; WebPage + BreadcrumbList everywhere; `FAQPage` on Method, Compensation and its guides; `CollectionPage` on Rankings, Routes, Trains, Months, FlixTrain), `/llms.txt`, `/llms-full.txt`, and German `/de/llms.txt` generated from live data, `robots.txt` naming the search and AI crawlers, keyword-first titles ("ICE 1541 delays: live today, 50 min avg" / "ICE 1541 Verspätung: heute live, Ø 50 Min."; live wording only when `hasLiveTrain` / `hasLiveRoute`), `/more/` noindex, `x-default` hreflang + daily `last7.asOf` freshness in `/sitemap.xml` (5,450 URLs), IndexNow key file (`public/7f9c4e2a8b1d6f305a9e2c4b8d1f6a3e.txt`) + `scripts/indexnow.mjs` for notifying participating search engines of updates. Domain verified and `/sitemap.xml` submitted in both Google Search Console and Bing Webmaster Tools.
+Search and answer engines (Nov 2026, `docs/notes/seo-aeo.md`): schema.org JSON-LD on every page (site-wide Organization + WebSite + Dataset on the home pages; WebPage + BreadcrumbList everywhere; `FAQPage` on Method, Compensation and its guides; `CollectionPage` on Rankings, Routes, Trains, Months, FlixTrain), `/llms.txt`, `/llms-full.txt`, and German `/de/llms.txt` generated from live data, `robots.txt` naming the search and AI crawlers, keyword-first titles ("ICE 1541 delays: live today, 50 min avg" / "ICE 1541 Verspätung: heute live, Ø 50 Min."; live wording only when `hasLiveTrain` / `hasLiveRoute`), `/more/` noindex, `x-default` hreflang + daily `last7.asOf` freshness in `/sitemap.xml` (5,452 URLs), IndexNow key file (`public/7f9c4e2a8b1d6f305a9e2c4b8d1f6a3e.txt`) + `scripts/indexnow.mjs` for notifying participating search engines of updates. Domain verified and `/sitemap.xml` submitted in both Google Search Console and Bing Webmaster Tools.
 
 Analytics & edge protection (Nov 2026):
 - Vercel Web Analytics (Hobby plan, cookieless, `@vercel/analytics/next` in `components/shell/RootShell.tsx` and `app/global-not-found.tsx`).

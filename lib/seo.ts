@@ -178,6 +178,14 @@ export function alarmMetadata(lang: Lang): Metadata {
   });
 }
 
+export function workMetadata(lang: Lang): Metadata {
+  const t = makeT(lang);
+  return pageMetadata({
+    lang, title:t("work.seo"), socialTitle:t("work.title"), description:t("work.desc"),
+    path:route(lang,"work"), image:"commute", imageAlt:t("work.seo"),
+  });
+}
+
 export function arriveMetadata(lang: Lang): Metadata {
   const t = makeT(lang);
   return pageMetadata({

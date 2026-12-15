@@ -111,6 +111,17 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Daily commutes (15 December 2026)
+
+Shipped My commute in both languages with separate outbound and return plans, station arrival
+deadlines, time to reach the platform, a historical example and a live backup where one fits.
+Home switches to the next saved deadline. Plans stay in the browser.
+
+Next, test whether commuters return to check their plans. Keep routes, times and selected
+days out of analytics. A possible opt-in warning would let someone know when they need
+to take a different train to arrive on time. Review privacy, expiry, cancellations and
+DB request volume before storing any recurring schedule on the server.
+
 ## Alert discovery (15 December 2026)
 
 - The bell opens setup, with links to the train-alert finder on train, directory, station, home

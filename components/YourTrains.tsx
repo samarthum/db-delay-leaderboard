@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { delayColor, LATE, liveColor } from "@/lib/colors";
 import { fmt1 } from "@/lib/format";
-import type { Lang } from "@/lib/i18n";
+import { route, type Lang } from "@/lib/i18n";
+import { CommuteBoard, useHomePlan } from "./CommuteBoard";
+import { nextDeadline } from "@/lib/commutePlan";
 import { onSavedChange, readSaved, toggleSaved, type Saved } from "@/lib/saved";
 import { readRecent } from "@/lib/recent";
 import { loadRouteTable, runSearch } from "@/lib/searchClient";
@@ -296,7 +298,8 @@ function ChangeRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
   );
 }
 
-export function YourTrains({ lang }: { lang: Lang }) {
+export function YourTrains({ lang, month }: { lang: Lang; month: string }) {
+  const commute = useHomePlan();
   const t = makeT(lang),
     [saved, setSaved] = useState<Saved[]>([]),
     [editing, setEditing] = useState(false),
@@ -324,8 +327,8 @@ export function YourTrains({ lang }: { lang: Lang }) {
     read();
     return onSavedChange(read);
   }, [lang]);
-  if (saved.length === 0 && recent.length === 0) return null;
-  let liveLeft = 4,
+  if (!commute && saved.length === 0 && recent.length === 0) return null;
+  let liveLeft = commute && nextDeadline(commute.plan,commute.now)-commute.now <= 300 ? 3 : 4,
     routeLive = 1;
   const list = (rows: Row[]) => (
     <ul>
@@ -346,7 +349,10 @@ export function YourTrains({ lang }: { lang: Lang }) {
     </ul>
   );
   return (
-    <div className="yt-wrap">
+    <div className="yt-wrap" data-commute={commute?.pair ? "active" : undefined}>
+      {commute && (commute.pair ?
+        <CommuteBoard {...commute} pair={commute.pair} lang={lang} month={month}/> :
+        commute.ready && <Link className="more" href={route(lang,"work")+"#"+commute.edit}>{t("work.notFound")}</Link>)}
       {saved.length > 0 ? (
         <section className="yt" aria-labelledby="yt-h">
           <h2 id="yt-h">

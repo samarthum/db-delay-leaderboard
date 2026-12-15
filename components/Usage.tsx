@@ -39,7 +39,7 @@ export function Usage() {
   return <Analytics beforeSend={event => {
     const url = new URL(event.url);
     // Keep boarding stops and the destination fragment out of analytics, too.
-    if (/^\/(out\/alerts|train|de\/zug|change|de\/umsteigen)(\/|$)/.test(url.pathname))
+    if (/^\/(out\/alerts|train|de\/zug|change|de\/umsteigen|commute|de\/pendeln)(\/|$)/.test(url.pathname))
       return {...event,url:url.origin+url.pathname};
     return event;
   }} />;
