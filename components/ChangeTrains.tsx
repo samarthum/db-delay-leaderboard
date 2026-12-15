@@ -46,7 +46,7 @@ import { clock } from "@/lib/routeSearch";
 import { shortStation } from "@/lib/routeSlug";
 import { makeT } from "@/lib/t";
 import { liveStation, useLiveChange } from "@/lib/liveChange";
-import { ConnectionAlternatives } from "./ConnectionAlternatives";
+import { WatchControls } from "./WatchControls";
 import { ConnectionToday } from "./ConnectionToday";
 import { clockOf } from "@/lib/liveClock";
 import { RouteName } from "./Arrow";
@@ -94,6 +94,28 @@ const Tri = ({
   </span>
 );
 
+// The station guide and the selected pair can be open at the same time.
+// Both must use the same walking allowance as the tab's active warning.
+function useWalkingPace() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const sync = () => setSlow(readSlow());
+    sync();
+    window.addEventListener("gp:pace", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("gp:pace", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  const pickPace = (value: boolean) => {
+    writeSlow(value);
+    window.dispatchEvent(new Event("gp:pace"));
+    setSlow(value);
+  };
+  return [slow, pickPace] as const;
+}
+
 export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   const t = makeT(lang);
   const [file, setFile] = useState<PairFile | null>(null),
@@ -103,7 +125,6 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   const [station, setStation] = useState<string | null>(null),
     [next, setNext] = useState<string | null>(null);
   const [dest, setDest] = useState<string | null>(null),
-    [slow, setSlow] = useState(false),
     [ready, setReady] = useState(false);
   const answerRef = useRef<HTMLDivElement>(null),
     inputRef = useRef<HTMLInputElement>(null);
@@ -113,7 +134,6 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   };
 
   useEffect(() => {
-    setSlow(readSlow());
     const q = new URLSearchParams(window.location.search),
       want = { t: q.get("t"), s: q.get("at"), n: q.get("n") };
     if (!want.t) {
@@ -146,6 +166,7 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
     if (ready) writeUrl(train, station, next);
   }, [ready, train, station, next]);
 
+  const [slow, pickPace] = useWalkingPace();
   const walk = slow ? WALK_SLOW : WALK_FAST,
     otherWalk = slow ? WALK_FAST : WALK_SLOW;
   const matches = useMemo(
@@ -195,10 +216,6 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
       answerRef.current?.scrollIntoView({ block: "start" });
     });
   };
-  const pickPace = (v: boolean) => {
-    setSlow(v);
-    writeSlow(v);
-  };
   const reset = () => {
     setTrain(null);
     setStation(null);
@@ -212,6 +229,10 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
   const pairHref = train && station && sel
     ? route(lang, "change") + "?" + new URLSearchParams({ t: train, at: station, n: sel.train })
     : null;
+  const pairItem = pairHref && train && sel && station ? {
+    kind: "change" as const, href: pairHref, title: `${train} → ${sel.train}`,
+    sub: t("cx.at", { station: shortStation(station) }),
+  } : null;
   if (!ready) return failed ? (
     <p className="note" role="alert">
       {t("conn.failed")} <button className="tr-act" onClick={() => window.location.reload()}>{t("cx.retry")}</button>
@@ -349,7 +370,7 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
               </button>
             ) : null}
           </div> : null}
-          {sel && pairHref ? (
+          {sel && pairHref && pairItem ? (
             <div className="cx-answer" tabIndex={-1} ref={answerRef}>
               <div className="sum cx-pair" id="ct-q3">
                 <span className="tx">
@@ -365,10 +386,7 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
                   setNext(null);
                   requestAnimationFrame(() => document.getElementById("ct-q3")?.focus());
                 }}>{t("cx.edit")}</button>
-                <SaveButton key={pairHref} lang={lang} item={{
-                  kind: "change", href: pairHref, title: `${train} → ${sel.train}`,
-                  sub: t("cx.at", { station: shortStation(station) }),
-                }} />
+                <SaveButton key={pairHref} lang={lang} item={pairItem} />
                 <ShareButton
                   lang={lang}
                   look="icon"
@@ -385,7 +403,8 @@ export function ChangeTrains({ lang, span }: { lang: Lang; span: string }) {
               ) : null}
               {paceControl}
               {liveAt && live.run && (
-                <ConnectionAlternatives key={pairHref} run={live.run} from={liveAt}
+                <WatchControls key={pairHref} run={live.run} from={liveAt} station={station}
+                  item={pairItem} ta={st.t} tb={sel.dep}
                   train={train} next={sel.train} walk={walk} lang={lang} />
               )}
               <section className="res cx-history" aria-labelledby="cx-history">
@@ -583,7 +602,6 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
     [failed, setFailed] = useState(false),
     [name, setName] = useState<string | null>(null);
   const [gap, setGap] = useState<number | null>(null),
-    [slow, setSlow] = useState(false),
     [typing, setTyping] = useState(false),
     [query, setQuery] = useState("");
   const [part, setPart] = useState<Part | null>(null),
@@ -596,7 +614,6 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
       ref.current.open = true;
       ref.current.scrollIntoView({ block: "start" });
     }
-    setSlow(readSlow());
     // A comparison row covers the entire day. Don't apply or overwrite a saved daypart.
     const minutes = Number(q.get("gap"));
     const fromComparison = q.has("s") && LADDER.includes(minutes);
@@ -609,6 +626,7 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
     loadConnections().then(setFile, () => setFailed(true));
   }, []);
 
+  const [slow, pickPace] = useWalkingPace();
   const walk = slow ? WALK_SLOW : WALK_FAST,
     st = useMemo(() => (file && name ? stationFor(file, name) : null), [file, name]);
   const stPart = useMemo(() => (st && part && parts ? stationAt(parts, st, part) : null), [st, part, parts]);
@@ -651,10 +669,6 @@ export function TypicalGuide({ lang }: { lang: Lang }) {
     setPart(v);
     writePart(v);
     if (v && !parts) loadDayparts().then(setParts, () => setPartsFailed(true));
-  };
-  const pickPace = (v: boolean) => {
-    setSlow(v);
-    writeSlow(v);
   };
 
   return (

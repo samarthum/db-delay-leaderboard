@@ -6,6 +6,7 @@ import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
 import { IMPRINT_SHOWN, PRIVACY_SHOWN } from "@/lib/privacy";
 import { makePrivacyT } from "@/lib/dict/privacy";
+import { WatchBanner } from "../WatchBanner";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { FOOTER_LINKS } from "./nav";
 import { DeployGuard, DesktopNav, HideOn, LangSwitch, PagesMenu, SearchSheet, TabBar } from "./ShellClient";
@@ -34,6 +35,7 @@ export function RootShell({ lang, children }: { lang: Lang; children: ReactNode 
             </div>
           </header>
         </div>
+        <WatchBanner lang={lang} />
         {children}
         <HideOn paths={["/change/", "/de/umsteigen/"]}>
           <nav className={styles.footer} aria-label={t("nav.other")}>

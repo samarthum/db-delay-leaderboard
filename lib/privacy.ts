@@ -59,4 +59,4 @@ export const ALERTS_ACTION = config.signupAction({
   NEXT_PUBLIC_CONTROLLER_EMAIL: CONTROLLER.email,
 });
 
-export const PRIVACY_VERSION = "2026-12-06";
+export const PRIVACY_VERSION = "2026-12-15";

@@ -29,7 +29,7 @@ export const PRIVACY_EN = {
   "privacy.live.h": "Live times",
   "privacy.live.p": "For live times your browser asks our server function in Frankfurt about the train or station on the page; Vercel processes that request like any other (see Hosting). Our server then fetches the data from Deutsche Bahn's timetable API and from Transitous and sends them only the train or station, nothing about you.",
   "privacy.device.h": "On your device",
-  "privacy.device.p": "Saved trains, recently viewed pages and your settings on the Change trains page stay in your browser's local storage. They are not sent to us.",
+  "privacy.device.p": "Saved journeys, recent pages and your settings stay in your browser. Connection warnings use this tab’s session storage. While you watch a connection, your browser requests live times for the trains and stations involved. If you enable device notifications, journey details may appear on the lock screen.",
   "privacy.alerts.h": "Delay alert waitlist",
   "privacy.alerts.p1": "If you join the delay alert waitlist, we use your email address, the page you signed up on (such as a train or route), its language, and the signup and confirmation details to tell you when delay alerts launch. Our legal basis is your consent (Art.\u00a06(1)(a) GDPR). Providing your email address is voluntary.",
   "privacy.alerts.p2": "The form sends your signup directly to Buttondown, LLC (USA), our email processor. Buttondown sends the confirmation email and may process your IP address and referral data to prevent abuse. We only send launch emails to confirmed addresses. Transfers to the US are covered by the EU Standard Contractual Clauses in Buttondown’s data processing agreement (buttondown.com/legal/data-processing-agreement).",

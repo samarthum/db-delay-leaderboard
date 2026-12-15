@@ -27,3 +27,20 @@ legal routes. The legacy Blob endpoint `/api/alerts/` stays disabled and is inde
 Run the normal release checks. On an enabled build run `ALERTS_TEST_USERNAME=<username> node tests/e2e/alert-signup.mjs`.
 The suite intercepts the external POST and checks that valid form submissions carry the correct fields. Complete
 a confirmation with a test address you control to verify delivery in Buttondown.
+
+## Opt-in connection warnings (15 December 2026)
+
+This is separate from the email list. No email, push subscription or server-side journey storage.
+On a DB-matched future transfer, the rider selects a destination and starts warnings explicitly. Saving
+a pair alone never enables them. One watch lives in sessionStorage per tab and ends at the original
+arrival window's cutoff. Both dated scheduled times must match for a tight-change warning. Either
+matched cancellation triggers its own warning. The global banner links back to the original pair.
+The same walking setting, current destination and direct departure filter drive both views.
+
+Only an explicit request for device notifications asks the browser for permission. The service worker
+under `/connection-alerts/` displays notifications and handles taps. It does not intercept site traffic.
+Only the watched pair and its relevant replacement board may poll while the tab is hidden with device
+notifications enabled. The browser may suspend the tab. Page-only warnings refresh on return.
+Do not promise delivery while closed. A failure clears the live warning without resetting the notification
+for a continuing disruption. A confirmed recovery allows a fresh warning.
+Run `node tests/e2e/connection-watch.mjs` on a local export. Production checks use simulated DB events.

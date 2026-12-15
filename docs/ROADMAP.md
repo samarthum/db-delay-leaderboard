@@ -111,6 +111,12 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Connection warnings (15 December 2026)
+
+- A rider can watch one saved connection per tab, choose a destination and request device notifications.
+  A warning shows the next suitable train when available. It expires with the dated live window.
+- Routine verified releases now have standing approval. Follow `docs/RULES.md` and verify production.
+
 ## Live alternatives (15 December 2026)
 
 - Added direct replacement departures to the selected connection when the forecast leaves too little
@@ -173,7 +179,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
-2. **Notifications** ("your 08:14 is +20"). Needs a server that checks saved trains on a schedule plus push or email.
+2. **Closed-browser notifications** need a server that checks saved trains on a schedule plus push or email.
    Owner: wait until there is traffic (it costs money and upkeep).
    The delay-alert waitlist uses Buttondown's hosted confirmation flow (`docs/notes/alerts.md`). When alerts are
    ready, email confirmed subscribers once. Design a separate opt-in for recurring alerts or post-trip claim

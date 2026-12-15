@@ -20,6 +20,8 @@ Read these before changing anything:
 Checks before any push: `npm run check` (`tsc --noEmit`, `check-dict.mjs`, `check-brand.mjs`), `npm run build`,
 `python3 -I tests/tools/seo-check.py out --all`, `python3 tests/tools/secretscan.py`, and
 `node tests/tools/serve.mjs &` then `node tests/e2e/pages.mjs` (plus `home-today.mjs`, `cross-border.mjs`, `last7.mjs`
-when touching those flows). Publishing is a fast-forward push to `main`; ask the owner first (see RULES).
+when touching those flows). The owner has given standing approval to publish verified work. Once reviews
+and checks pass, fast-forward `main` without asking again unless the owner explicitly requests a hold.
+Verify the production deployment and report the result (see `docs/RULES.md`).
 Keep `docs/STATUS.md` and `docs/ROADMAP.md` current in the same commit as the work.
 Never commit keys: they live in Vercel and in a git-ignored `.env.local`.

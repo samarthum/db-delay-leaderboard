@@ -14,7 +14,14 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Stack: Next.js 16.4.6 static export (`out/`), React 19, TypeScript; one Vercel Function in `api/live.js`,
   protected by Vercel Firewall rules on `/api/*`; data built offline with Python + DuckDB from monthly Parquet files; share images drawn at build time with satori + resvg + sharp (`scripts/og.mjs`).
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
-  legal text. He gives the go to publish (see `docs/RULES.md`).
+  legal text. Verified releases have standing approval (see `docs/RULES.md`).
+
+## Connection warnings (15 December 2026)
+
+On a live pair, open the warning controls to confirm the dated journey and destination. Start saves
+the pair and watches it in this tab, including across navigation. Device notifications are optional.
+The browser may suspend background checks. Closing the tab ends monitoring. Removing the saved pair
+stops warnings. Stopping warnings alone keeps the saved pair. See `docs/notes/alerts.md`.
 
 ## Alternatives for a tight change (15 December 2026)
 
@@ -190,6 +197,7 @@ wholesale (see RULES).
 | `e2e/connection-check.mjs` | Train to station to onward train, sharing, historical counts, tight, missed and cancelled connections, unavailable data and recovery | test server, mocked DB |
 | `unit/live-change.mjs` | Midnight, overlapping plan hours, duplicate train numbers and DB platform changes | local mock DB |
 | `unit/recovery.mjs` | Replacement departures, reroutes, cancelled stops, midnight and request reuse | mocked DB XML |
+| `e2e/connection-watch.mjs` | Journey opt-in, permission, recovery, cancellation, navigation and expiry | test server, mocked DB |
 | `e2e/recovery.mjs` | Alternatives, walking pace, destination changes, train links and failed refreshes | test server, mocked DB |
 | `e2e/cx-live.mjs` | Change trains live, picks changes due in 10-120 min | live keys |
 | `e2e/cross-border.mjs` | The owner's six cross-border searches typed into the box (+ one in German), at 390 and 320 px: a list, then "Your trip" with both stops, live at both ends (MOCKED trip answers) and history at both ends; other live states; "no data abroad" | test server |

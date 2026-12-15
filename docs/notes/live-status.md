@@ -14,7 +14,7 @@ board retains its existing scheduled ordering and row limit. See `change-trains.
 ## Individual train checks (12 December 2026)
 
 - `useLiveFeed` shares a request only for identical URLs. While visible, it polls every minute with a
-  15-second timeout. Hiding the tab aborts the request. Returning refreshes the answer and drops readings
+  15-second timeout. Hiding the tab aborts the request except for a connection watch with device notifications enabled (see `alerts.md`). Returning refreshes the answer and drops readings
   fetched more than 90 seconds ago. A failed refresh clears the old forecast and its share text.
 - On eligible domestic runs, opening `RunStops` requests `?train=ICE%20787&calls=1`. The server finds
   the DB run again, looks up the origin, then accepts exactly one matching German Transitous departure

@@ -40,6 +40,7 @@ export function useLiveChange(
   ta: number | null,
   b: string | null,
   tb: number | null,
+  watch = false,
 ) {
   // A tab may stay open past the four-hour window in either direction.
   const [now, setNow] = useState(localMinutes);
@@ -62,7 +63,7 @@ export function useLiveChange(
         }).toString()
       : null;
   const answer = useLiveFeed<{ ok: true; run: LiveChange | null } | { ok: false; error: string }>(
-    key ? `/api/live/?${key}` : null,
+    key ? `/api/live/?${key}` : null, watch,
   );
   return {
     run: answer?.ok ? answer.run : null,

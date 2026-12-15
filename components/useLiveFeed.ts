@@ -7,13 +7,15 @@ type Result = { ok: true } | Failure;
 type Feed = {
   value: Result | null;
   listeners: Set<(value: Result | null) => void>;
+  watchers: number;
+  visibility: () => void;
   stop: () => void;
 };
 
 // A board and its closest-train row can be on screen together. Share only exact URLs.
 // Forget failed readings immediately so an old forecast cannot be shared as current.
 const active = new Map<string, Feed>();
-function start(url: string): Feed {
+function start(url: string, watch: boolean): Feed {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let updated = 0;
   let request: AbortController | undefined;
@@ -28,7 +30,7 @@ function start(url: string): Feed {
   };
   const refresh = async () => {
     clear();
-    if (document.visibilityState === "hidden") return;
+    if (document.visibilityState === "hidden" && !feed.watchers) return;
     // Keep an open timetable intact during brief app switches (including the share sheet).
     if (feed.value && Date.now() - updated > 90_000) publish(null);
     const controller = (request = new AbortController());
@@ -53,6 +55,8 @@ function start(url: string): Feed {
   };
   const feed: Feed = {
     value: null,
+    watchers: watch ? 1 : 0,
+    visibility: refresh,
     listeners: new Set(),
     stop() {
       clear();
@@ -66,21 +70,25 @@ function start(url: string): Feed {
   return feed;
 }
 
-export function useLiveFeed<T extends Result>(url: string | null): T | null {
+export function useLiveFeed<T extends Result>(url: string | null, watch = false): T | null {
   const [reading, setReading] = useState<{ url: string; value: Result | null } | null>(null);
   useEffect(() => {
     if (!url) {
       setReading(null);
       return;
     }
-    const feed = active.get(url) ?? start(url);
+    const existing = active.get(url);
+    const feed = existing ?? start(url, watch);
+    // Only an explicitly watched journey can poll while a tab is hidden.
+    if (existing && watch && ++feed.watchers === 1 && document.hidden) feed.visibility();
     const update = (value: Result | null) => setReading({ url, value });
     feed.listeners.add(update);
     update(feed.value);
     return () => {
       feed.listeners.delete(update);
+      if (watch && --feed.watchers === 0 && document.hidden) feed.visibility();
       if (!feed.listeners.size) feed.stop();
     };
-  }, [url]);
+  }, [url, watch]);
   return reading?.url === url ? (reading.value as T | null) : null;
 }
