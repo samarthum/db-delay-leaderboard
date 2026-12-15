@@ -115,8 +115,11 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 
 - The bell opens setup, with links to the train-alert finder on train, directory, station, home
   and change pages. A saved departure supports one-tap setup. See `docs/notes/alerts.md`.
-- Compare 16–29 December to 2–15 December for organic train traffic, excluding `/out/` counters.
-  Measure first-week opens, saved shortcuts, activations and returning tabs as a new baseline.
+- Compare 16–29 December to 1–14 December for organic train traffic, omitting release day and
+  excluding `/out/` counters. Keep the 15 December live ICE split fixed through the review.
+  Compare the change in each group's Google clicks, impressions, CTR and position by device.
+  Check return visits via `push-open` and `push-focus` alongside setup and activation counts.
+  New tabs with previous journeys alone do not measure push effectiveness.
   Separate holiday and timetable changes from the effect of this release. Check both new landing
   pages in Search Console. IndexNow receipt does not establish inclusion or traffic growth.
 

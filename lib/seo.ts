@@ -36,6 +36,7 @@ import { shortStation } from "./routeSlug";
 import { shownOrigin } from "./origins";
 import { unitName, type SearchUnit } from "./searchCore";
 import { brandedTrainName } from "./flixtrain";
+import { todayTitleGroup } from "./trainSearchTest";
 import { retiredLead, retiredTitle, type RetiredEntry, type RetiredKind } from "./retired";
 
 const windowSpan = (lang: Lang) => {
@@ -423,6 +424,17 @@ export function privacyMetadata(lang: Lang, indexable: boolean): Metadata {
   });
 }
 
+// Keep the title, social preview and WebPage schema consistent for ranked and
+// unranked trains. The lookup must exist, even if a number is in the test group.
+function trainSearchCopy(name: string, route: string, lang: Lang) {
+  if (!todayTitleGroup(name) || !hasLiveTrain(name)) return null;
+  const t = makeT(lang);
+  return {
+    title: t("seo.unit.todayTitle", { name }),
+    description: t("seo.unit.todayDesc", { name, route }),
+  };
+}
+
 export function unitMetadata(
   u: UnitSummary & { histogram?: { lo: number | null; share: number }[] },
   lang: Lang,
@@ -430,7 +442,8 @@ export function unitMetadata(
 ): Metadata {
   const t = makeT(lang),
     rank = rankSentence(u, lang),
-    title = t(
+    today = u.category === "longDistance" ? trainSearchCopy(u.name, routeOf(u), lang) : null,
+    title = today?.title ?? t(
       u.category === "regional"
         ? "seo.line.title"
         : hasLiveTrain(u.name)
@@ -444,7 +457,7 @@ export function unitMetadata(
     socialTitle: title,
     path: unitHref(u, lang),
     image: u.slug,
-    description: t(
+    description: today?.description ?? t(
       !rank && u.category !== "regional" && hasLiveTrain(u.name)
         ? "seo.unit.descLive"
         : u.percent.avg === null
@@ -491,13 +504,14 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
   const swap = abroadDest !== null && canUseDestHeadline(abroadDest, u),
     avg = swap ? abroadDest.avg : u.avg,
     measured = swap ? abroadDest.measured : u.measured;
-  const title = t(hasLiveTrain(name) ? "seo.unit.titleLive" : "seo.unit.title", {
+  const routeStr = `${shortStation(shownOrigin(name, u.origin))} → ${shortStation(u.dest)}`,
+    today = trainSearchCopy(name, routeStr, lang);
+  const title = today?.title ?? t(hasLiveTrain(name) ? "seo.unit.titleLive" : "seo.unit.title", {
     name: shown,
     avg: fmtInt(Math.max(0, Math.round(avg)), lang),
   });
-  const routeStr = `${shortStation(shownOrigin(name, u.origin))} → ${shortStation(u.dest)}`,
-    span = swap ? spanLabel(abroadDest.firstMonth, abroadDest.lastMonth, lang) : windowSpan(lang);
-  const description =
+  const span = swap ? spanLabel(abroadDest.firstMonth, abroadDest.lastMonth, lang) : windowSpan(lang);
+  const description = today?.description ?? (
     avg < 0
       ? t("seo.unit.descEarly", {
           name: shown,
@@ -513,7 +527,7 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
           avg: fmt1(avg, lang),
           span,
           n: fmtInt(measured, lang),
-        });
+        }));
   return pageMetadata({
     lang,
     title,

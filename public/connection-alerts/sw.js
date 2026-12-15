@@ -46,9 +46,20 @@ self.addEventListener("notificationclick", event => {
   if (url.origin !== self.location.origin || !(connection || train)) return;
   event.waitUntil((async () => {
     const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const tab = tabs.find(client => client.url === url.href);
-    if (tab) return tab.focus();
     if (connection) url.hash = new URLSearchParams({stop:event.notification.data.to}).toString();
+    const tab = tabs.find(client => client.url === url.href || client.url === url.origin + url.pathname + url.search);
+    if (tab) {
+      try {
+        await tab.focus();
+        try { tab.postMessage("zm:push-focus"); } catch { /* Measurement is optional. */ }
+        return;
+      } catch { /* The tab may have closed since matchAll. */ }
+    }
+    // A cold page has no message listener yet. Consume this fixed marker on
+    // first render, leaving the connection destination intact.
+    const hash = new URLSearchParams(url.hash.slice(1));
+    hash.set("via", "push");
+    url.hash = hash.toString();
     return self.clients.openWindow(url.href);
   })());
 });

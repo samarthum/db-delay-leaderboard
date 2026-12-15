@@ -16,6 +16,13 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. Verified releases have standing approval (see `docs/RULES.md`).
 
+## Train search test (15 December 2026)
+
+The live ICE search test changes titles and descriptions on 361 train numbers in both languages.
+The other 353 eligible numbers keep the previous wording. All passengers and crawlers see the
+same static page per URL. See `docs/notes/seo-aeo.md` for the split and how to run the private
+traffic report. No visitor assignment, new URL or redirect.
+
 ## Finding and measuring alerts (15 December 2026)
 
 - `/de/zugalarm/` and `/train-alerts/` search the long-distance directory. The result lands on
@@ -23,8 +30,9 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
   email waitlist is disabled. A rider can select a later boarding stop before enabling push.
 - Eligible saved departures on home have a one-tap action. No automatic enrolment. Existing
   permission and production checks apply. The email form remains a separate waitlist.
-- Vercel Web Analytics records four fixed paths under `/out/alerts/`. Exclude `/out/` from
-  content views. The return measure counts tabs with prior journeys, not unique visitors.
+- Vercel Web Analytics records six fixed paths under `/out/alerts/`. Exclude `/out/` from
+  content views. Push opens and refocused tabs are separate from new tabs with prior journeys.
+  The counters measure actions and cannot identify unique returning riders.
   See `docs/notes/alerts.md` for definitions and `docs/notes/seo-aeo.md` for submission.
 
 ## Train departure alerts (15 December 2026)

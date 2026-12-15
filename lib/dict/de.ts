@@ -1108,6 +1108,8 @@ export const DE: Record<Key, string> = {
   "seo.recap.desc": "Fernzüge kamen im Schnitt {avg}\u00a0Min. zu spät an: {late} der Fahrten mindestens 15\u00a0Min., {late60} eine Stunde oder mehr, {canc} fielen aus. {n} Fahrten, {span}.",
   "seo.recap.alt": "Fernzüge in Deutschland, {span}: im Schnitt {avg} Minuten zu spät, {late} mindestens 15 Minuten zu spät.",
   "seo.unit.title": "{name} Verspätung: Ø\u00a0{avg}\u00a0Min.",
+  "seo.unit.todayTitle": "{name} heute live – Verspätung und Gleis prüfen",
+  "seo.unit.todayDesc": "Wie viel Verspätung hat der {name} ({route}) heute? Prüfe, ob die DB Gleiswechsel oder Ausfälle meldet und ob der Zugalarm verfügbar ist.",
   "seo.unit.titleLive": "{name} Verspätung: heute live, Ø\u00a0{avg}\u00a0Min.",
   "seo.line.title": "{name} Verspätung – {route}: Ø\u00a0{avg}\u00a0Min.",
   "seo.unit.desc": "{rank}{name} ({route}): im Schnitt {avg}\u00a0Min. zu spät, {rel} der Fahrzeit. {span}, {n} Fahrten.",

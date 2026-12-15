@@ -166,12 +166,14 @@ if [i["name"] for i in bc["itemListElement"]][:3] != ["Zugmonitor", "Rankings", 
     problems.append(f"route breadcrumb: {[i['name'] for i in bc['itemListElement']]}")
 
 for p, rx in (
-    ("/train/ice-1541/", r"^ICE 1541 delays: live today, \d+ min avg · Zugmonitor$"),
+    ("/train/ice-1541/", r"^ICE 1541 live today – Check delays and platforms · Zugmonitor$"),
+    ("/train/ice-558/", r"^ICE 558 delays: live today, \d+ min avg · Zugmonitor$"),
     (
         "/route/hamburg-hbf-berlin-hbf/",
         r"^Hamburg → Berlin train delays: live today, \d+ min avg · Zugmonitor$",
     ),
-    ("/de/zug/ice-1541/", r"^ICE 1541 Verspätung: heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$"),
+    ("/de/zug/ice-1541/", r"^ICE 1541 heute live – Verspätung und Gleis prüfen · Zugmonitor$"),
+    ("/de/zug/ice-558/", r"^ICE 558 Verspätung: heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$"),
     (
         "/de/strecke/hamburg-hbf-berlin-hbf/",
         r"^Zug Hamburg → Berlin: Verspätung heute live, Ø\u00a0\d+\u00a0Min\. · Zugmonitor$",
@@ -331,7 +333,21 @@ print("sitemap URLs:", len(locs))
 if ALL:
     for l in locs:
         try:
-            check_page(l[len(SITE) :], strict=False)
+            path = l[len(SITE) :]
+            s, title, desc, robots, blocks = check_page(path, strict=False)
+            if ice := re.fullmatch(r"/(train|de/zug)/ice-(\d+)/", path):
+                number = ice[2]
+                live = f"ICE {number}" in _lt
+                today = live and ((int(number) * 0x9E3779B1) & 0x80000000) == 0
+                term = "heute live" if ice[1] == "de/zug" else "live today"
+                if title.startswith(f"ICE {number} {term}") != today or ("live" in title) != live:
+                    problems.append(f"{path}: wrong live title group {title!r}")
+                if today:
+                    name = title.removesuffix(" · Zugmonitor")
+                    graph = next((n for n in nodes(blocks) if n.get("@type") == "WebPage"), {})
+                    if ("→" not in desc or "DB" not in desc or graph.get("description") != desc
+                            or graph.get("name") != name or "noindex" in (robots or "")):
+                        problems.append(f"{path}: incomplete or inconsistent train search metadata")
         except FileNotFoundError:
             problems.append(f"sitemap URL not built: {l[len(SITE) :]}")
     print("checked pages:", len(locs))

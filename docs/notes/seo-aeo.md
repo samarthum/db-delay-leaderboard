@@ -150,3 +150,25 @@ Use `node scripts/indexnow.mjs --live --dry --linked=/de/zugalarm/ --linked=/tra
 with the matching export. After production verification remove `--dry` once. Includes the two
 landing pages and their main-content referring pages. Never submit the personal stop parameters,
 the setup fragment, push endpoints or analytics paths. Both languages link back to the directory.
+
+## Live ICE title and description test (15 December 2026)
+
+The Search Console query sample ending 6 December includes many searches for an ICE number
+with "heute" or "heute live". The new titles lead with that day's lookup and omit the historical
+average beside it. Both ranked and unranked pages keep the historical figures on the page.
+The description names the route and asks riders to check DB reports and alert availability.
+
+The test covers only ICE numbers in both the current directory and live lookup list. The high bit
+of a multiplicative hash of the number in `lib/trainSearchTest.ts` gives a stable assignment in
+both languages. Never assign by visitor or crawler. ICE 1541 and 1033 use the new copy. ICE 558
+keeps the previous copy. The full SEO check verifies the split, schema and live eligibility.
+Existing URLs were already in the 15 December sitemap. No new submission is required for variants.
+
+After building, use Node 24+ and the signed-in Vercel CLI to run
+`node scripts/train-growth.mjs 2026-12-16 2026-12-29 > /tmp/zm-after.json`. Keep reports private.
+Dates are inclusive UTC. Compare with 1–14 December. Use the same URLs on both sides if a
+timetable refresh changed coverage. The primary metric is Google Search Console web clicks
+by canonical URL. Check impressions, position and CTR on mobile and desktop, allowing for crawl
+lag. Vercel counts pageviews referred by google.com, a separate signal. Compare changes from
+each group's own baseline. Holiday demand, route disruptions and small samples limit conclusions.
+The daily alert columns are aggregate actions and must be excluded from pageview totals.

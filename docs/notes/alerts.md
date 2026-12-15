@@ -97,16 +97,26 @@ including a selected pair of stops. A static explanation and a link to the finde
 a departure is unavailable. The separate email form is still controlled by the Buttondown flag.
 On home only eligible saved trains get the shortcut. Recent views never trigger a permission prompt.
 
-Analytics uses the existing pageview mechanism with four fixed paths. Exclude all `/out/` paths
+Analytics uses the existing pageview mechanism with six fixed paths. Exclude all `/out/` paths
 from content pageviews. No train, station, stop parameters, contact or subscription identifier
 is appended. These are aggregate interactions and do not support joining events to an individual.
 
 - `/out/alerts/open` counts opening train or transfer setup, including from the search tool.
 - `/out/alerts/saved` counts a tap on the home shortcut, which skips the fold.
 - `/out/alerts/activated` counts a confirmed push watch after worker acknowledgement and local save.
+- `/out/alerts/push-open` counts a landing from a notification. A new window gets the fixed
+  fragment parameter `via=push`. Usage removes it immediately, retaining any destination, and
+  marks the tab seen. A reload does not replay the event. A copied marker could cause a false count.
+- `/out/alerts/push-focus` counts a notification bringing an existing matching tab to the front.
+  The worker sends a fixed message after focus succeeds. There is no message on delivery alone.
 - `/out/alerts/return` counts a tab with prior saved or recent items before the current page is
   remembered. An unnumbered session flag suppresses repeats on navigation and reload. This is a
   proxy for return use. Cleared storage, duplicated tabs, short visits and blockers affect it.
 
-Test with `node tests/e2e/zugalarm.mjs`, `departure-alerts.mjs`, `push.mjs` and `connection-watch.mjs`.
+The sum of push opens and refocuses estimates direct visits from notifications. Some alerts are
+read on the lock screen. A watch can trigger several notices. Never interpret the counts as
+unique riders, delivery rates, causal uplift or a user retention curve. Older workers and
+analytics blocking can cause undercounts. The reporting script lives in `scripts/train-growth.mjs`.
+
+Test with `node tests/e2e/alert-returns.mjs`, `zugalarm.mjs`, `departure-alerts.mjs`, `push.mjs` and `connection-watch.mjs`.
 The discovery test intercepts the live feed, analytics and subscription endpoint.

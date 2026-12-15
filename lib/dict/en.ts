@@ -1107,6 +1107,8 @@ export const EN = {
   "seo.recap.desc": "Long-distance trains arrived {avg} min late on average: {late} of trips 15+ min, {late60} an hour or more, {canc} cancelled. {n} trips, {span}.",
   "seo.recap.alt": "Long-distance trains in Germany, {span}: {avg} minutes late on average, {late} 15 minutes or more late.",
   "seo.unit.title": "{name} delays: {avg} min avg",
+  "seo.unit.todayTitle": "{name} live today – Check delays and platforms",
+  "seo.unit.todayDesc": "How late is {name} ({route}) today? Check for platform changes and cancellations reported by DB and see if you can set a train alert.",
   "seo.unit.titleLive": "{name} delays: live today, {avg} min avg",
   "seo.line.title": "{name} delays – {route}: {avg} min avg",
   "seo.unit.desc": "{rank}{name} ({route}): {avg} min late on average, {rel} of the trip time. {span}, {n} trips.",
