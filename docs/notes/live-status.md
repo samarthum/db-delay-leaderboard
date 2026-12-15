@@ -47,6 +47,7 @@ board retains its existing scheduled ordering and row limit. See `change-trains.
 - Coverage: ~840 trains (about half of searchable long-distance trains, 34 of 50 train pages); rare, irregular and foreign-origin trains have no lookup, so the box simply doesn't show.
 - Gaps in DB's feed: a destination plan hour can be empty (Berlin Gesundbrunnen late evening), and an arriving train can be missing from a station's plan hour; show no line rather than a guess.
 - UI: `components/LiveNow.tsx` (`useLiveAnswer`, refresh 60 s while visible), `SaveButton` + `lib/saved.ts` (localStorage `gp-saved-v1`, max 8, `gp:saved` event), `YourTrains` on home (max 4 live lookups per visit to protect the 60 calls/min budget).
+- Train departure push rechecks only the selected dated DB departure via `dbEvent`. See `alerts.md` for eligibility, notification rules and testing.
 - Change trains live (`?at=<station>&a=<train>&ta=<min>[&b=<train>&tb=<min>]`, `lib/liveChange.ts`): A's live arrival at the change station, B's live departure, spare minutes; answers only when A's planned arrival is 1 h ago..4 h ahead. "Days like today" uses per-pair bins of A's arrival delay (`LATE_BINS` in connections.py and liveChange.ts must match), widened to neighbours until >= 8 days, at most 3 bins in all (a 4-bin widening printed "16–60 min", which no rider reads as "like today"). UI and data rules: `change-trains.md` (Live section).
 
 ## Every searched train, next run, trains from abroad (950fb9b, c6f9bfe, 1 Nov 2026)

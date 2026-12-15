@@ -91,5 +91,41 @@ function ActiveWatch({ w, lang }: { w:Watch; lang:Lang }) {
 
 export function WatchBanner({ lang }: { lang: Lang }) {
   const watch = useWatch();
+  const token = watch?.kind === "train" ? watch.token : null;
+  useEffect(() => {
+    if (!token) return;
+    // Once DB's expected departure has passed, free the device for the next
+    // journey. Do not clear a newer watch or infer a stop from a network error.
+    const check = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch("/api/push/", {method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({kind:"status",token}), signal:AbortSignal.timeout(6000)});
+        if (res.ok && (await res.json()).active === false && readWatch()?.token === token) setWatch(null);
+      } catch { /* Local expiry remains in effect. */ }
+    };
+    void check();
+    const timer = setInterval(check,120000);
+    document.addEventListener("visibilitychange",check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange",check);
+    };
+  },[token]);
+  if (watch?.kind === "train") {
+    const t = makeT(lang);
+    const time = new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"}).format(watch.expires);
+    return <aside className="watch-banner">
+      <div className="container">
+        <a href={watchHref(watch)}>
+          <span role="status">
+            <b>{t("push.on")} · {t("depart.at",{train:watch.a,station:watch.station})} · {clockOf(watch.departure)}</b>
+            <span>{t("depart.until",{time})}</span>
+          </span>
+        </a>
+        <button type="button" className="tr-act" onClick={() => setWatch(null)}>{t("watch.stop")}</button>
+      </div>
+    </aside>;
+  }
   return watch ? <ActiveWatch w={watch} lang={lang} /> : null;
 }

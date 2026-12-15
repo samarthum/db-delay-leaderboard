@@ -111,6 +111,13 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Departure alerts (15 December 2026)
+
+- A live train page offers opt-in push at the origin or a selected DB boarding stop. A single
+  notification combines simultaneous delay and platform changes. A tap opens the original segment.
+- Verify delivery with the screen locked on Android and an iOS Home Screen install. Review DB and
+  queue usage before considering recurring alerts, multiple journeys or foreign boarding stops.
+
 ## Connection warnings (15 December 2026)
 
 - Optional Web Push continues the watch after all site tabs close. One dated connection per browser.

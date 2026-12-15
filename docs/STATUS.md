@@ -16,6 +16,14 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. Verified releases have standing approval (see `docs/RULES.md`).
 
+## Train departure alerts (15 December 2026)
+
+Open Departure alerts below a live departure on a train page. Choosing boarding and destination
+stops uses that segment's DB departure. The rider opts in for that station, date and time. Alerts
+cover delays from five minutes, a platform change and a cancelled departure. Each browser can
+watch a single train or connection. The global banner links back and can stop the watch.
+This shares the existing push setup, queue and limits. See `docs/notes/alerts.md`.
+
 ## Connection warnings (15 December 2026)
 
 On a live pair, open the warning controls to confirm the dated journey and destination. Start saves

@@ -1089,5 +1089,20 @@ module.exports = async function handler(req, res) {
   );
 };
 
+// Only resolve a train's own origin or a boarding stop on a valid segment.
+// Use the same DB station and variant matching as the live view.
+function departureStation(train, station, off) {
+  if (!off) {
+    const variants = TRAINS[train] && variantsOf(TRAINS[train]);
+    const origin = variants?.find(v => (v[1] === "Frankfurt" ? "Frankfurt (Oder)" : v[1]) === station);
+    return origin ? { eva:origin[0] } : null;
+  }
+  const stops = tripStops(STOPS, FOREIGN, train);
+  if (!stops) return null;
+  const i = stops.findIndex(s => s.name === station && s.cc === null && s.dep !== null);
+  if (i < 0 || !stops.slice(i+1).some(s => s.name === off && s.arr !== null)) return null;
+  return STATION_BY_FOLD.get(fold(station)) ?? null;
+}
+
 // The queue worker uses the same dated DB matches and rate-limited departure board.
-module.exports.connectionFeed = { changeNow, alternatives, lookupStation, NO_LONG, TRAIN_RE, minutesOf, stampOf };
+module.exports.connectionFeed = { departureStation, dbEvent, changeNow, alternatives, lookupStation, NO_LONG, TRAIN_RE, minutesOf, stampOf };

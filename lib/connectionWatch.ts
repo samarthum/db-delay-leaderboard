@@ -1,13 +1,28 @@
 import { useEffect, useState } from "react";
 import { route, type Lang } from "./i18n";
 import { isSaved, onSavedChange } from "./saved";
+import { tripQuery } from "./trip";
 import { liveStation } from "./liveChange";
 
 const KEY = "zm-watch-v1";
 const PUSH = "zm-push-v1";
 const EVENT = "zm:watch";
 
+export type DepartureWatch = {
+  kind: "train";
+  a: string;
+  station: string;
+  off?: string;
+  departure: string;
+  lang: Lang;
+  expires: number;
+  token?: string;
+  device: "push";
+};
+type AnyWatch = Watch | DepartureWatch;
+
 export type Watch = {
+  kind?: "connection";
   lang: Lang;
   station: string;
   a: string;
@@ -24,18 +39,21 @@ export type Watch = {
   sent?: string;
 };
 
-export function watchHref(w: Watch) {
+export function watchHref(w: AnyWatch) {
+  if (w.kind === "train") return route(w.lang,"train",w.a.toLowerCase().replace(" ","-")) +
+    tripQuery(w.off ? {on:w.station, off:w.off} : null);
   return route(w.lang, "change") + "?" + new URLSearchParams({ t: w.a, at: w.station, n: w.b });
 }
 
-export function readWatch(): Watch | null {
+export function readWatch(): AnyWatch | null {
   try {
     for (const [storage, key] of [[localStorage, PUSH], [sessionStorage, KEY]] as const) {
-      const w: Watch | null = JSON.parse(storage.getItem(key) ?? "null");
+      const w: AnyWatch | null = JSON.parse(storage.getItem(key) ?? "null");
       if (!w) continue;
       if ((w.lang === "de" || w.lang === "en") && w.expires > Date.now() &&
-          w.expires <= Date.now() + 6 * 3600000 && liveStation(w.station) && liveStation(w.to) &&
-          isSaved(w.lang, watchHref(w))) return w;
+          w.expires <= Date.now() + 6 * 3600000 &&
+          (w.kind === "train" ? key === PUSH && w.token && /^\d{10}$/.test(w.departure) && /^[A-Z]+ \d+$/.test(w.a)
+            : liveStation(w.station) && liveStation(w.to) && isSaved(w.lang, watchHref(w)))) return w;
       storage.removeItem(key);
       clearNotification(w);
     }
@@ -43,7 +61,7 @@ export function readWatch(): Watch | null {
   return null;
 }
 
-function clearNotification(w: Watch) {
+function clearNotification(w: AnyWatch) {
   if (w.token && w.expires > Date.now()) {
     void fetch("/api/push/", {
       method:"DELETE", headers:{"Content-Type":"application/json"},
@@ -61,7 +79,7 @@ function clearNotification(w: Watch) {
   }).catch(() => undefined);
 }
 
-export function setWatch(w: Watch | null) {
+export function setWatch(w: AnyWatch | null) {
   try {
     if (w) {
       if (localStorage.getItem(PUSH)) return false;
@@ -79,7 +97,7 @@ export function setWatch(w: Watch | null) {
 }
 
 export function useWatch() {
-  const [watch, update] = useState<Watch | null>(null);
+  const [watch, update] = useState<AnyWatch | null>(null);
   useEffect(() => {
     const sync = () => update(readWatch());
     sync();
@@ -114,10 +132,9 @@ export function supportsNotifications() {
 export async function enableNotifications() {
   try {
     if (await Notification.requestPermission() !== "granted") return false;
-    const reg = await navigator.serviceWorker.register(workerPath);
-    if (reg.active) return true;
+    const reg = await navigator.serviceWorker.register(workerPath, {updateViaCache:"none"});
     const worker = reg.installing ?? reg.waiting;
-    if (!worker) return false;
+    if (!worker) return !!reg.active;
     return await new Promise<boolean>(resolve => {
       const timer = setTimeout(() => resolve(false), 8000);
       const check = () => {
@@ -134,27 +151,44 @@ export async function enableNotifications() {
 
 // Never request a subscription on page load. Only the explicit push opt-in
 // reaches here, after the browser has granted permission for notifications.
-export async function startPush(w: Watch, key: string, walk: number) {
+export async function startPush(w: AnyWatch, key: string, walk?: number) {
   let sub: PushSubscription | null = null;
   try {
     const reg = await navigator.serviceWorker.getRegistration(workerPath);
     if (!reg || readWatch()) return false;
     const applicationServerKey = Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
     sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey });
+    const journey = w.kind === "train"
+      ? {kind:w.kind,off:w.off}
+      : {b:w.b, to:w.to, arrival:w.arrival, walk};
     const res = await fetch("/api/push/", {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({a:w.a, b:w.b, station:w.station, to:w.to, lang:w.lang,
-        arrival:w.arrival, departure:w.departure, walk, subscription:sub.toJSON()}),
+      body:JSON.stringify({...journey,a:w.a,station:w.station,lang:w.lang,
+        departure:w.departure,subscription:sub.toJSON()}),
       signal:AbortSignal.timeout(20000),
     });
     if (!res.ok) throw Error();
     const {token, expires} = await res.json();
     if (!/^[a-f0-9]{64}$/.test(token) || !Number.isFinite(expires)) throw Error();
-    const confirmed: Watch = {...w, token, expires, walk, device:"push"};
-    if (isSaved(w.lang, watchHref(w)) && setWatch(confirmed)) return true;
+    const confirmed: AnyWatch = w.kind === "train" ? {...w, token, expires}
+      : {...w, token, expires, walk, device:"push"};
+    if ((w.kind === "train" || isSaved(w.lang, watchHref(w))) && setWatch(confirmed)) return true;
     clearNotification(confirmed);
   } catch {
     if (sub && !readWatch()?.token) await sub.unsubscribe().catch(() => undefined);
   }
   return false;
+}
+
+export function needsHomeScreen() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return ios && !matchMedia("(display-mode: standalone)").matches;
+}
+
+export async function getPushKey(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/push/", {signal:AbortSignal.timeout(5000)});
+    return res.ok ? (await res.json()).key ?? null : null;
+  } catch { return null; }
 }

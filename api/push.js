@@ -1,4 +1,4 @@
-const { configuration, register, stop } = require("../lib/push.cjs");
+const { configuration, register, stop, active } = require("../lib/push.cjs");
 let recent = [];
 module.exports = async function handler(req, res) {
   res.setHeader("Content-Type","application/json");
@@ -25,6 +25,7 @@ module.exports = async function handler(req, res) {
       if (!await stop(body?.token)) return reply(400);
       return reply(200,{ok:true});
     }
+    if (body?.kind === "status") return reply(200,{active:await active(body.token)});
     const now = Date.now();
     recent = recent.filter(t => t > now - 60000);
     if (recent.length >= 6) return reply(429);

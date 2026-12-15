@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { useLiveFeed } from "./useLiveFeed";
 import Link from "next/link";
 import { clockAfter, clockOf } from "@/lib/liveClock";
+import { DepartureAlerts } from "./DepartureAlerts";
 import { JourneyEnd } from "./JourneyEnd";
 import { RunStops } from "./RunStops";
 import { fmt1 } from "@/lib/format";
@@ -223,6 +224,9 @@ export function LiveNow({
         {t("live.now.src", { time: run.asOf ? clockOf(run.asOf) : "" })}
         {ab || run.abroadDest ? ` ${t("live.abroad.src")}` : ""}
       </p>
+      {trainPage && run.asOf && !run.borderUnknown && !run.canc && run.late != null &&
+        <DepartureAlerts key={from + run.pd} lang={lang} train={train} station={from}
+          departure={run.pd} asOf={run.asOf} late={run.late} />}
       {trainPage && run.supportsCalls ? (
         <RunStops train={train} departure={run.pd} from={from} lang={lang} />
       ) : null}

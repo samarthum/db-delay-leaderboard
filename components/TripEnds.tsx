@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { DepartureAlerts } from "./DepartureAlerts";
 import { JourneyEnd } from "./JourneyEnd";
 import { LastWeek } from "./LastWeek";
 import { useLiveFeed } from "./useLiveFeed";
@@ -298,6 +299,9 @@ function TripEnds({ train, lang, trip, changes }: {
           {credits.join(" · ")}
         </p>
       ) : null}
+      {onTrainPage && apiOn && apiOff && run?.on?.src === "db" && !run.on.canc && run.on.late != null &&
+        <DepartureAlerts key={apiOn + run.on.pt} lang={lang} train={train} station={apiOn} off={apiOff}
+          departure={run.on.pt} asOf={run.asOf} late={run.on.late} />}
       {at ? <ConnectionLink train={train} lang={lang} at={at} /> : null}
       <div className="stop-history">
         <p className="ln-head">{t("trip.colUsual")}</p>

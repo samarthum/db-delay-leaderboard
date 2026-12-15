@@ -2,9 +2,29 @@
 importScripts("./copy.js");
 self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
 self.addEventListener("push", event => {
-  const {a,b,lang,station,from,to,episode,option,expires,asOf} = event.data.json();
+  const data = event.data.json();
+  const {a,b,lang,station,from,to,episode,option,expires,asOf} = data;
   if (expires <= Date.now() || !["de","en"].includes(lang)) return;
   const t = (key, vars) => self.PUSH_COPY[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const show = (title, body, href) => event.waitUntil(self.registration.showNotification(title, {
+    body:body.join(" · "), tag:"connection-" + expires, icon:"/icons/icon-192.png", data:{href,to},
+    renotify:true,
+  }));
+  if (data.kind === "train") {
+    const {off,departure,canc,late,ct,plat,moved} = data;
+    const clock = stamp => stamp.slice(6,8) + ":" + stamp.slice(8);
+    const title = t(canc ? "depart.cancel" : "depart.at", {train:a,station});
+    const body = [];
+    if (!canc && plat && moved) body.push(t("live.platChanged",{p:plat}));
+    if (!canc && late > 0 && ct) {
+      body.push(t("live.lateAt",{n:late,time:clock(ct)}));
+      if (ct.slice(0,6) > data.asOf.slice(0,6)) body.push(t("live.next.tomorrow"));
+    }
+    body.push(t("cx.alt.plan") + " " + clock(departure));
+    if (!canc && plat && !moved) body.push(t("live.plat",{p:plat}));
+    const path = (lang === "de" ? "/de/zug/" : "/train/") + a.toLowerCase().replace(" ","-") + "/";
+    return show(title, body, path + (off ? "?" + new URLSearchParams({on:station,off}) : ""));
+  }
   const title = episode === "tight" ? t("watch.tight", {at:from}) : t("watch.cancel", {train:episode,at:from});
   const body = [a + " / " + b];
   if (option) {
@@ -15,20 +35,20 @@ self.addEventListener("push", event => {
     body.push(t(option.ct ? "cx.alt.estimate" : "cx.alt.plan"));
   }
   const href = (lang === "de" ? "/de/umsteigen/" : "/change/") + "?" + new URLSearchParams({t:a,at:station,n:b});
-  event.waitUntil(self.registration.showNotification(title, {
-    body:body.join(" · "), tag:"connection-" + expires, icon:"/icons/icon-192.png", data:{href,to},
-  }));
+  show(title, body, href);
 });
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const url = new URL(event.notification.data.href, self.location.origin);
-  if (url.origin !== self.location.origin || !["/change/", "/de/umsteigen/"].includes(url.pathname)) return;
+  const connection = ["/change/", "/de/umsteigen/"].includes(url.pathname);
+  const train = /^\/(?:train|de\/zug)\/[a-z]+-\d{1,5}\/$/.test(url.pathname);
+  if (url.origin !== self.location.origin || !(connection || train)) return;
   event.waitUntil((async () => {
     const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const tab = tabs.find(client => client.url === url.href);
     if (tab) return tab.focus();
-    url.hash = new URLSearchParams({stop:event.notification.data.to}).toString();
+    if (connection) url.hash = new URLSearchParams({stop:event.notification.data.to}).toString();
     return self.clients.openWindow(url.href);
   })());
 });

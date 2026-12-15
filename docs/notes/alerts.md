@@ -53,7 +53,7 @@ Run `node tests/e2e/connection-watch.mjs` on a local export. Production checks u
   access and `PUSH_PRIVATE_KEY` (production Vercel Secret, approved 15 December 2026). Never commit
   the key. Removing the secret and redeploying turns off new registrations. Rotating invalidates old
   subscriptions and encrypted jobs. Check existing deployment consumers during a shutdown.
-- The API validates the train pair, scheduled times, destination and subscription. One job per
+- The API validates the train pair, scheduled times, destination and subscription. One train or connection per
   browser endpoint, starting only after an explicit request. The browser waits for the queue worker
   to acknowledge the registration before confirming push. The walk and destination are fixed for
   that job. Stop and start again to change them. The browser remembers the confirmed journey and
@@ -62,10 +62,29 @@ Run `node tests/e2e/connection-watch.mjs` on a local export. Production checks u
 - `api/push-check.js` consumes `connection-check` in fra1. Each AES-GCM encrypted message expires
   after 300 seconds. A new check is scheduled after 120 seconds until one hour after the planned
   arrival, at most five hours. A missing Runtime Cache activation ends the chain. No permanent
-  subscription database. Only a new risk or cancellation sends an encrypted notification (90 s TTL).
+  subscription database. For connections, only a new risk or cancellation sends an encrypted notification (90 s TTL).
   Unknown readings do not reset a warning. A replacement board is fetched only for a new alert.
 - Hobby includes one million queue operations. Count idempotent sends at double the base rate.
   Function, cache and upstream limits apply separately. Monitor the Vercel usage dashboard.
   See https://vercel.com/docs/queues/pricing. No scheduled cron runs or paid provider.
 - Run `node tests/unit/push.mjs`, build, serve, then `node tests/e2e/push.mjs`. The latter loads
   the built worker, closes all site tabs and injects a test event. Verify real device delivery separately.
+
+### Departure alerts on train pages
+
+- `DepartureAlerts` takes the DB departure from `LiveNow` or the boarding stop from `TripEnds`.
+  Only future expected departures can be enrolled. A late departure that is still ahead can be
+  watched even after the scheduled time. No account or saved star is required. The opt-in is
+  independent of the email waitlist. The shared watch slot prevents overwriting a connection.
+- `departureStation` validates the train origin or an ordered pair of stops and resolves the
+  boarding station from local data. The server verifies the exact dated departure with DB.
+  No Transitous polling or arrival prediction is needed. A different scheduled time never matches.
+- Every two minutes, send the initial DB delay of at least five minutes and subsequent increases
+  of ten minutes or more since the last delay warning. A confirmed reading below five resets that
+  threshold. Ignore missing readings. Notify a changed platform, including a return to the original
+  one, and departure cancellation at that station. A single message covers simultaneous changes.
+- Checks end at the reported departure time, with an upper bound of two hours after the planned
+  departure or five hours from starting, whichever comes first. The visible banner checks the
+  activation record on return and every two minutes. Tapping the notice restores the selected stops.
+- Run `node tests/unit/departure-alerts.mjs` and `node tests/e2e/departure-alerts.mjs` as well as
+  both existing push suites. Check a real production watch in a temporary browser profile and stop it.

@@ -5,7 +5,7 @@ import type { LiveChange } from "@/lib/liveChange";
 import { clockOf } from "@/lib/liveClock";
 import { minutes } from "@/lib/alternatives";
 import { isSaved, onSavedChange, toggleSaved, type Saved } from "@/lib/saved";
-import { enableNotifications, startPush, setWatch, supportsNotifications, useWatch, watchHref } from "@/lib/connectionWatch";
+import { enableNotifications, startPush, needsHomeScreen, getPushKey, setWatch, supportsNotifications, useWatch, watchHref } from "@/lib/connectionWatch";
 import { ConnectionAlternatives } from "./ConnectionAlternatives";
 
 export function WatchControls({ lang, run, from, station, train, next, walk, item, ta, tb }: {
@@ -22,16 +22,11 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
   const [saved, setSaved] = useState(false);
   const [system, setSystem] = useState(false);
   const [key, setKey] = useState<string | null>();
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const install = ios && !matchMedia("(display-mode: standalone)").matches;
+  const install = needsHomeScreen();
   const canNotify = supportsNotifications() && !install;
   const loadKey = async () => {
     if (key !== undefined || !canNotify || !("PushManager" in window)) return;
-    try {
-      const res = await fetch("/api/push/", {signal:AbortSignal.timeout(5000)});
-      setKey(res.ok ? (await res.json()).key ?? null : null);
-    } catch { setKey(null); }
+    setKey(await getPushKey());
   };
   const [starting, setStarting] = useState(false);
   const [issue, setIssue] = useState<"failed" | "full" | null>(null);
@@ -42,7 +37,7 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
   }, [lang, item.href]);
 
   const { a, b } = run;
-  const active = watch && watchHref(watch) === item.href ? watch : null;
+  const active = watch && watch.kind !== "train" && watchHref(watch) === item.href ? watch : null;
   const stops = b?.stops ?? [];
   const selected = active?.to ?? picked;
   const to = stops.includes(selected) ? selected : stops.at(-1);
