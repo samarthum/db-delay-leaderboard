@@ -143,3 +143,10 @@ For a targeted submission use the matching local export and the verified live si
 Removing `--dry` sends the new addresses and canonical pages that link to them from the main content.
 Omitting all `--linked` options retains the previous full-sitemap behaviour. Acceptance confirms receipt
 only. Google Search Console and Bing Webmaster Tools have the existing sitemap.
+
+## Train alerts (15 December 2026)
+
+Use `node scripts/indexnow.mjs --live --dry --linked=/de/zugalarm/ --linked=/train-alerts/`
+with the matching export. After production verification remove `--dry` once. Includes the two
+landing pages and their main-content referring pages. Never submit the personal stop parameters,
+the setup fragment, push endpoints or analytics paths. Both languages link back to the directory.

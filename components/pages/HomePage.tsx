@@ -25,6 +25,9 @@ export function HomePage({ lang }: { lang: Lang }) {
   const idle = (
     <div className="home-idle">
       <YourTrains lang={lang} />
+      <Link href={route(lang,"alarm")} className="more home-alarm" prefetch={false}>
+        {t("alarm.link")} <Arrow />
+      </Link>
       <section className="sec home-net" aria-labelledby="home-net">
         <h2 id="home-net">{t("home.net.title")}</h2>
         <Figure

@@ -111,6 +111,15 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Alert discovery (15 December 2026)
+
+- The bell opens setup, with links to the train-alert finder on train, directory, station, home
+  and change pages. A saved departure supports one-tap setup. See `docs/notes/alerts.md`.
+- Compare 16–29 December to 2–15 December for organic train traffic, excluding `/out/` counters.
+  Measure first-week opens, saved shortcuts, activations and returning tabs as a new baseline.
+  Separate holiday and timetable changes from the effect of this release. Check both new landing
+  pages in Search Console. IndexNow receipt does not establish inclusion or traffic growth.
+
 ## Departure alerts (15 December 2026)
 
 - A live train page offers opt-in push at the origin or a selected DB boarding stop. A single

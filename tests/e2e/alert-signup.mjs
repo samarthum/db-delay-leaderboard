@@ -33,7 +33,7 @@ try {
       if (hasBell) {
         const bell = page.getByTestId("alert-jump");
         assert.equal(await bell.count(), 1, `${path} @ ${width}: bell jump link present`);
-        assert.equal(await bell.getAttribute("href"), "#alert-signup");
+        assert.equal(await bell.getAttribute("href"), "#train-alert");
       }
       const form = page.getByTestId("alert-signup");
       const email = form.locator('input[name="email"]');

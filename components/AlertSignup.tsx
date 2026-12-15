@@ -1,3 +1,4 @@
+import { makeT } from "@/lib/t";
 import Link from "next/link";
 import { route, type Lang } from "@/lib/i18n";
 import { makeAlertT } from "@/lib/dict/alerts";
@@ -14,41 +15,6 @@ export type AlertSignupProps = {
   to?: string;
   variant?: "train" | "route" | "claim" | "home";
 };
-
-function BellIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M18 8a6 6 0 1 0-12 0c0 6-2.5 8-2.5 8h17S18 14 18 8Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M9.8 19a2.4 2.4 0 0 0 4.4 0"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-export function AlertJumpLink({ lang }: { lang: Lang }) {
-  const label = makeAlertT(lang)("alert.jump");
-  return (
-    <a
-      href="#alert-signup"
-      className="iconlink"
-      aria-label={label}
-      title={label}
-      data-testid="alert-jump"
-    >
-      <BellIcon size={22} />
-    </a>
-  );
-}
 
 export function AlertSignup({
   action,
@@ -78,10 +44,7 @@ export function AlertSignup({
       data-testid="alert-signup"
     >
       <p id="alert-signup-title" className={s.lead}>
-        <span className={s.icon}>
-          <BellIcon size={18} />
-        </span>
-        <span>{lead}</span>
+        <span><small>{makeT(lang)("alarm.email")}</small><br />{lead}</span>
       </p>
       {/* A native post lets Buttondown show validation and bot checks when needed. */}
       <form className={s.form} method="post" action={action}>

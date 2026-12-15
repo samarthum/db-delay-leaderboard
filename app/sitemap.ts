@@ -14,6 +14,7 @@ const FRESH_PAGES: RouteKey[] = ["home", "ranking", "routes", "trains"];
 const ARCHIVE_PAGES: RouteKey[] = [
   "change",
   "transfer",
+  "alarm",
   "arrive",
   "network",
   "method",
@@ -28,6 +29,10 @@ const ARCHIVE_PAGES: RouteKey[] = [
 export default function sitemap(): MetadataRoute.Sitemap {
   const archiveDate = getStats().generatedAt;
   const freshDate = getLast7AsOf() ?? archiveDate;
+  // These pages acquired setup controls or a direct link to the alert finder.
+  // Keep the content change date until newer timetable data supersedes it.
+  const alertRelease = "2026-12-15";
+  const updated = (date: string) => date > alertRelease ? date : alertRelease;
   const entry = (path: (l: Lang) => string, lastModified = archiveDate) =>
     LANGS.map((l) => ({
       url: absoluteUrl(path(l)),
@@ -41,17 +46,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       },
     }));
   return [
-    ...FRESH_PAGES.flatMap((key) => entry((l) => route(l, key), freshDate)),
-    ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), archiveDate)),
+    ...FRESH_PAGES.flatMap((key) => entry((l) => route(l, key), key === "home" || key === "trains" ? updated(freshDate) : freshDate)),
+    ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), key === "alarm" || key === "change" ? updated(archiveDate) : archiveDate)),
     ...COMP_GUIDES.flatMap((g) => entry((l) => route(l, "compensation", g.slug[l]), archiveDate)),
     ...entry((l) => route(l, "compensation", CLAIM_FORM_SLUG[l]), archiveDate),
     ...entry((l) => route(l, "dticket", "ice-ic"), archiveDate),
     ...getCommuteSlugs().flatMap((slug) => entry((l) => route(l, "commute", slug), archiveDate)),
     ...getMonthSlugs().flatMap((slug) => entry((l) => route(l, "month", slug), archiveDate)),
-    ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug), freshDate)),
+    ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug), updated(freshDate))),
     ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug), archiveDate)),
     ...getCrossBorderRoutes().flatMap((r) => entry((l) => route(l, "route", r.slug), freshDate)),
-    ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l), freshDate)),
+    ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l), updated(freshDate))),
     ...getUnitSlugs("regional").flatMap((slug) => entry((l) => unitHref({ category: "regional", slug }, l), archiveDate)),
   ];
 }

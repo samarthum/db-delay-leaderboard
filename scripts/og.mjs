@@ -824,6 +824,17 @@ function leaguePortrait(worst, best, t, lang, span, n) {
   );
 }
 
+function alarmCard(t) {
+  const copy = key => key === "card.data" ? t("alarm.saved") : t(key);
+  return wideSheet("ICE · IC · EC", copy,
+    d({ flexDirection:"column", width:620 },
+      d({fontFamily:COND,fontWeight:800,fontSize:86,lineHeight:1.04},t("alarm.title")),
+      d({fontSize:27,color:C.ink2,marginTop:24,lineHeight:1.3},t("alarm.desc"))),
+    d({width:350,justifyContent:"center"},
+      h("svg",{width:300,height:300,viewBox:"0 0 300 300",fill:"none",stroke:C.ink,strokeWidth:11,strokeLinecap:"round",strokeLinejoin:"round"},
+        h("path",{d:"M78 123a72 72 0 0 1 144 0c0 65 29 85 29 85H49s29-20 29-85Z M121 241a32 32 0 0 0 58 0 M39 101Q44 60 79 32 M261 101Q256 60 221 32"}))));
+}
+
 function arrivalCard(t, span) {
   // The planner opens at 09:00. Use the same clock on shares without implying a live service.
   const hand = (angle, inner, outer, strokeWidth) => {
@@ -1304,6 +1315,7 @@ async function main() {
         span = spanLabel(firstMonth, lastMonth, lang),
         facts = { span, ld: stats.recap.longDistance, reg: stats.recap.regional };
       const jobs = [
+        ["train-alerts", alarmCard(t), W, H],
         ["arrive-by", arrivalCard(t, span), W, H],
         ["transfer-times", transferCard(transfers, t, lang, false), W, H],
         ["transfer-times-portrait", transferCard(transfers, t, lang, true), 1080, 1350],

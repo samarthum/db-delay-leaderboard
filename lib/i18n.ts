@@ -19,6 +19,7 @@ export type RouteKey =
   | "route"
   | "change"
   | "transfer"
+  | "alarm"
   | "arrive"
   | "more"
   | "compensation"
@@ -45,6 +46,7 @@ const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
     route: "route",
     change: "change",
     transfer: "transfer-times",
+    alarm: "train-alerts",
     arrive: "arrive-by",
     more: "more",
     compensation: "compensation",
@@ -70,6 +72,7 @@ const SEGMENT: Record<Lang, Record<RouteKey, string>> = {
     route: "strecke",
     change: "umsteigen",
     transfer: "umstiegszeit",
+    alarm: "zugalarm",
     arrive: "ankunftszeit",
     more: "mehr",
     compensation: "entschaedigung",

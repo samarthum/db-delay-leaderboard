@@ -88,3 +88,25 @@ Run `node tests/e2e/connection-watch.mjs` on a local export. Production checks u
   activation record on return and every two minutes. Tapping the notice restores the selected stops.
 - Run `node tests/unit/departure-alerts.mjs` and `node tests/e2e/departure-alerts.mjs` as well as
   both existing push suites. Check a real production watch in a temporary browser profile and stop it.
+
+### Discovery and measurement (15 December 2026)
+
+The bell always opens `#train-alert`. The English and German search tools send users to the
+same fragment on the matching train page. That panel consumes the currently visible DB reading,
+including a selected pair of stops. A static explanation and a link to the finder remain when
+a departure is unavailable. The separate email form is still controlled by the Buttondown flag.
+On home only eligible saved trains get the shortcut. Recent views never trigger a permission prompt.
+
+Analytics uses the existing pageview mechanism with four fixed paths. Exclude all `/out/` paths
+from content pageviews. No train, station, stop parameters, contact or subscription identifier
+is appended. These are aggregate interactions and do not support joining events to an individual.
+
+- `/out/alerts/open` counts opening train or transfer setup, including from the search tool.
+- `/out/alerts/saved` counts a tap on the home shortcut, which skips the fold.
+- `/out/alerts/activated` counts a confirmed push watch after worker acknowledgement and local save.
+- `/out/alerts/return` counts a tab with prior saved or recent items before the current page is
+  remembered. An unnumbered session flag suppresses repeats on navigation and reload. This is a
+  proxy for return use. Cleared storage, duplicated tabs, short visits and blockers affect it.
+
+Test with `node tests/e2e/zugalarm.mjs`, `departure-alerts.mjs`, `push.mjs` and `connection-watch.mjs`.
+The discovery test intercepts the live feed, analytics and subscription endpoint.

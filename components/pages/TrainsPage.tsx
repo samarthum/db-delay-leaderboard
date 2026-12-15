@@ -40,6 +40,9 @@ export function TrainsPage({ lang }: { lang: Lang }) {
       <p className="lead" style={{ marginTop: 8 }}>
         {t("trains.sub", { span: spanLabel(w.firstMonth, w.lastMonth, lang) })}
       </p>
+      <Link href={route(lang,"alarm")} className="more" prefetch={false}>
+        {t("alarm.link")} <Arrow />
+      </Link>
       <nav
         aria-label={t("route.th.train")}
         style={{ display: "flex", flexWrap: "wrap", gap: "8px 14px", marginTop: 14, fontSize: 14 }}

@@ -169,6 +169,14 @@ export function methodMetadata(lang: Lang): Metadata {
     path: route(lang, "method"),
   });
 }
+export function alarmMetadata(lang: Lang): Metadata {
+  const t = makeT(lang);
+  return pageMetadata({
+    lang, title:t("alarm.seo"), socialTitle:t("alarm.title"), description:t("alarm.desc"), path:route(lang,"alarm"),
+    image:"train-alerts", imageAlt:t("alarm.link"),
+  });
+}
+
 export function arriveMetadata(lang: Lang): Metadata {
   const t = makeT(lang);
   return pageMetadata({

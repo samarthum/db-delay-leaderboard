@@ -6,6 +6,7 @@ import { clockOf } from "@/lib/liveClock";
 import { minutes } from "@/lib/alternatives";
 import { isSaved, onSavedChange, toggleSaved, type Saved } from "@/lib/saved";
 import { enableNotifications, startPush, needsHomeScreen, getPushKey, setWatch, supportsNotifications, useWatch, watchHref } from "@/lib/connectionWatch";
+import { countAlert } from "@/lib/alertCounts";
 import { ConnectionAlternatives } from "./ConnectionAlternatives";
 
 export function WatchControls({ lang, run, from, station, train, next, walk, item, ta, tb }: {
@@ -71,7 +72,7 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
   const risk = run.spare !== null && run.spare < walk;
   return <>
     {board}
-    <details className="watch-controls" onToggle={e => { if (e.currentTarget.open) void loadKey(); }}>
+    <details className="watch-controls" onToggle={e => { if (e.currentTarget.open) { countAlert("open"); void loadKey(); } }}>
       <summary>{active ? t(locked ? "push.on" : active.device === "on" ? "watch.on" : "watch.only") : t("watch.title")}</summary>
       {watch && !active ? <p>{t(watch.token ? "push.limit" : "watch.other", {a:watch.a})}</p> : <>
         <p>{locked ? t("push.fixed", {to:active.to, n:active.walk!}) : t(!active && key ? "push.help" : "watch.help")}</p>

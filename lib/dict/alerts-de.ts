@@ -9,5 +9,4 @@ export const ALERTS_DE: Record<keyof typeof ALERTS_EN, string> = {
   "alert.button": "Eintragen",
   "alert.consent": "Warteliste: Wir schreiben dir zum Start. Bestätige deine Anmeldung danach per E-Mail.",
   "alert.privacy": "Datenschutz",
-  "alert.jump": "Benachrichtigungen bei Verspätung",
 };

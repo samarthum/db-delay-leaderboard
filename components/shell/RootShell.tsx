@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Analytics } from "@vercel/analytics/next";
+import { Usage } from "../Usage";
 import { fontClasses } from "@/lib/fonts";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
@@ -60,7 +60,7 @@ export function RootShell({ lang, children }: { lang: Lang; children: ReactNode 
         </HideOn>
         <TabBar lang={lang} />
         <DeployGuard />
-        <Analytics />
+        <Usage />
       </body>
     </html>
   );

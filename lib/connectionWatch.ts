@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { route, type Lang } from "./i18n";
 import { isSaved, onSavedChange } from "./saved";
+import { countAlert } from "./alertCounts";
 import { tripQuery } from "./trip";
 import { liveStation } from "./liveChange";
 
@@ -172,7 +173,10 @@ export async function startPush(w: AnyWatch, key: string, walk?: number) {
     if (!/^[a-f0-9]{64}$/.test(token) || !Number.isFinite(expires)) throw Error();
     const confirmed: AnyWatch = w.kind === "train" ? {...w, token, expires}
       : {...w, token, expires, walk, device:"push"};
-    if ((w.kind === "train" || isSaved(w.lang, watchHref(w))) && setWatch(confirmed)) return true;
+    if ((w.kind === "train" || isSaved(w.lang, watchHref(w))) && setWatch(confirmed)) {
+      countAlert("activated");
+      return true;
+    }
     clearNotification(confirmed);
   } catch {
     if (sub && !readWatch()?.token) await sub.unsubscribe().catch(() => undefined);
@@ -186,7 +190,13 @@ export function needsHomeScreen() {
   return ios && !matchMedia("(display-mode: standalone)").matches;
 }
 
-export async function getPushKey(): Promise<string | null> {
+// Multiple saved departures on the homepage share one in-flight request.
+let pendingKey: Promise<string | null> | undefined;
+export function getPushKey() {
+  return pendingKey ??= fetchKey().finally(() => { pendingKey = undefined; });
+}
+
+async function fetchKey(): Promise<string | null> {
   try {
     const res = await fetch("/api/push/", {signal:AbortSignal.timeout(5000)});
     return res.ok ? (await res.json()).key ?? null : null;

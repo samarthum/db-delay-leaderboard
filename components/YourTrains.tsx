@@ -21,6 +21,7 @@ import { liveStation, useLiveChange } from "@/lib/liveChange";
 import { clock } from "@/lib/routeSearch";
 import { parseTimeParam } from "@/lib/routePage";
 import { changeHeadline } from "./ConnectionToday";
+import { SavedAlert } from "./DepartureAlerts";
 import type { TripEnd } from "./TripEnds";
 
 interface Row {
@@ -106,10 +107,10 @@ const depText = (t: T, pd: string, late: number | null | undefined, canc: boolea
       : t("yt.depOn");
 
 type TripRowAnswer =
-  | { ok: true; run: { on: TripEnd | null; off: TripEnd | null; pd: string; pa: string } | null }
+  | { ok: true; run: { asOf: string; on: TripEnd | null; off: TripEnd | null; pd: string; pa: string } | null }
   | { ok: false; error: string };
 
-function TripTrainRow({ r, trip, lang, live }: { r: Row; trip: TripParams; lang: Lang; live: boolean }) {
+function TripTrainRow({ r, trip, lang, live, saved }: { saved:boolean; r: Row; trip: TripParams; lang: Lang; live: boolean }) {
   const t = makeT(lang),
     ans = useLiveFeed<TripRowAnswer>(live && r.live
       ? `/api/live/?${new URLSearchParams({ train: r.live, on: trip.on, off: trip.off })}`
@@ -123,7 +124,7 @@ function TripTrainRow({ r, trip, lang, live }: { r: Row; trip: TripParams; lang:
       <Link href={r.href} prefetch={false}>
         <span className="yt-main">
           <b>{nb(r.title)}</b>
-          <small>{nb(r.sub)}</small>
+          <small>{dep && !dep.canc ? clockOf(dep.pt)+" · " : ""}{nb(r.sub)}</small>
         </span>
         {dep || arr ? (
           <span className="yt-live">
@@ -131,6 +132,8 @@ function TripTrainRow({ r, trip, lang, live }: { r: Row; trip: TripParams; lang:
               <St text={depText(t, dep.pt, dep.late, dep.canc)} minutes={dep.late} canc={dep.canc} />
             ) : null}
             {dep?.canc ? <span className="yt-hint">{t("yt.cancHint")}</span> : null}
+            {dep && !dep.canc && !dep.platChanged && dep.plat &&
+              <span className="yt-st yt-plat">{t("live.plat", {p:dep.plat})}</span>}
             {dep?.platChanged && dep.plat && !dep.canc ? (
               <span className="yt-st yt-plat">{t("live.platChanged", { p: dep.plat })}</span>
             ) : null}
@@ -150,11 +153,13 @@ function TripTrainRow({ r, trip, lang, live }: { r: Row; trip: TripParams; lang:
           </span>
         ) : null}
       </Link>
+      {saved && r.live && run?.asOf && dep?.src === "db" && !dep.canc && dep.late != null &&
+        <SavedAlert train={r.live} station={trip.on} off={trip.off} departure={dep.pt} asOf={run.asOf} late={dep.late} lang={lang} />}
     </li>
   );
 }
 
-function WholeTrainRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean }) {
+function WholeTrainRow({ r, lang, live, saved }: { saved:boolean; r: Row; lang: Lang; live: boolean }) {
   const t = makeT(lang),
     usual = useUsual(r),
     { live: a, next, error } = useLiveAnswer(live && r.live ? r.live : null);
@@ -177,6 +182,8 @@ function WholeTrainRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean })
           <span className="yt-live">
             <St text={depText(t, on.pd, on.late, on.canc)} minutes={on.late} canc={Boolean(on.canc)} />
             {on.canc ? <span className="yt-hint">{t("yt.cancHint")}</span> : null}
+            {!on.canc && !on.platChanged && on.plat &&
+              <span className="yt-st yt-plat">{t("live.plat", {p:on.plat})}</span>}
             {on.platChanged && on.plat && !on.canc ? (
               <span className="yt-st yt-plat">{t("live.platChanged", { p: on.plat })}</span>
             ) : null}
@@ -196,6 +203,8 @@ function WholeTrainRow({ r, lang, live }: { r: Row; lang: Lang; live: boolean })
           </span>
         ) : null}
       </Link>
+      {saved && r.live && a && on?.asOf && !on.canc && on.late != null &&
+        <SavedAlert train={r.live} station={a.from} departure={on.pd} asOf={on.asOf} late={on.late} lang={lang} />}
     </li>
   );
 }
@@ -329,9 +338,9 @@ export function YourTrains({ lang }: { lang: Lang }) {
           qIdx = r.href.indexOf("?"),
           trip = qIdx >= 0 ? tripFromUrl(r.href.slice(qIdx)) : null;
         return trip ? (
-          <TripTrainRow key={r.href} r={r} trip={trip} lang={lang} live={live} />
+          <TripTrainRow saved={rows === saved} key={r.href} r={r} trip={trip} lang={lang} live={live} />
         ) : (
-          <WholeTrainRow key={r.href} r={r} lang={lang} live={live} />
+          <WholeTrainRow saved={rows === saved} key={r.href} r={r} lang={lang} live={live} />
         );
       })}
     </ul>

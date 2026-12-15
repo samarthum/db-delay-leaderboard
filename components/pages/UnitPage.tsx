@@ -62,7 +62,9 @@ import { WeekdayBars } from "../WeekdayBars";
 import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
 import { FLIX_RIGHTS_ID, brandedTrainName, isFlixTrain } from "@/lib/flixtrain";
-import { AlertJumpLink, AlertSignup } from "@/components/AlertSignup";
+import { TrainBell } from "../TrainBell";
+import { TrainAlertPanel } from "../DepartureAlerts";
+import { AlertSignup } from "@/components/AlertSignup";
 import { ALERTS_ACTION } from "@/lib/privacy";
 import cardStyles from "../search/SearchResult.module.css";
 
@@ -214,7 +216,7 @@ function TrainHead({
       <div className={isLine ? "titlerow" : "titlerow train-title"} style={{ marginTop: isLine && kindLine ? 2 : 10 }}>
         <h1 className="h1">{brandedTrainName(name)}</h1>
         <div className="acts">
-          {ALERTS_ACTION && !isLine ? <AlertJumpLink lang={lang} /> : null}
+          {!isLine && <TrainBell lang={lang} train={name} />}
           <SaveButton
             lang={lang}
             trackUrl={!isLine ? "trip" : undefined}
@@ -262,27 +264,29 @@ function TrainHead({
       {!isLine ? <DtNote name={name} origin={origin} dest={dest} lang={lang} /> : null}
       {!isLine ? (
         <>
-          <TripOrLive
-            train={name}
-            lang={lang}
-            changes={connectionStations(name)}
-            fallback={
-              quiet || hasLiveTrain(name) ? (
-                <LiveNow
-                  train={name}
-                  lang={lang}
-                  quiet={quiet}
-                  dest={endsAbroad ? shortStation(dest) : undefined}
-                  origin={fOrigin ? undefined : shortStation(origin)}
-                  usualDest={shortStation(dest)}
-                  usualAvg={usualAvg}
-                  abroadUsualAvg={abroadDest?.avg}
-                  trainPage
-                  whatNow
-                />
-              ) : null
-            }
-          />
+          <TrainAlertPanel train={name} lang={lang}>
+            <TripOrLive
+              train={name}
+              lang={lang}
+              changes={connectionStations(name)}
+              fallback={
+                quiet || hasLiveTrain(name) ? (
+                  <LiveNow
+                    train={name}
+                    lang={lang}
+                    quiet={quiet}
+                    dest={endsAbroad ? shortStation(dest) : undefined}
+                    origin={fOrigin ? undefined : shortStation(origin)}
+                    usualDest={shortStation(dest)}
+                    usualAvg={usualAvg}
+                    abroadUsualAvg={abroadDest?.avg}
+                    trainPage
+                    whatNow
+                  />
+                ) : null
+              }
+            />
+          </TrainAlertPanel>
           <OwnStops train={name} lang={lang} />
           <TrainWeekHistory
             train={name}

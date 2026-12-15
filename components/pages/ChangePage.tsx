@@ -21,6 +21,9 @@ export function ChangePage({ lang }: { lang: Lang }) {
       <div style={{ maxWidth: 720 }}>
         <ChangeTrains lang={lang} span={span} />
         <TypicalGuide lang={lang} />
+        <Link className="rowlink" href={route(lang,"alarm")} prefetch={false}>
+          <span>{t("alarm.link")}</span>
+        </Link>
         <Link className="more" href={route(lang, "transfer")} prefetch={false}>
           {t("transfer.compare")} <Arrow />
         </Link>

@@ -7,5 +7,4 @@ export const ALERTS_EN = {
   "alert.button": "Sign up",
   "alert.consent": "Early access: we'll write when alerts launch. Confirm in your inbox.",
   "alert.privacy": "Privacy",
-  "alert.jump": "Delay alerts",
 };

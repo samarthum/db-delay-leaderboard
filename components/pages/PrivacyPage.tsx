@@ -22,7 +22,7 @@ import { PageLd } from "../PageLd";
 function sections(): { h: PrivacyKey; p: PrivacyKey[] }[] {
   return [
     { h: "privacy.hosting.h", p: ["privacy.hosting.p1", "privacy.hosting.p2", "privacy.hosting.p3"] },
-    { h: "privacy.stats.h", p: ["privacy.stats.p"] },
+    { h: "privacy.stats.h", p: ["privacy.stats.p", "privacy.usage.p"] },
     { h: "privacy.live.h", p: ["privacy.live.p"] },
     { h: "privacy.device.h", p: ["privacy.device.p"] },
     { h: "privacy.push.h", p: ["privacy.push.p"] },

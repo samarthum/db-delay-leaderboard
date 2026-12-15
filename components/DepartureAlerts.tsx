@@ -1,54 +1,125 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { route, type Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
 import { clockOf } from "@/lib/liveClock";
 import { minutes } from "@/lib/alternatives";
+import { usePageStops } from "./TrainStops";
+import { countAlert } from "@/lib/alertCounts";
 import { enableNotifications, getPushKey, needsHomeScreen, setWatch, startPush,
   supportsNotifications, useWatch } from "@/lib/connectionWatch";
 
-export function DepartureAlerts({lang,train,station,off,departure,asOf,late}: {
-  lang: Lang; train: string; station: string; off?: string; departure: string; asOf: string; late: number;
-}) {
+type Departure = { station:string; off?:string; departure:string; asOf:string; late:number };
+type Train = {lang:Lang; train:string};
+const Source = createContext<((value:Departure|null)=>void) | null>(null);
+
+function eligible(d:Departure) {
+  const delta = minutes(d.departure) - minutes(d.asOf);
+  return delta <= 240 && delta > -120 && delta + d.late > 0;
+}
+
+// Feed the panel from the currently displayed live view, including selected stops.
+// No second timetable lookup, and no stale departure after a segment switch.
+export function DepartureSource({station,off,departure,asOf,late}:Departure) {
+  const report = useContext(Source);
+  useEffect(() => {
+    report?.({station,off,departure,asOf,late});
+    return () => report?.(null);
+  },[report,station,off,departure,asOf,late]);
+  return null;
+}
+
+function Action({lang,train,d,quick=false}:Train & {d:Departure;quick?:boolean}) {
   const t = makeT(lang), watch = useWatch();
-  const [key,setKey] = useState<string | null>();
+  const [key,setKey] = useState<string|null>();
   const [state,setState] = useState<"idle"|"starting"|"failed">("idle");
-  const delta = minutes(departure) - minutes(asOf);
-  if (delta > 240 || delta <= -120 || delta + late <= 0) return null;
   const install = needsHomeScreen();
-  if (!install && (!supportsNotifications() || !("PushManager" in window))) return null;
+  const supported = supportsNotifications() && "PushManager" in window;
+  useEffect(() => {
+    if (install || !supported || watch) return;
+    let active = true;
+    void getPushKey().then(value => { if (active) setKey(value); });
+    return () => {active=false;};
+  },[install,supported,watch]);
+  const {station,off,departure} = d;
   const active = watch?.kind === "train" && watch.a === train && watch.station === station && watch.departure === departure;
-  const date = new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", {timeZone:"UTC"})
-    .format(new Date(minutes(departure) * 60000));
-  const setup = async () => {
-    if (install || key) return;
-    setKey(undefined);
-    setKey(await getPushKey());
-  };
   const start = async () => {
     if (!key || watch) return;
+    if (quick) countAlert("saved");
     setState("starting");
     const ok = await enableNotifications() && await startPush({
       kind:"train",a:train,station,off,departure,lang,expires:0,device:"push",
     },key);
     setState(ok ? "idle" : "failed");
   };
-  return <details className="watch-controls departure-alerts" onToggle={e => { if (e.currentTarget.open) void setup(); }}>
-    <summary>{t(active ? "push.on" : "depart.title")}</summary>
-    <p><b>{t("depart.plan",{train,station,date,time:clockOf(departure)})}</b></p>
-    {active ? <button className="tr-act" onClick={() => setWatch(null)}>{t("watch.stop")}</button>
-      : watch ? <p>{t("push.limit")}</p>
-      : install ? <p>{t("push.ios")}</p>
-      : <>
-        <p>{t("depart.help")}</p>
-        <p className="note">{t("depart.info")}{" "}
-          <a href={route(lang,"privacy")+"#push"} target="_blank" rel="noopener">{t("push.privacy")}</a>
-        </p>
-        {key === null || state === "failed" ? <p role="alert">{t("depart.failed")}</p> : null}
-        {key !== null && <button type="button" className="watch-start" disabled={!key || state === "starting"} onClick={start}>
-          {t(!key ? "check.loading" : state === "starting" ? "depart.starting" : "depart.start")}
-        </button>}
-      </>}
-  </details>;
+  if (quick && (watch || install || !supported || !key)) return null;
+  if (active) return <button className="tr-act" onClick={()=>setWatch(null)}>{t("watch.stop")}</button>;
+  if (watch) return <p>{t("push.limit")}</p>;
+  if (install) return <p>{t("push.ios")}</p>;
+  if (!supported) return <p>{t("alarm.unsupported")}</p>;
+  return <div className={quick ? "alarm-quick" : undefined}>
+    {quick ? <small>{t("alarm.saved")}</small> : <p className="note">{t("depart.info")}{" "}
+      <a href={route(lang,"privacy")+"#push"} target="_blank" rel="noopener">{t("alarm.privacy")}</a>
+    </p>}
+    {key === null || state === "failed" ? <p role="alert">{t("depart.failed")}</p> : null}
+    {key !== null && <button type="button" className={quick ? "tr-act" : "watch-start"} disabled={!key || state==="starting"} onClick={start}>
+      {t(!key ? "check.loading" : state === "starting" ? "depart.starting" : quick &&
+        d.departure.slice(0,6)===d.asOf.slice(0,6) ? "alarm.today" : "depart.start")}
+    </button>}
+  </div>;
+}
+
+export function SavedAlert({lang,train,...d}:Train & Departure) {
+  return eligible(d) ? <Action key={d.station+d.departure} lang={lang} train={train} d={d} quick /> : null;
+}
+
+export function TrainAlertPanel({lang,train,children}: Train & {children:ReactNode}) {
+  const t = makeT(lang), watch = useWatch();
+  const ref = useRef<HTMLDetailsElement>(null);
+  const stops = usePageStops()?.raw.trains.find(x => x[0]+" "+x[1]===train)?.[2];
+  const choose = () => {
+    const step = document.querySelector<HTMLElement>(".own-step");
+    if (step) step.focus();
+    else window.dispatchEvent(new Event("gp:own-open"));
+  };
+  const [open,setOpen] = useState(false);
+  const [source,report] = useState<Departure|null>(null);
+  const d = source && eligible(source) ? source : null;
+  const active = d && watch?.kind==="train" && watch.a===train && watch.station===d.station && watch.departure===d.departure;
+  useEffect(() => {
+    const reveal = () => {
+      const el = ref.current;
+      if (!el) return;
+      el.open = true;
+      el.querySelector("summary")?.focus({preventScroll:true});
+      el.scrollIntoView({block:"center"});
+    };
+    const hash = () => { if (location.hash==="#train-alert") reveal(); };
+    hash();
+    window.addEventListener("hashchange",hash);
+    window.addEventListener("zm:alarm",reveal);
+    return () => {
+      window.removeEventListener("hashchange",hash);
+      window.removeEventListener("zm:alarm",reveal);
+    };
+  },[train]);
+  const date = d && new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB",{timeZone:"UTC"})
+    .format(new Date(minutes(d.departure)*60000));
+  return <>
+    <Source.Provider value={report}>{children}</Source.Provider>
+    <details ref={ref} id="train-alert" className="watch-controls departure-alerts" onToggle={e=>{
+      setOpen(e.currentTarget.open);
+      if (e.currentTarget.open) countAlert("open");
+    }}>
+      <summary>{t(active ? "push.on" : "alarm.title")}</summary>
+      {d && date && <p><b>{t("depart.plan",{train,station:d.station,date,time:clockOf(d.departure)})}</b></p>}
+      <p>{t("depart.help")}</p>
+      {d ? open && <Action key={d.station+d.departure} lang={lang} train={train} d={d} />
+        : <p>{t("alarm.unavailable")}</p>}
+      {!d && stops && stops.length > 1 && !active &&
+        <button type="button" className="tr-act alarm-choose" onClick={choose}>{t("check.stops")}</button>}
+      <p><a className="tl" href={route(lang,"alarm")}>{t("alarm.about")}</a></p>
+    </details>
+  </>;
 }

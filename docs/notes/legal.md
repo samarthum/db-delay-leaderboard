@@ -3,6 +3,8 @@
 Not legal advice. Researched 6 Dec 2026 from the primary sources named below; points marked "lawyer" need one.
 The privacy page itself (`/privacy/`, `/de/datenschutz/`), the waitlist and optional departure and connection push alerts are documented in `docs/notes/alerts.md`.
 
+The statistics fold describes the aggregate alert counts and a per-tab flag for return visits. See `alerts.md` for the measurement limits.
+
 ## What is built
 | Part | Where |
 | --- | --- |
