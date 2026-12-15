@@ -500,14 +500,14 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
             abroadDest={abroadDest}
             usualAvg={t.minutes.avg}
           />
-          <h2 className="past-h">{tr("res.past", { span })}</h2>
+          <h2 className="past-h">{tr("res.pastShort")}</h2>
           <Figure
             avg={t.minutes.avg}
             pct={latePct}
             pct6={t.late6Pct}
             lang={lang}
             flix={flix}
-            sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.unit")} />}
+            sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.end")} />}
             basis={tr("home.networkBasis", { trips: fmtInt(t.measured, lang), span })}
           />
           {abroadDest ? (
@@ -788,7 +788,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
             usualAvg={unit.avg}
             quiet
           />
-          <h2 className="past-h">{tr("res.past", { span })}</h2>
+          <h2 className="past-h">{tr("res.pastShort")}</h2>
           {swapHeadline ? (
             <>
               <Figure
@@ -822,7 +822,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
                 pct6={unit.late6}
                 lang={lang}
                 flix={isFlixTrain(name)}
-                sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.unit")} />}
+                sentence={<Rich text={tr(endsAbroad ? "fig.unitAbroad" : "fig.end")} />}
                 basis={tr("home.networkBasis", { trips: fmtInt(unit.measured, lang), span })}
               />
               {abroadDest ? (

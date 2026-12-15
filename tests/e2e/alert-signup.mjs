@@ -36,6 +36,9 @@ try {
         assert.equal(await bell.getAttribute("href"), "#train-alert");
       }
       const form = page.getByTestId("alert-signup");
+      assert.equal(await form.locator("form").isVisible(), false);
+      await form.locator("summary").click();
+      assert.equal(await form.locator("form").isVisible(), true);
       const email = form.locator('input[name="email"]');
       const button = form.getByRole("button");
       assert.equal(await form.locator("form").getAttribute("action"), action);

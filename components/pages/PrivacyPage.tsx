@@ -25,7 +25,7 @@ function sections(): { h: PrivacyKey; p: PrivacyKey[] }[] {
     { h: "privacy.stats.h", p: ["privacy.stats.p", "privacy.usage.p"] },
     { h: "privacy.live.h", p: ["privacy.live.p"] },
     { h: "privacy.device.h", p: ["privacy.device.p"] },
-    { h: "privacy.push.h", p: ["privacy.push.p"] },
+    { h: "privacy.push.h", p: ["privacy.push.p","privacy.push.commute","privacy.push.consent"] },
     ...(ALERTS_ACTION
       ? [
           {

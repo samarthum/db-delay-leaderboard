@@ -131,7 +131,6 @@ const keyFor = (u: SearchUnit) => (u.kind === 0 ? null : u.key);
 export function Search({
   lang,
   idle,
-  figure,
   title,
   variant = "home",
   initial,
@@ -139,7 +138,6 @@ export function Search({
 }: {
   lang: Lang;
   idle?: React.ReactNode;
-  figure?: React.ReactNode;
   title?: string;
   variant?: "home" | "inline" | "sheet";
   initial?: string;
@@ -531,7 +529,6 @@ export function Search({
           <h1 className={hasQuery ? "h1 visually-hidden" : "h1"}>{title}</h1>
         </div>
       ) : null}
-      {hasQuery || !figure ? null : <div className={styles.figureWrap}>{figure}</div>}
       <form className={styles.field} role="search" onSubmit={submit} autoComplete="off">
         <label htmlFor={`${uid}-q`} className={variant === "sheet" ? "visually-hidden" : styles.label}>
           {t(variant !== "home" ? "own.label" : "home.find")}

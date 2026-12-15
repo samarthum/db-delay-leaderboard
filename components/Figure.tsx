@@ -61,13 +61,9 @@ export function Figure({
         <p className="figtext">{sentence}</p>
       </div>
       <div className="rules">
-        <RuleBar label={t("rule.ours")} small={t("rule.ours15")} value={pct} text={show(pct)} />
+        <RuleBar label={t("rule.ours15")} value={pct} text={show(pct)} />
         {pct6 !== null ? (
-          flix ? (
-            <RuleBar label={t("rule.db6")} value={pct6} text={show(pct6)} db />
-          ) : (
-            <RuleBar label={t("rule.db")} small={t("rule.db6")} value={pct6} text={show(pct6)} db />
-          )
+          <RuleBar label={t("rule.db6")} small={flix ? undefined : "DB"} value={pct6} text={show(pct6)} db />
         ) : null}
       </div>
       <p className="basis" style={{ marginTop: 10 }}>

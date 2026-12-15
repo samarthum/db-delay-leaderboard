@@ -26,9 +26,15 @@ need live boards and the route needs Arrive by history.
 
 Earlier than five hours before arrival, the card shows a past example. Inside five hours it
 checks the next two hours of departures while open. A later backup must still meet the deadline.
-This does not register recurring notifications. See `docs/notes/live-status.md` and
+Saving alone never enables notifications. Open Commute alerts on a saved direction and
+enter the scheduled departure for up to 28 days of background checks. Each direction has
+its own stop control. A push confirmation follows activation. See `docs/notes/alerts.md`,
+`docs/notes/live-status.md` and
 `docs/notes/product-and-ui.md`. Run `node tests/unit/commute-plan.mjs` and
-`node tests/e2e/commute-plan.mjs` alongside the Arrive by and recovery tests.
+`node tests/e2e/commute-plan.mjs` plus both `commute-alerts.mjs` suites and the Arrive by and recovery tests.
+
+The mobile cleanup puts home shortcuts on one row, removes repeated date ranges, shortens
+delay labels and keeps alert explanations and the email waitlist in closed disclosures.
 
 ## Train search test (15 December 2026)
 
@@ -164,11 +170,11 @@ Privacy and delay alerts (`docs/notes/alerts.md`):
 - The privacy notice (`/privacy/`, `/de/datenschutz/`) publishes with the operator name and email and is linked in the
   footer. The Impressum (`/imprint/`, `/de/impressum/`) also needs a postal address. Unpublished routes are pruned from
   production builds. They can be viewed as drafts on previews.
-- When enabled, the delay-alert waitlist sits right below live/7-day status on every train page (plus an above-the-fold
-  bell jump button next to Star & Share), on domestic and cross-border route pages, on the homepages, and on the
+- When enabled, the email waitlist opens from a single line on train pages, domestic and
+  cross-border route pages, the homepages, and the
   Compensation and Claim Form pages. The browser posts the email, page/train/route context and language directly to
   Buttondown, which sends the confirmation email and manages the list. The legacy Blob endpoint is disabled. The
-  waitlist is for the launch email; automated delay and claim notifications are future work.
+  waitlist is for the launch email. The train bell opens one-trip push settings separately.
 
 - Retired pages (7 Dec 2026): a train, line or route page that the 12-month window drops (train under 20 measured runs,
   line under 1,000, route under 4,000 measured long-distance trips, a cross-border route with under 3 trains in the

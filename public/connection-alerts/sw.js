@@ -6,10 +6,22 @@ self.addEventListener("push", event => {
   const {a,b,lang,station,from,to,episode,option,expires,asOf} = data;
   if (expires <= Date.now() || !["de","en"].includes(lang)) return;
   const t = (key, vars) => self.PUSH_COPY[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
-  const show = (title, body, href) => event.waitUntil(self.registration.showNotification(title, {
-    body:body.join(" · "), tag:"connection-" + expires, icon:"/icons/icon-192.png", data:{href,to},
+  const show = (title, body, href, tag = "connection-" + expires) => event.waitUntil(self.registration.showNotification(title, {
+    body:body.join(" · "), tag, icon:"/icons/icon-192.png", data:{href,to,...(data.confirm && {confirm:true})},
     renotify:true,
   }));
+  if (data.kind === "commute") {
+    const {dir,confirm,train,usual,cancelled,time} = data;
+    if (!["out","back"].includes(dir)) return;
+    const path = (lang === "de" ? "/de/pendeln/" : "/commute/") + "#" + dir;
+    const when = stamp => (stamp.slice(0,6) > asOf.slice(0,6) ? t("live.next.tomorrow") + " " : "") +
+      stamp.slice(6,8) + ":" + stamp.slice(8);
+    const title = confirm ? t("smart.confirm") : t(cancelled ? "smart.cancel" : "smart.late",{train,time});
+    const body = confirm ? t("smart.trip",{from,to,time:usual}) : option
+      ? t("smart.alt",{train:option.train,leave:when(option.leave),time:when(option.departure)})
+      : t("smart.check",{to});
+    return show(title,[body],path,"commute-"+dir);
+  }
   if (data.kind === "train") {
     const {off,departure,canc,late,ct,plat,moved} = data;
     const clock = stamp => stamp.slice(6,8) + ":" + stamp.slice(8);
@@ -43,20 +55,25 @@ self.addEventListener("notificationclick", event => {
   const url = new URL(event.notification.data.href, self.location.origin);
   const connection = ["/change/", "/de/umsteigen/"].includes(url.pathname);
   const train = /^\/(?:train|de\/zug)\/[a-z]+-\d{1,5}\/$/.test(url.pathname);
-  if (url.origin !== self.location.origin || !(connection || train)) return;
+  const commute = ["/de/pendeln/","/commute/"].includes(url.pathname) && /^#(out|back)$/.test(url.hash) && !url.search;
+  if (url.origin !== self.location.origin || !(connection || train || commute)) return;
   event.waitUntil((async () => {
     const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     if (connection) url.hash = new URLSearchParams({stop:event.notification.data.to}).toString();
-    const tab = tabs.find(client => client.url === url.href || client.url === url.origin + url.pathname + url.search);
+    const tab = tabs.find(client => client.url === url.href || (!commute && client.url === url.origin + url.pathname + url.search));
     if (tab) {
       try {
         await tab.focus();
-        try { tab.postMessage("zm:push-focus"); } catch { /* Measurement is optional. */ }
+        try { if (!event.notification.data.confirm) tab.postMessage("zm:push-focus"); } catch { /* Measurement is optional. */ }
         return;
       } catch { /* The tab may have closed since matchAll. */ }
     }
     // A cold page has no message listener yet. Consume this fixed marker on
     // first render, leaving the connection destination intact.
+    if (commute) {
+      if (!event.notification.data.confirm) url.hash += "&via=push";
+      return self.clients.openWindow(url.href);
+    }
     const hash = new URLSearchParams(url.hash.slice(1));
     hash.set("via", "push");
     url.hash = hash.toString();

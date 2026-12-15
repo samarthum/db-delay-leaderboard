@@ -481,12 +481,6 @@
     line-height: 1;
   }
 }
-.figureWrap {
-  margin-top: 6px;
-}
-.figureWrap :global(.fig) {
-  margin-top: 0;
-}
 .input[readonly] {
   cursor: text;
 }
@@ -502,7 +496,6 @@
     padding-top: 32px;
   }
   .root[data-variant="home"]:not([data-active]) > .intro,
-  .root[data-variant="home"]:not([data-active]) > .figureWrap,
   .root[data-variant="home"]:not([data-active]) > .field {
     grid-column: 1 / 8;
   }

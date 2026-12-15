@@ -8,6 +8,8 @@ import { route, type Lang } from "@/lib/i18n";
 import { parseTimeParam } from "@/lib/routePage";
 import { makeT, type Key } from "@/lib/t";
 import { CommuteBoard, readPlans, useClock, writePlan } from "./CommuteBoard";
+import { CommuteAlerts } from "./CommuteAlerts";
+import { readAlert, samePlan, stopAlert } from "@/lib/commuteWatch";
 import css from "./CommuteBoard.module.css";
 
 const weekdays = [0,1,2,3,4];
@@ -20,6 +22,7 @@ export function CommuteEditor({lang,routes,month}: {lang:Lang; routes:ArrivalRou
   const [dir,setDir] = useState<Direction>("out");
   const [p,set] = useState<Commute>({slug:initial.slug,time:"09:00",walk:15,days:weekdays});
   const [message,setMessage] = useState<Key>();
+  const [busy,setBusy] = useState(false);
   const notice = useRef<HTMLParagraphElement>(null);
   const pair = routes.find(r => r.slug === p.slug);
   const reverse = pair && routes.find(r => r.from===pair.to && r.to===pair.from);
@@ -59,8 +62,15 @@ export function CommuteEditor({lang,routes,month}: {lang:Lang; routes:ArrivalRou
     set(drafts[d] ?? plans[d] ?? {...p,slug:reverse?.slug ?? "",time:d==="out"?"09:00":"18:00"});
     history.replaceState(history.state,"","#"+d);
   }
-  function persist(remove=false) {
-    if (!remove && !valid) return;
+  async function persist(remove=false) {
+    if (busy || (!remove && !valid)) return;
+    const alert=readAlert(dir);
+    if (alert && (remove || !samePlan(alert.plan,p))) {
+      setBusy(true);
+      try { await stopAlert(dir,alert); }
+      catch { setMessage("smart.stopError"); return; }
+      finally { setBusy(false); }
+    }
     try {
       setPlans(writePlan(dir,remove ? undefined : p));
       setMessage(remove?"work.removed":"work.saved");
@@ -70,7 +80,7 @@ export function CommuteEditor({lang,routes,month}: {lang:Lang; routes:ArrivalRou
   }
 
   return <>
-    <form className={css.editor} onSubmit={e=>{e.preventDefault();persist();}}>
+    <form className={css.editor} inert={busy} onSubmit={e=>{e.preventDefault();void persist();}}>
       <div className="seg c2" role="group" aria-label={t("work.title")}>
         {(["out","back"] as const).map(d =>
           <button key={d} type="button" aria-pressed={dir===d} onClick={()=>change(d)}>{t(`work.${d}`)}</button>)}
@@ -100,7 +110,6 @@ export function CommuteEditor({lang,routes,month}: {lang:Lang; routes:ArrivalRou
             value={Number.isNaN(p.walk)?"":p.walk} onChange={e=>update({walk:e.target.valueAsNumber})}/>
         </label>
       </div>
-      <p className="basis">{t("work.buffer")} {t("work.daysHint")}</p>
       <fieldset>
         <legend>{t("work.days")}</legend>
         <div className={css.days}>
@@ -116,14 +125,13 @@ export function CommuteEditor({lang,routes,month}: {lang:Lang; routes:ArrivalRou
       {!p.days.length && <p role="alert">{t("work.required")}</p>}
       <div className={css.actions}>
         <button className={css.save} type="submit" disabled={!valid}>{t("work.save")}</button>
-        {dir==="out" && reverse && !plans.back &&
-          <button type="button" className="tr-act" onClick={()=>change("back")}>{t("work.reverse")}</button>}
         {plans[dir] && <button className="tr-act" type="button" onClick={()=>persist(true)}>{t("work.remove")}</button>}
       </div>
-      <p role="status" ref={notice} className="basis">{t(message ?? "work.local")}
+      <p role="status" ref={notice} className="basis">{message && t(message)}
         {message==="work.saved" && <> <Link className="tl" href={route(lang,"home")}>{t("work.goHome")}</Link></>}
       </p>
     </form>
+    <CommuteAlerts key={dir} dir={dir} lang={lang} plan={p} saved={plans[dir]} busy={busy} setBusy={setBusy}/>
     {valid && now!==undefined && <CommuteBoard plan={p} pair={valid} now={now} month={month} lang={lang}/>}
   </>;
 }

@@ -13,10 +13,11 @@ export function WorkPage({lang}:{lang:Lang}) {
     <PageLd lang={lang} name={t("work.title")} path={route(lang,"work")} meta={workMetadata(lang)} />
     <div className={css.wrap}>
       <h1 className="h1">{t("work.title")}</h1>
-      <p>{t("work.intro")}</p>
+      <p className="basis">{t("work.subtitle")}</p>
       <CommuteEditor lang={lang} routes={commuteRoutes()} month={getArrivals().window.lastMonth}/>
       <details className="disc">
         <summary>{t("work.how")}</summary>
+        <p>{t("work.buffer")} {t("work.local")}</p>
         <p>{t("work.explain")}</p>
         <p>{t("work.caution")}</p>
       </details>

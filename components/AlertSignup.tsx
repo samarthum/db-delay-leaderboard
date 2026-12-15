@@ -37,15 +37,13 @@ export function AlertSignup({
           ? t("alert.lead.claim")
           : t("alert.lead");
   return (
-    <section
+    <details
       id="alert-signup"
       className={s.alerts}
-      aria-labelledby="alert-signup-title"
       data-testid="alert-signup"
     >
-      <p id="alert-signup-title" className={s.lead}>
-        <span><small>{makeT(lang)("alarm.email")}</small><br />{lead}</span>
-      </p>
+      <summary>{makeT(lang)("alarm.email")}</summary>
+      <p className={s.lead}>{lead}</p>
       {/* A native post lets Buttondown show validation and bot checks when needed. */}
       <form className={s.form} method="post" action={action}>
         <label htmlFor="alert-signup-email" className="visually-hidden">
@@ -77,6 +75,6 @@ export function AlertSignup({
           {t("alert.privacy")}
         </Link>
       </p>
-    </section>
+    </details>
   );
 }

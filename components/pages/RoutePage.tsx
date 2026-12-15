@@ -90,7 +90,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
   }
   const xmax = pts.length ? Math.max(40, Math.ceil(Math.max(...pts.map((p) => p[1])) / 20) * 20) : 60,
     book = bookingUrl(r.from, r.to);
-  const sub = t("route.sub", { n: fmtInt(r.trains, lang), dur: fmtDuration(r.minutes, lang) }),
+  const sub = t("route.brief", { n: fmtInt(r.trains, lang), dur: fmtDuration(r.minutes, lang) }),
     title = `${r.from} → ${r.to}`,
     avgVal = t("list.avg", { x: fmt1(r.avg, lang) });
 
@@ -166,12 +166,11 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
           </div>
           <p className="lead" style={{ marginTop: 6, fontSize: 16 }}>
             {sub}
-            {r.rank !== null ? ` ${t("route.rankLine", { n: r.rank, total: all.leagueSize })}` : ""}
           </p>
           <NearTime rows={nearRows} from={r.from} to={r.to} lang={lang} />
           {getArrivals().routes[r.slug] ? (
             <Link href={`${route(lang, "arrive")}#${r.slug}`} className="more" prefetch={false}>
-              {t("by.open")} <Arrow />
+              {t("by.short")} <Arrow />
             </Link>
           ) : null}
           <LiveBoard from={r.from} to={r.to} lang={lang} trainHrefs={liveSlugs} />
@@ -180,7 +179,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
             pct={r.late}
             pct6={r.late6}
             lang={lang}
-            sentence={<Rich text={t("fig.route", { to: r.to })} />}
+            sentence={<Rich text={t("fig.at", { dest: r.to })} />}
             basis={t("home.networkBasis", { trips: fmtInt(r.trips, lang), span })}
           />
           <section className="blk" aria-labelledby="trains">
@@ -288,7 +287,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
                     </Link>
                   ) : null}
                   <Link href={route(lang, "routes")} className="more" prefetch={false}>
-                    {t("route.rankings")} <Arrow />
+                    {r.rank !== null ? t("route.rank", {n:r.rank,total:all.leagueSize}) : t("route.rankings")} <Arrow />
                   </Link>
                 </div>
               </details>

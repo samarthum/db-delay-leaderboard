@@ -11,10 +11,10 @@ export function Usage() {
   // not a cross-device visitor identifier. Ignore reloads and client navigation.
   useLayoutEffect(() => {
     const hash = new URLSearchParams(location.hash.slice(1));
-    if (hash.get("via") === "push" && /^\/(?:change|de\/umsteigen|(?:train|de\/zug)\/[a-z]+-\d+)\/$/.test(location.pathname)) {
+    if (hash.get("via") === "push" && /^\/(?:commute|de\/pendeln|change|de\/umsteigen|(?:train|de\/zug)\/[a-z]+-\d+)\/$/.test(location.pathname)) {
       hash.delete("via");
       const url = new URL(location.href);
-      url.hash = hash.toString();
+      url.hash = hash.toString().replace(/^(out|back)=$/,"$1");
       history.replaceState(history.state, "", url);
       setTimeout(() => countAlert("push-open"), 0);
       try { sessionStorage.setItem("zm-tab-seen", "1"); } catch { /* Optional. */ }

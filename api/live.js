@@ -206,11 +206,12 @@ function evInfo(s, c, k) {
   };
 }
 
-async function departures(eva, filter, extraFchgEva) {
+async function departures(eva, filter, extraFchgEva, watched) {
   const nowMs = Date.now(),
     nowStamp = stampOf(nowMs),
     nowMin = minutesOf(nowStamp);
   const hours = [-1, 0, 1, 2].map((h) => stampOf(nowMs + h * 3600000));
+  if (watched && !hours.some(h => h.slice(0,8) === watched.slice(0,8))) hours.push(watched);
   const [plans, fchg, fchgTo] = await Promise.all([
     Promise.all(hours.map((h) => plan(eva, h))),
     changes(eva),
@@ -228,7 +229,7 @@ async function departures(eva, filter, extraFchgEva) {
       cf = chg.get(key),
       info = evInfo(s, cf, "dp");
     const when = minutesOf(info.ct || info.pt);
-    if (when < nowMin - BACK_MIN || when > nowMin + WINDOW_MIN) continue;
+    if (when < nowMin - BACK_MIN || (when > nowMin + WINDOW_MIN && info.pt !== watched)) continue;
     rows.push({ ...info, s, cf, toChg: chgTo.get(key), key });
   }
   rows.sort((a, b) => minutesOf(a.pt) - minutesOf(b.pt));
@@ -245,9 +246,20 @@ function alternativeTrip(train, from, to) {
   if (off) return { on: on.name, off: off.name };
 }
 
-async function alternatives(from, to, commute = false) {
-  const { nowStamp, rows } = await departures(from.eva, null, to.eva);
+async function alternatives(from, to, commute = false, watched) {
+  const { nowStamp, rows } = await departures(from.eva, null, to.eva, watched);
   const trains = [];
+  // Only the queue worker passes a dated scheduled departure. A missing row
+  // is not a cancellation. Keep explicit disruptions out of the public board.
+  const matched = [];
+  if (watched) for (const {s, cf, toChg, pt, ct, canc} of rows) {
+    if (pt !== watched || !onwardStops(s.dp.ppth, from).includes(STATION_LABEL.get(to))) continue;
+    const changed = cf?.dp?.cpth;
+    const skipped = changed != null && !onwardStops(changed, from).includes(STATION_LABEL.get(to));
+    matched.push({train: `${s.tl.c} ${s.tl.n}`, pt, ct, ca:toChg?.ar?.ct || null,
+      cancelled:canc || toChg?.ar?.cs === "c" || skipped,
+      hidden:cf?.dp?.hi === "1" || toChg?.ar?.hi === "1"});
+  }
   const candidates = rows.filter(({ s, cf, toChg, pt, ct, canc }) => {
     if (canc || cf?.dp?.hi === "1" || toChg?.ar?.cs === "c" || toChg?.ar?.hi === "1") return false;
     if ((ct || pt) <= nowStamp || !/^\d{1,5}$/.test(s.tl.n)) return false;
@@ -272,7 +284,7 @@ async function alternatives(from, to, commute = false) {
   }
   // The client filters the entire two-hour window by arrival and walking time.
   trains.sort((a, b) => minutesOf(a.ct || a.pt) - minutesOf(b.ct || b.pt));
-  return { asOf: nowStamp, alternatives: trains };
+  return { asOf: nowStamp, alternatives: trains, ...(watched && {matched}) };
 }
 
 async function board(from, to) {
@@ -1121,4 +1133,4 @@ function departureStation(train, station, off) {
 }
 
 // The queue worker uses the same dated DB matches and rate-limited departure board.
-module.exports.connectionFeed = { departureStation, dbEvent, changeNow, alternatives, lookupStation, NO_LONG, TRAIN_RE, minutesOf, stampOf };
+module.exports.connectionFeed = { departureStation, dbEvent, changeNow, alternatives, lookupStation, NO_LONG, TRAIN_RE, minutesOf, stampOf, stampAt };

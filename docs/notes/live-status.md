@@ -3,6 +3,11 @@
 
 ## Commute plans (15 December 2026)
 
+For recurring alerts only, the queue worker also passes a dated scheduled departure
+to `alternatives`. Keep explicitly cancelled and diverted calls separate from the
+public list. Match exactly one scheduled service to the destination. A missing or
+ambiguous departure is inconclusive. See `docs/notes/alerts.md`.
+
 `/api/live/?from=…&to=…&commute=1` reuses the alternatives board. When there are candidates,
 look up six hours of destination plans through the shared cache (up to 12 DB calls total
 on a cold request). Match by dated run key. Return scheduled arrival `pa` and DB update `ca`

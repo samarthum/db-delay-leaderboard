@@ -1829,12 +1829,6 @@ ul.plain li {
   color: var(--ink-2);
   border-bottom: 1px solid var(--rule);
 }
-.home-lead {
-  margin-top: -4px;
-  max-width: 36em;
-  font-size: 17px;
-  color: var(--ink-2);
-}
 .home-idle {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2019,9 +2013,6 @@ ul.plain li {
   .yt a > .yt-live {
     order: 2;
   }
-}
-main:has(.yt-wrap) .home-lead {
-  display: none;
 }
 .savewords {
   display: inline-flex;
@@ -2912,12 +2903,15 @@ main:has(.yt-wrap) .home-lead {
   z-index: 20;
 }
 
-.home-idle > .home-alarm {
+.home-tools {
   grid-column: 1 / -1;
-  justify-self: start;
-  text-wrap: pretty;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
 }
-.home-idle:has([data-commute="active"]) > .home-work { display: none; }
+.home-tools .more { margin-top: 0; font-size: 15px; }
+.home-idle:has([data-commute="active"]) .home-work { display: none; }
+.home-idle > .home-net, .home-idle > .home-routes { margin-top: 24px; }
 .alarm-page {
   max-width: 660px;
   margin-top: 20px;

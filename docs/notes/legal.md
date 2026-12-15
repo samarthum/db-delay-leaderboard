@@ -1,7 +1,9 @@
 # Legal pages, hosting and email (Dec 2026)
 
 Not legal advice. Researched 6 Dec 2026 from the primary sources named below; points marked "lawyer" need one.
-The privacy page itself (`/privacy/`, `/de/datenschutz/`), the waitlist and optional departure and connection push alerts are documented in `docs/notes/alerts.md`.
+The privacy page itself (`/privacy/`, `/de/datenschutz/`), the waitlist and optional departure, connection and commute push alerts are documented in `docs/notes/alerts.md`.
+The push section covers the separate 28-day commuter opt-in, server storage, stopping checks
+and the 25-hour upper bound for opaque scheduled job references.
 
 The statistics fold describes the aggregate alert counts including push opens and refocuses,
 saved shortcut taps and a per-tab flag for return visits. Train and transfer analytics URLs

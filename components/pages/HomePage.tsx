@@ -25,12 +25,14 @@ export function HomePage({ lang }: { lang: Lang }) {
   const idle = (
     <div className="home-idle">
       <YourTrains lang={lang} month={w.lastMonth} />
-      <Link href={route(lang,"work")} className="more home-alarm home-work" prefetch={false}>
-        {t("work.link")} <Arrow />
-      </Link>
-      <Link href={route(lang,"alarm")} className="more home-alarm" prefetch={false}>
-        {t("alarm.link")} <Arrow />
-      </Link>
+      <div className="home-tools">
+        <Link href={route(lang,"work")} className="more home-work" prefetch={false}>
+          {t("work.link")} <Arrow />
+        </Link>
+        <Link href={route(lang,"alarm")} className="more home-alarm" prefetch={false}>
+          {t("alarm.title")} <Arrow />
+        </Link>
+      </div>
       <section className="sec home-net" aria-labelledby="home-net">
         <h2 id="home-net">{t("home.net.title")}</h2>
         <Figure
@@ -38,8 +40,8 @@ export function HomePage({ lang }: { lang: Lang }) {
           pct={ld.latePct}
           pct6={ld.late6Pct}
           lang={lang}
-          sentence={<Rich text={t("fig.home")} />}
-          basis={t("home.basis", {
+          sentence={<Rich text={t("fig.avg")} />}
+          basis={t("home.networkBasis", {
             trips: fmtInt(ld.measured, lang),
             span: spanLabel(w.firstMonth, w.lastMonth, lang),
           })}
@@ -62,7 +64,6 @@ export function HomePage({ lang }: { lang: Lang }) {
       <Search
         lang={lang}
         idle={idle}
-        figure={<p className="home-lead">{t("home.lead")}</p>}
         title={t("home.title")}
       />
     </main>

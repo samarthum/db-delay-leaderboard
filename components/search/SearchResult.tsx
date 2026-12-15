@@ -180,14 +180,14 @@ export function SearchResult({
           />
         </>
       ) : null}
-      <h4 className={styles.past}>{t("res.past", { span })}</h4>
+      <h4 className={styles.past}>{t("res.pastShort")}</h4>
       <div className={styles.leadWrap}>
         <Figure
           avg={unit.avg}
           pct={unit.late}
           pct6={unit.late6}
           lang={lang}
-          sentence={<Rich text={t(abroadEnd ? "fig.unitAbroad" : "fig.unit")} />}
+          sentence={<Rich text={t(abroadEnd ? "fig.unitAbroad" : "fig.end")} />}
           basis={t("home.networkBasis", { trips: fmtInt(unit.measured, lang), span })}
         />
       </div>

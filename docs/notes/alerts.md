@@ -120,3 +120,40 @@ analytics blocking can cause undercounts. The reporting script lives in `scripts
 
 Test with `node tests/e2e/alert-returns.mjs`, `zugalarm.mjs`, `departure-alerts.mjs`, `push.mjs` and `connection-watch.mjs`.
 The discovery test intercepts the live feed, analytics and subscription endpoint.
+
+### Commute alerts (15 December 2026)
+
+- A separate explicit opt-in for each saved direction. The rider enters the usual
+  scheduled departure (up to five hours before the arrival deadline). Saving alone
+  never requests permission. A confirmation push follows activation. Keep consent
+  and lock-screen visibility next to the button. Confirmation taps do not increment
+  push-open or push-focus. Normal alerts open the saved direction with no itinerary in the URL.
+- The same service worker runs under separate scopes `/connection-alerts/out/` and
+  `/connection-alerts/back/`. Never fall back to the parent scope for unsubscribe.
+  A one-off train or connection can stay active. Local records `zm-commute-alert-v1-out`
+  and `zm-commute-alert-v1-back` hold the stop capability and plan. Stop on the saved
+  direction or save a change or remove the plan. A failed stop keeps the plan and token.
+- The production API validates routes against both history and live coverage. The
+  activation record stores the encrypted plan and subscription in fra1 Runtime Cache
+  for at most 28 days. A stop removes it. Encrypted queue messages carry only an opaque
+  reference, expiry and counter. Never log the body or endpoint. Sleep up to one day
+  per hop with one hour of retry headroom. The queue stays on its publishing deployment.
+  Do not remove deployments with active consumers without checking their traffic.
+  A lost activation ends checks. A separate pulse expires if the chain stops scheduling.
+  Delivery is best effort. Cache eviction, browser restrictions and missed queue work
+  can end alerts early. Recheck on return and every two minutes while the planner is visible.
+- `lib/commutePush.cjs` uses Berlin arrival weekdays, including overnight departures.
+  Skip a clock change during the check or trip. Poll every three minutes during the
+  45 minutes before scheduled departure minus time to board. A fully active 28-day
+  daily plan has 420 scheduled DB checks per direction before retries. No polling
+  between windows. Monitor queue operations, function invocations, cache and DB quotas.
+  No additional provider or keys. See https://vercel.com/docs/queues/pricing.
+- Only a uniquely matched direct departure with a cancelled or removed stop or a DB
+  arrival forecast after the deadline triggers a warning. Missing data stays silent.
+  The shared `commuteTime.cjs` ranking requires three minutes to act before leaving
+  for an alternative. One warning per trip, then sleep until the next eligible date.
+  Push TTL at most 90 seconds. Terminal provider errors end the plan.
+- Run `node tests/unit/commute-alerts.mjs` and `node tests/e2e/commute-alerts.mjs`
+  alongside the planner and existing alert suites. The e2e test injects notifications
+  with no tabs open. Verify provider delivery separately with a temporary profile
+  and stop the subscription afterwards.

@@ -1,14 +1,14 @@
-/* Delay-alert waitlist: crisp white hairline surface on paper, printed-timetable style. */
 .alerts {
-  margin-top: 22px;
-  padding: 16px 18px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--card);
+  margin-top: 16px;
+  border-top: 1px solid var(--rule);
   scroll-margin-top: 76px;
 }
-.alerts:target {
-  border-color: var(--ink);
+.alerts summary {
+  padding-block: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
 }
 .lead {
   display: flex;
@@ -20,12 +20,6 @@
   line-height: 1.38;
   color: var(--ink);
   text-wrap: pretty;
-}
-.icon {
-  flex: none;
-  display: inline-flex;
-  margin-top: 2px;
-  color: var(--ink);
 }
 .form {
   display: flex;
@@ -69,9 +63,6 @@
   text-underline-offset: 3px;
 }
 @media (max-width: 360px) {
-  .alerts {
-    padding: 14px;
-  }
   .form {
     flex-direction: column;
     align-items: stretch;

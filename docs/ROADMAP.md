@@ -115,12 +115,13 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 
 Shipped My commute in both languages with separate outbound and return plans, station arrival
 deadlines, time to reach the platform, a historical example and a live backup where one fits.
-Home switches to the next saved deadline. Plans stay in the browser.
+Home switches to the next saved deadline. Plans stay in the browser unless the rider opts in
+to checks for that direction. Recurring push now checks the usual departure for a cancelled
+stop or a forecast past the deadline and suggests a reachable backup. It expires after 28 days.
 
-Next, test whether commuters return to check their plans. Keep routes, times and selected
-days out of analytics. A possible opt-in warning would let someone know when they need
-to take a different train to arrive on time. Review privacy, expiry, cancellations and
-DB request volume before storing any recurring schedule on the server.
+Also shipped a shorter mobile experience for home, trains, routes and both alert flows.
+Next, review aggregate push opens and queue usage. Keep routes, times and selected days
+out of analytics. Check actual iOS and Android delivery under battery restrictions.
 
 ## Alert discovery (15 December 2026)
 
@@ -211,9 +212,9 @@ DB request volume before storing any recurring schedule on the server.
 ## Next (owner picks the order)
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
-2. **Recurring and email notifications** remain separate from one-trip Web Push.
+2. **Email notifications** remain separate from one-trip and commute Web Push.
    The delay-alert waitlist uses Buttondown's hosted confirmation flow (`docs/notes/alerts.md`). When alerts are
-   ready, email confirmed subscribers once. Design a separate opt-in for recurring alerts or post-trip claim
+   ready, email confirmed subscribers once. Design a separate opt-in for recurring email alerts or post-trip claim
    reminders, with an explicit date and destination stop. Close and clear the launch list when that rollout ends.
 
 ## Data gaps found by the home redesign (story: "how has my train been doing lately?")

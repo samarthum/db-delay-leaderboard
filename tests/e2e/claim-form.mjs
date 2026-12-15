@@ -105,13 +105,28 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth > 
 {
   const p = await makePage(390);
   const idx = await (await fetch(`${BASE}/last7/index.json`)).json();
-  // Any ICE with a measured arrival delay of 60+ min at its own last stop.
-  let pick = null;
+  // The weekly file can end at a German stop even when the exported
+  // timetable includes a further destination abroad. Only a true last stop
+  // qualifies for automatic arrival time in the claim form.
+  const {stations,trains} = await (await fetch(`${BASE}/search/stops.json`)).json();
+  const endpoints = new Map(trains.filter(([type])=>type==="ICE")
+    .sort((a,b)=>a[2].length-b[2].length)
+    .map(([,number,stops])=>["ICE "+number,[stations[stops[0][0]],stations[stops.at(-1)[0]]]]));
+  let pick = null, intermediate = null;
   for (const sh of idx.shards) {
     const w = await (await fetch(`${BASE}/last7/${sh}.json`)).json();
     for (const [k, v] of Object.entries(w)) {
       const i = v.c.findIndex((c) => Array.isArray(c) && typeof c[1] === 'number' && c[1] >= 60 && c[1] < 120 && !(c.length > 2 && c[3] != null));
-      if (/^ICE \d+$/.test(k) && i >= 0 && v.o && v.d) { pick = { train: k, day: idx.days[i], late: v.c[i][1], o: v.o, d: v.d }; break; }
+      if (i<0 || !v.o || !v.d || !endpoints.has(k)) continue;
+      const [origin,dest] = endpoints.get(k);
+      if (v.o !== origin) continue;
+      if (v.d !== dest) {
+        if (trains.some(([type,n,s])=>type+" "+n===k && s.slice(1,-1).some(([st])=>stations[st]===v.d)))
+          intermediate ??= {train:k,on:v.o,off:v.d,date:idx.days[i]};
+        continue;
+      }
+      pick = { train: k, day: idx.days[i], late: v.c[i][1], o: v.o, d: v.d };
+      break;
     }
     if (pick) break;
   }
@@ -122,6 +137,12 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth > 
     const shown = await p.locator('[role="status"] p').first().innerText().catch(() => '');
     ok(shown === `${pick.late} min late`, `last-7-days delay ${pick.train} ${pick.day}: "${shown}" vs ${pick.late}`);
     ok(await p.getByText("DB's arrival time for that day").isVisible(), 'last-7-days source hint');
+  }
+  if (intermediate) {
+    await p.goto(`${BASE}${EN}?${new URLSearchParams(intermediate)}`, {waitUntil:'networkidle'});
+    const times=p.locator('input[type="time"]');
+    ok(!!await times.nth(1).inputValue() && !await times.nth(2).inputValue(),
+      'weekly data stopping at an intermediate station does not prefill actual arrival');
   }
   await p.context().close();
 }
@@ -252,6 +273,8 @@ const yymmdd = (iso) => iso.slice(2).replaceAll('-', '');
   const href = await p.locator('.tr-claim a').getAttribute('href').catch(() => null);
   const u = href ? new URL(href, BASE) : null;
   ok(u && u.pathname === EN && u.searchParams.get('train') === 'ICE 1541' && u.searchParams.get('on') === 'Köln Hbf' && /Berlin/.test(u.searchParams.get('off')) && /^\d{2}:\d{2}$/.test(u.searchParams.get('act')) && u.searchParams.get('asof'), 'trip block links the form with the trip ' + href);
+  ok(await p.locator('.wk-claim').count() === 0, 'selected Berlin Hbf trip does not inherit Berlin Südkreuz claims');
+  await p.goto(`${BASE}/train/ice-1541/`, {waitUntil:'networkidle'});
   const wk = p.locator('.wk-claim a');
   ok((await wk.count()) === 2, 'last-7-days strip: one link per day 60+ late at the last stop, none for a day that ended elsewhere: ' + (await wk.count()));
   const w1 = new URL(await wk.first().getAttribute('href'), BASE);

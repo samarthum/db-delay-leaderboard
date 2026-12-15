@@ -41,3 +41,10 @@
   .days {gap:2px;}
   .days button {font-size:13px;}
 }
+.alerts { line-height:1.4; }
+.alerts p { margin-top:8px; text-wrap:pretty; }
+.alerts label { display:grid; gap:5px; font-size:15px; font-weight:600; }
+.alerts input { background:var(--paper); color:var(--ink); font:inherit; font-size:18px; width:160px;
+  min-height:44px; padding:6px; border:1px solid var(--ink); border-radius:var(--radius); }
+.alerts button { min-height:44px; text-wrap:balance; }
+.alerts button:disabled { opacity:.5; cursor:default; }

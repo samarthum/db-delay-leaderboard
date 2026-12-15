@@ -1,6 +1,14 @@
 <!-- Working notes carried over from the agent's project notes; machine-specific paths removed. -->
 # Product, UI and engineering notes
 
+## Shorter mobile pages (15 December 2026)
+
+The owner wants much less text across the site. Cut repeated instructions, headings and date
+ranges first. Show the decision, the relevant time and the next action. Use short labels on
+the delay bars. Keep uncertainty, stale readings, consent and stop controls clear.
+The waitlist is a native disclosure wherever it appears. Keep the actual signup and
+confirmation terms together. The home search goes straight from headline to labelled input.
+
 ## My commute (15 December 2026)
 
 `CommuteEditor` previews a plan before saving. `zm-commute-v1` holds up to two local

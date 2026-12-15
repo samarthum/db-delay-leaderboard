@@ -130,10 +130,10 @@ export function supportsNotifications() {
 }
 
 // Always called directly from the opt-in button, never from a saved item or a page load.
-export async function enableNotifications() {
+export async function enableNotifications(scope?: string) {
   try {
     if (await Notification.requestPermission() !== "granted") return false;
-    const reg = await navigator.serviceWorker.register(workerPath, {updateViaCache:"none"});
+    const reg = await navigator.serviceWorker.register(workerPath, {updateViaCache:"none",scope});
     const worker = reg.installing ?? reg.waiting;
     if (!worker) return !!reg.active;
     return await new Promise<boolean>(resolve => {

@@ -20,7 +20,6 @@ import type { TripParams } from "@/lib/trip";
 import { makeT, type Key, type T } from "@/lib/t";
 import { TrackedLink } from "./WhatNow";
 
-const endStop = (s: string) => (s.endsWith(".") ? s : `${s}.`);
 const dayHead = (iso: string, t: T, lang: Lang) => ({
   wd: t(`wds.${weekdayOf(iso)}` as Key),
   d: `${Number(iso.slice(8, 10))}${lang === "de" ? "." : ""}`,
@@ -314,11 +313,7 @@ export function LastWeek({
     <section className="wk" data-trip={trip ? true : undefined} aria-labelledby={`wk-${train.replace(/\s/g, "-")}`}>
       {head}
       {stale ? <p className="wk-stale">{t("wk.stale", { n: age })}</p> : null}
-      <p className="wk-asof">
-        {stale
-          ? endStop(t("wk.asOfStale", { first: firstWd, date: asOf }))
-          : t("wk.asOf", { first: firstWd, date: asOf })}
-      </p>
+      {!stale && <p className="wk-asof">{t("wk.asOf", { first: firstWd, date: asOf })}</p>}
       <p className="wk-sum">
         {trip && s.arrDays >= 2 ? <><b>{tripTitle}</b><br />{avg}</> : sum}
         {canc ? ` ${canc}` : ""}
@@ -334,7 +329,8 @@ export function LastWeek({
       ) : chart}
       {claimDays.length ? (
         <p className="wk-claim">
-          {t("wk.claim", { st: dest })}{" "}
+          <span className="visually-hidden">{t("wk.claim", { st: dest })}</span>
+          <span aria-hidden="true" title={t("wk.claim", { st: dest })}>{t("wk.shortForm", {st:dest})}</span>{" "}
           {claimDays.map((d, i) => {
             const h = dayHead(d, t, lang);
             return (
