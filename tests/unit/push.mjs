@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import * as webpush from "web-push";
 import push from "../../lib/push.cjs";
@@ -6,6 +7,9 @@ import handler from "../../api/push.js";
 import consumer from "../../api/push-check.js";
 
 assert.equal(typeof consumer,"function");
+// Match Vercel's module loader even on recent Node versions that bridge ESM by default.
+execFileSync(process.execPath, ["--no-experimental-require-module","-e",
+  'require("./api/push"); require("./api/push-check"); import("web-push").then(m=>{if (!m.sendNotification) process.exit(1)})']);
 const vapid = webpush.generateVAPIDKeys();
 const env = {VERCEL_ENV:"production", PUSH_PRIVATE_KEY:vapid.privateKey, LIVE_ENABLED:"1",
   DB_CLIENT_ID:"fixture", DB_API_KEY:"fixture", NEXT_PUBLIC_CONTROLLER_NAME:"Zugmonitor",

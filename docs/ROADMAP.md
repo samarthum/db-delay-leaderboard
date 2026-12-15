@@ -114,7 +114,7 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 ## Connection warnings (15 December 2026)
 
 - Optional Web Push continues the watch after all site tabs close. One dated connection per browser.
-  Validate on a locked Android phone and on an iOS Home Screen install. Track queue and function
+  Test the deployed registration after any server dependency change. Validate on a locked Android phone and on an iOS Home Screen install. Track queue and function
   usage before extending to multiple journeys or faster checks.
   A warning shows the next suitable train when available. It expires with the dated live window.
 - Routine verified releases now have standing approval. Follow `docs/RULES.md` and verify production.

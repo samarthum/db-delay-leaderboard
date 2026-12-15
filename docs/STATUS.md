@@ -23,7 +23,7 @@ the pair and watches it in this tab. The optional push checkbox starts a server 
 closing the tab. One dated connection per browser, about every two minutes for up to five hours.
 iPhone and iPad require a Home Screen install. Removing the saved pair stops warnings. Stopping
 warnings alone keeps the pair. Production needs `PUSH_PRIVATE_KEY`, DB credentials and a published
-privacy notice. See `docs/notes/alerts.md` for free-tier limits, tests and shutdown.
+privacy notice. Load the ESM sender via dynamic import in Vercel Functions. See `docs/notes/alerts.md` for free-tier limits, tests and shutdown.
 
 ## Alternatives for a tight change (15 December 2026)
 

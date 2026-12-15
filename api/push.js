@@ -31,5 +31,9 @@ module.exports = async function handler(req, res) {
     recent.push(now);
     const watch = await register(body, config);
     return watch ? reply(201,{ok:true,...watch}) : reply(400);
-  } catch { return reply(503); }
+  } catch (error) {
+    // Never log a queue payload, subscription or upstream error message.
+    console.warn("Push request failed", error?.constructor?.name, Number(error?.statusCode) || 0);
+    return reply(503);
+  }
 };
