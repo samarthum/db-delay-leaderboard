@@ -13,6 +13,7 @@ OUTPUTS = [
     "stations.json",
     "stops.json",
     "routes.json",
+    "arrivals.json",
     "connections.json",
     "connection-pairs.json",
     "connections-daypart.json",
@@ -21,6 +22,7 @@ OUTPUTS = [
 ]
 OUTPUT_DIRS = ["trains", "lines", "search"]
 MAPS = {
+    "arrivals.json": [("routes",)],
     "connection-pairs.json": [(), ("*", "s")],
     "connections-daypart.json": [(), ("*",), ("*", "*")],
     "compensation.json": [("routes",), ("types",), ("trains",)],
@@ -32,6 +34,7 @@ EDGE_MAX_SHARE_MOVE, EDGE_MAX_AVG_MOVE = 0.01, 0.5
 SIZE_FACTOR = (0.7, 1.5)
 SIZE_CAP = {
     "routes.json": 3e6,
+    "arrivals.json": 12e6,
     "stops.json": 2e6,
     "connection-pairs.json": 7e6,
     "connections-daypart.json": 1e6,
@@ -116,6 +119,7 @@ def run(args):
         ["stops.py", "--data-dir", args.data_dir, "--stats", stats, "--out", str(out / "stops.json")],
         ["routes.py", "--data-dir", args.data_dir, "--stats", stats, "--out", str(out / "routes.json")]
         + (["--min-trips", str(args.min_trips)] if args.min_trips else []),
+        ["arrivals.py", "--data-dir", args.data_dir, "--out-dir", str(out)],
         [
             "connections.py",
             "--data-dir",
@@ -191,7 +195,7 @@ def gate(args):
         check(wn["months"] == wo["months"], f"window unchanged: {wo['firstMonth']}..{wo['lastMonth']}")
 
     w3 = {k: wn[k] for k in ("firstMonth", "lastMonth", "monthCount")}
-    for name in ["monthly.json", "stops.json", "routes.json", "connections.json", "compensation.json", "types.json"]:
+    for name in ["monthly.json", "stops.json", "routes.json", "arrivals.json", "connections.json", "compensation.json", "types.json"]:
         doc = load(new, name)
         check(
             ({k: doc["window"][k] for k in w3} if doc and "window" in doc else None) == w3,

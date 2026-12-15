@@ -4,7 +4,7 @@ name: Monthly history refresh
 # (monthly_processed_data/data-YYYY-MM.parquet on Hugging Face), published a few days into the next month. Every day
 # from the 2nd to the 10th this checks whether the last finished month is published and not yet in data/stats.json
 # (scripts/monthly.py plan); only then does it download the window's months (~4.5 GB), run the whole pipeline
-# (compute.py -> stops.py -> routes.py -> connections.py -> compensation.py; compute.py also writes data/types.json, the
+# (compute.py -> stops.py -> routes.py -> arrivals.py -> connections.py -> compensation.py; compute.py also writes data/types.json, the
 # per-train-type figures of the FlixTrain page), re-check every file family against the Parquet with independent
 # queries, run the sanity gate, and commit the data files to main (Vercel deploys).
 # Otherwise it is a no-op. Replaces refresh.yml, which re-ran compute.py alone and so would have published new
@@ -31,11 +31,13 @@ on:
       - scripts/compute.py
       - scripts/stops.py
       - scripts/routes.py
+      - scripts/arrivals.py
       - scripts/connections.py
       - scripts/compensation.py
       - scripts/monthly.py
       - scripts/check_headline.py
       - tests/data/verify_monthly.py
+      - tests/data/verify_arrivals.py
       - tests/data/verify_bins.py
       - tests/data/monthly_fixture.py
       - tests/data/test_monthly.py
@@ -98,6 +100,7 @@ jobs:
         if: steps.plan.outputs.act == 'true' || env.DRY == 'true'
         run: |
           python tests/data/verify_monthly.py --parquet "$PQ" --data data --sample 120
+          python tests/data/verify_arrivals.py "$PQ"
           GP_PARQUET="$PQ" python tests/data/verify_bins.py
           python scripts/check_headline.py --data-dir "$PQ"
 
@@ -154,7 +157,7 @@ jobs:
             echo "Data unchanged."
             exit 0
           fi
-          files='stats|monthly|stations|stops|routes|connections|connection-pairs|connections-daypart|compensation|types|abroad-history'
+          files='stats|monthly|stations|stops|routes|arrivals|connections|connection-pairs|connections-daypart|compensation|types|abroad-history'
           unexpected="$(echo "$changed" | grep -vE "^( M|\?\?| D) data/(($files)\.json|(trains|lines|search|months)/[^/]+\.json)$" || true)"
           if [ -n "$unexpected" ]; then
             echo "Unexpected changes, not committing:"

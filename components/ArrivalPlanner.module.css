@@ -1,0 +1,194 @@
+.planner {
+  margin-top: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.stations, .when, .time {
+  display: grid;
+  align-items: end;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.stations {
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+}
+.planner label {
+  display: block;
+  min-width: 0;
+}
+.planner select, .time input, .time button, .stations button, .planner p button {
+  min-height: 44px;
+  min-width: 0;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 6px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.stations select {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.stations button {
+  display: grid;
+  place-items: center;
+  border: 0;
+}
+.stations button:disabled {
+  visibility: hidden;
+}
+.when {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 14px 0 10px;
+  gap: 14px;
+}
+.time {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  margin-top: 6px;
+}
+.time input {
+  width: 100%;
+  font-size: 21px;
+  text-align: center;
+  height: 44px;
+  background: white;
+}
+.time button {
+  font-size: 22px;
+}
+.planner h2 {
+  font-size: 24px;
+  line-height: 1.13;
+  font-stretch: 84%;
+  margin: 24px 0 6px;
+}
+.planner [role="status"] p, .planner details p {
+  margin-top: 14px;
+  line-height: 1.4;
+}
+.sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.sort select {
+  padding: 0;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: right;
+}
+.results {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  border-top: 2px solid var(--ink);
+}
+.results li {
+  display: grid;
+  position: relative;
+  grid-template-columns: 1fr 1fr;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.results li:has(a):hover {
+  background: var(--track);
+}
+.results span {
+  display: block;
+  color: var(--ink-2);
+  font-size: 14px;
+  margin-top: 3px;
+  line-height: 1.3;
+}
+.results strong {
+  font-size: 22px;
+  font-weight: 720;
+  font-stretch: 86%;
+  line-height: 1.15;
+}
+.results a {
+  font-size: 16px;
+  font-weight: 600;
+  text-underline-offset: 3px;
+  color: var(--ink);
+}
+.results a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.outcome {
+  text-align: right;
+}
+.track {
+  grid-column: 1 / -1;
+  background: var(--track);
+  height: 5px;
+  margin-top: 10px;
+}
+.track div {
+  height: 100%;
+}
+.nearby {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.service {
+  overflow-wrap: anywhere;
+}
+.planner > a {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 599px) {
+  .stations {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .planner .stations label {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+  }
+  .stations select {
+    margin-top: 0;
+  }
+  .stations button {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    transform: rotate(90deg);
+  }
+  .when :global(.seg) button {
+    padding-inline: 2px;
+    font-size: 15px;
+  }
+}
+@media (min-width: 600px) {
+  .when {
+    grid-template-columns: 4fr 5fr;
+  }
+  .results li {
+    align-items: center;
+    grid-template-columns: 175px 1fr 160px;
+  }
+  .track {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 12px;
+    height: 9px;
+  }
+  .outcome {
+    grid-column: 3;
+  }
+}

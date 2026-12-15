@@ -111,7 +111,16 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
-## Transfer comparison and next growth tests (13 December 2026)
+## Arrive by and transfer comparison (15 December 2026)
+
+- Arrive by compares scheduled direct trains against a rider's deadline. Exact times, weekday groups,
+  cancellations, coverage checks and links to the train page keep the comparison specific to the journey.
+- Next check on a phone: open a route, set an arrival deadline just after midnight, switch day groups,
+  view the exact train and use Back. Send a shared link to a second device and confirm the same selection.
+- Compare organic search clicks to the two planners and their linking routes by language after two full
+  weeks, accounting for the new timetable and holidays. IndexNow acceptance alone cannot show traffic lift.
+- Next product experiment: match historical options to a travel date using the current timetable. Keep
+  predictions separate and show a dated service only when the stops and times can be verified.
 
 - Added a bilingual comparison with downloadable counts, a share graphic, and links to the station guide.
   It updates with the monthly window. Exact train pairs and live forecasts stay in the change tool.
@@ -121,9 +130,6 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 - Investigate German train-number searches first. Split mobile and desktop, then check impressions,
   position and click-through rate separately before changing train titles. Test a subset against similar
   unchanged pages. Check for changes in train service and retired numbers.
-- Next product experiment: let a rider set an arrival deadline and compare earlier direct departures
-  between the same two stops. First establish which timetable variants, service days, destination
-  timestamps and cancellations are covered. Suppress unsupported comparisons.
 
 ## Repeat visits and organic discovery (13 December 2026)
 

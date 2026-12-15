@@ -824,6 +824,26 @@ function leaguePortrait(worst, best, t, lang, span, n) {
   );
 }
 
+function arrivalCard(t, span) {
+  // The planner opens at 09:00. Use the same clock on shares without implying a live service.
+  const hand = (angle, inner, outer, strokeWidth) => {
+    const x = Math.sin(angle), y = -Math.cos(angle);
+    return h("line", { x1: 180 + inner*x, y1: 180 + inner*y, x2: 180 + outer*x, y2: 180 + outer*y,
+      stroke: C.ink, strokeWidth });
+  };
+  return wideSheet(span, t,
+    d({ flexDirection: "column", width: 610 },
+      d({ fontFamily: COND, fontWeight: 800, fontSize: 74, lineHeight: 1.02 }, t("by.title")),
+      d({ fontSize: 25, color: C.ink2, marginTop: 24, lineHeight: 1.28 }, t("by.desc"))),
+    d({ width: 380, justifyContent: "center" },
+      h("svg", { width: 340, height: 340, viewBox: "0 0 360 360" },
+        h("circle", { cx: 180, cy: 180, r: 175, fill: "none", stroke: C.ink, strokeWidth: 7 }),
+        Array.from({ length: 60 }, (_, i) => hand(i * Math.PI / 30, i % 5 ? 151 : 124, 160, i % 5 ? 3 : 11)),
+        hand(0, -20, 141, 10), hand(-Math.PI / 2, -20, 109, 16),
+        h("circle", { cx: 180, cy: 180, r: 14, fill: C.ink }))),
+  );
+}
+
 function transferCard(file, t, lang, portrait) {
   const col = file.params.walk.indexOf(2);
   const rows = file.stations
@@ -1284,6 +1304,7 @@ async function main() {
         span = spanLabel(firstMonth, lastMonth, lang),
         facts = { span, ld: stats.recap.longDistance, reg: stats.recap.regional };
       const jobs = [
+        ["arrive-by", arrivalCard(t, span), W, H],
         ["transfer-times", transferCard(transfers, t, lang, false), W, H],
         ["transfer-times-portrait", transferCard(transfers, t, lang, true), 1080, 1350],
         ["home", homeCard(stats, t, lang), W, H],

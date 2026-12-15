@@ -84,6 +84,9 @@ export function RoutesPage({ lang }: { lang: Lang }) {
       <p className="lead" style={{ marginTop: 8 }}>
         {t("routes.sub", { n: league.length, span })}
       </p>
+      <Link href={route(lang, "arrive")} className="more" prefetch={false}>
+        {t("by.open")} <Arrow />
+      </Link>
       <div className="actions">
         <ShareButton
           lang={lang}

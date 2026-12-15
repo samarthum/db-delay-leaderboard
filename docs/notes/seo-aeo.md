@@ -129,3 +129,17 @@ number), one `<h1>` per page, `lang` on `<html>`, trailing-slash URLs.
   few stops for this section. Only names with a matching station hub become links. No new URLs.
 - Check every reciprocal pair in static HTML with `python3 -I tests/tools/station-links.py` after
   build. The initial result was 10,017 pairs in each language across 1,375 trains and 83 station pages.
+
+## Arrival and change-time tools (15 December 2026)
+
+The canonical addresses are `/arrive-by/`, `/de/ankunftszeit/`, `/transfer-times/` and `/de/umstiegszeit/`.
+All four have language alternates, sitemap and llms entries, structured breadcrumbs and static answers.
+The two route directories link to the planner. Supported route pages point to their specific route in the
+fragment. Personal variations stay out of the sitemap. The change tool and station pages link to the
+transfer comparison.
+
+For a targeted submission use the matching local export and the verified live sitemap. Example command:
+`node scripts/indexnow.mjs --live --dry --linked=/de/ankunftszeit/ --linked=/arrive-by/`.
+Removing `--dry` sends the new addresses and canonical pages that link to them from the main content.
+Omitting all `--linked` options retains the previous full-sitemap behaviour. Acceptance confirms receipt
+only. Google Search Console and Bing Webmaster Tools have the existing sitemap.

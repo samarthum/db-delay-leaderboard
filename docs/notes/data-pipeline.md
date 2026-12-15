@@ -1,7 +1,7 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Data pipeline: Parquet -> stats, stops, routes
 
-Source: monthly Parquet in `$GP_PARQUET` (piebro/deutsche-bahn-data, CC BY 4.0), window set by `data/stats.json`. DuckDB venv: `python (with duckdb)`. Order: `compute.py` -> `stops.py` (~30 s) -> `routes.py --data-dir DIR` (~35 s) -> `connections.py` -> `compensation.py` (needs routes.json) -> `npm run build` (prebuild runs og.mjs ~50 s and copy-search.mjs). `scripts/monthly.py run --data-dir DIR` runs the five in this order; the monthly job does it for you (below).
+Source: monthly Parquet in `$GP_PARQUET` (piebro/deutsche-bahn-data, CC BY 4.0), window set by `data/stats.json`. DuckDB venv: `python (with duckdb)`. Order: `compute.py` -> `stops.py` (~30 s) -> `routes.py --data-dir DIR` (~35 s) -> `arrivals.py --data-dir DIR` -> `connections.py` -> `compensation.py` (needs routes.json) -> `npm run build` (prebuild runs og.mjs ~50 s and copy-search.mjs). `scripts/monthly.py run --data-dir DIR` runs these in order; the monthly job does it for you (below).
 
 ## Stop order: planned time, then stop number (Nov 2026, owner's yes)
 - Every place that picks a run's first/last stop or the previous/next stop orders the stop rows by planned time
@@ -87,6 +87,30 @@ already reviewed for the train page) only for the window's last month with 8+ ru
 - A station can have several ids (Berlin Hbf): merge by NAME.
 - Trains with few runs are kept (>=3 measured) but show "few trips" instead of a percentage below 20 measured runs: a search that hides a real train looks broken.
 - The source records only stops inside Germany. Foreign places exist only as `final_destination_station`. A train whose runs mostly (60%) end at one label that is not a German station gets that label as a 4th field (`foreign` list in stops.json); its delay is measured at the last stop in Germany and the page must say so. German labels that look foreign go in `NOT_ABROAD`. Trips that START abroad are not covered.
+
+## Arrival deadlines (15 December 2026)
+
+`scripts/arrivals.py --data-dir DIR` reads the route directory and the same raw months. For a listed direct
+train, use the first scheduled departure from A and the last scheduled stop at B, within 12 hours and
+strictly after departure. Keep the exact planned time pair, never the route's estimated arrival derived
+from median journey time. Group by planned arrival day (Monday to Friday or Saturday and Sunday).
+Cancelled departures at A or arrivals at B count once as failures. Otherwise exclude missing arrival
+times and delays outside the existing clamp. Early arrivals count in minute zero since every deadline
+is at or after planned arrival. Even if the arrival crosses midnight the recorded delay uses full dates.
+
+`data/arrivals.json` holds one entry per route with rows of
+`[train, departureMinute, arrivalMinute, weekdays, weekend]`. Each sample starts with the total,
+cancellations and recorded arrivals from the last three window months, followed by alternating delay
+minutes and counts. Require 20 recorded arrivals, three in those recent months, after applying any day
+filter. Cancelled trips cannot satisfy the threshold. Include them in the denominator of the displayed
+share. Exclude patterns with too little evidence. The period is the same rolling window as the route pages.
+
+Monthly runs generate this file immediately after routes. `tests/data/verify_arrivals.py DIR` recounts
+every histogram and eligible key from raw files using ordered aggregates and timestamp differences.
+The monthly workflow runs that independent check and the size and window checks before updating main.
+Static exports under `/arrival-data/` carry the window month in each filename. The planner preloads only
+its initial example and requests one small route file when needed. A failed request never shows the
+previous route's results for the new selection.
 
 ## routes.py (one page per ordered city pair)
 - Direction by PLANNED TIME (Nov 2026): a run counts for A -> B when its last row at B is planned after its earliest

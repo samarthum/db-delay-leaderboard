@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated 13 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated 15 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -16,7 +16,18 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. He gives the go to publish (see `docs/RULES.md`).
 
-## Transfer-time comparison (13 December 2026)
+## Arrive by (15 December 2026)
+
+`/arrive-by/` and `/de/ankunftszeit/` compare past direct trains due to arrive in the three hours up to a
+chosen time. The controls select a station pair, arrival time and planned arrival day group. Choose latest
+departure or highest share first. The route links set the stations. Sharing and switching languages keep
+the time, group and order. The default example is Hamburg Hbf to Berlin Hbf by 09:00.
+
+Initial coverage is 733 domestic routes and 19,501 exact timetables. Berlin Hbf to Köln Hbf has no
+qualifying timetable in this window. These are historical examples. Verify current service separately,
+especially around timetable changes. See `docs/notes/data-pipeline.md` for sampling and verification.
+
+## Transfer-time comparison (published 15 December 2026)
 
 The comparison at `/de/umstiegszeit/` and `/transfer-times/` starts at ten scheduled minutes.
 Sort by station or by the share with at least two or six minutes left. A station opens the relevant
@@ -164,6 +175,8 @@ wholesale (see RULES).
 | `e2e/live-share.mjs` | The train page share icon in every live state (EN + DE message text, plain page link, no picture, `/out/share-live/` pageview, cancelled share sheet, clipboard on desktop, 320/390/1280 layout) against MOCKED `/api/live/` | test server |
 | `e2e/next-run.mjs`, `e2e/abroad.mjs` | Next-run line; trains from abroad (cards, route search) | live keys (`node --env-file=.env.local tests/tools/serve.mjs`) or `BASE=https://zugmonitor.de`. Without keys, suites that only test real live data (next-run, live-now, abroad-live, cx-live) print SKIPPED and exit 0 (`tests/fixtures/real-live.mjs`); abroad.mjs runs its static checks and skips the live line |
 | `e2e/live-now.mjs` | Live box + save/Your trains. Set `SOON=` and `IDLE=` train slugs for the current Berlin time | live keys |
+| `data/verify_arrivals.py <parquet-directory>` | Independent recount of all arrival minute distributions, recent samples and cancellations | DuckDB, all window months |
+| `unit/arrive-by.mjs`, `e2e/arrive-by.mjs` | Deadline boundaries, export, every route and train link, sorting, day filters, overnight and shared trip checks | modern Node with TypeScript stripping, build and test server |
 | `data/verify_transfer_times.py <parquet-directory>` | Independently recount the transfer table for all five scheduled times | DuckDB, all window months |
 | `e2e/transfer-times.mjs` | CSV, sorting, station handoff and simulated file share in both languages | test server |
 | `e2e/connection-check.mjs` | Train to station to onward train, sharing, historical counts, tight, missed and cancelled connections, unavailable data and recovery | test server, mocked DB |

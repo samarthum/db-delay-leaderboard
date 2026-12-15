@@ -14,6 +14,7 @@ const FRESH_PAGES: RouteKey[] = ["home", "ranking", "routes", "trains"];
 const ARCHIVE_PAGES: RouteKey[] = [
   "change",
   "transfer",
+  "arrive",
   "network",
   "method",
   "recap",

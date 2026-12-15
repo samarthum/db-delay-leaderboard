@@ -17,7 +17,21 @@ const xml = live
       return r.text();
     })
   : fs.readFileSync(path.join(ROOT, "out", "sitemap.xml"), "utf8");
-const urls = [...new Set([...xml.matchAll(/<loc>(https:\/\/zugmonitor\.de[^<]+)<\/loc>/g)].map((m) => m[1]))];
+const sitemap = [...new Set([...xml.matchAll(/<loc>(https:\/\/zugmonitor\.de[^<]+)<\/loc>/g)].map((m) => m[1]))];
+// Limit submissions to new pages and pages linking to them in the matching export.
+// Repeat --linked=/path/ for localized equivalents. Always submit canonical URLs.
+const paths = process.argv.filter(a => a.startsWith("--linked=")).map(a => a.slice(9));
+const targets = new Set(paths.map(p => `https://${HOST}${p}`));
+for (const url of targets) {
+  if (!sitemap.includes(url)) throw new Error(`Missing sitemap entry: ${url}`);
+}
+const urls = !paths.length ? sitemap : sitemap.filter(url => {
+  if (targets.has(url)) return true;
+  const file = path.join(ROOT, "out", new URL(url).pathname, "index.html");
+  if (!fs.existsSync(file)) return false;
+  const html = fs.readFileSync(file, "utf8").split("</main>")[0].split("<main")[1];
+  return paths.some(p => html?.includes(`href="${p}"`) || html?.includes(`href="${p}#`));
+});
 console.log(`indexnow: ${urls.length} URLs from ${live ? "live sitemap" : "out/sitemap.xml"}`);
 if (!urls.length) process.exit(1);
 if (dry) {

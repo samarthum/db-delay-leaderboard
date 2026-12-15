@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { RouteEntry } from "@/lib/types";
 import type { CrossBorderRoute } from "@/lib/crossBorderRoutes";
 import {
+  getArrivals,
   getFullStationName,
   getReverseRoute,
   getRouteCompensation,
@@ -167,6 +168,11 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
             {r.rank !== null ? ` ${t("route.rankLine", { n: r.rank, total: all.leagueSize })}` : ""}
           </p>
           <NearTime rows={nearRows} from={r.from} to={r.to} lang={lang} />
+          {getArrivals().routes[r.slug] ? (
+            <Link href={`${route(lang, "arrive")}#${r.slug}`} className="more" prefetch={false}>
+              {t("by.open")} <Arrow />
+            </Link>
+          ) : null}
           <LiveBoard from={r.from} to={r.to} lang={lang} trainHrefs={liveSlugs} />
           <Figure
             avg={r.avg}
