@@ -1315,6 +1315,18 @@
    "abroad": true,
    "until": "2026-11"
   },
+  "berlin-hbf-wien-hbf": {
+   "from": "Berlin Hbf",
+   "to": "Wien Hbf",
+   "abroad": true,
+   "until": "2026-11"
+  },
+  "berlin-hbf-zuerich-hb": {
+   "from": "Berlin Hbf",
+   "to": "Zürich HB",
+   "abroad": true,
+   "until": "2026-11"
+  },
   "berlin-spandau-bielefeld-hbf": {
    "from": "Berlin-Spandau",
    "to": "Bielefeld Hbf",
@@ -1379,6 +1391,12 @@
    "from": "Dresden Hbf",
    "to": "Riesa",
    "until": "2026-10"
+  },
+  "dresden-hbf-wien-hbf": {
+   "from": "Dresden Hbf",
+   "to": "Wien Hbf",
+   "abroad": true,
+   "until": "2026-11"
   },
   "duesseldorf-hbf-augsburg-hbf": {
    "from": "Düsseldorf Hbf",
@@ -1522,21 +1540,9 @@
    "abroad": true,
    "until": "2026-09"
   },
-  "paris-est-karlsruhe-hbf": {
-   "from": "Paris Est",
-   "to": "Karlsruhe Hbf",
-   "abroad": true,
-   "until": "2026-11"
-  },
   "paris-est-mannheim-hbf": {
    "from": "Paris Est",
    "to": "Mannheim Hbf",
-   "abroad": true,
-   "until": "2026-09"
-  },
-  "paris-est-stuttgart-hbf": {
-   "from": "Paris Est",
-   "to": "Stuttgart Hbf",
    "abroad": true,
    "until": "2026-09"
   },
