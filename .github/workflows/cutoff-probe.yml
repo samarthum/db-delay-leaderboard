@@ -37,12 +37,13 @@ jobs:
         with:
           name: cutoff-probe
           path: probe-out/
-      - name: Results as annotations (artifact downloads are blocked where they are read)
-        run: python .github/probe/compact.py probe-out
-      - name: Why a push from here fails
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b probe-tmp && mkdir -p .github/probe/out && cp probe-out/months.json .github/probe/out/
-          git add .github/probe/out && git commit -qm "probe results"
-          git push origin HEAD:claude/project-thread-9zup5d 2> err.txt || { echo "::warning title=push::$(tr '\n' ' ' < err.txt)"; true; }
+      - name: Results as annotations, part 0
+        run: python .github/probe/compact.py probe-out 0
+      - name: Results as annotations, part 1
+        run: python .github/probe/compact.py probe-out 1
+      - name: Results as annotations, part 2
+        run: python .github/probe/compact.py probe-out 2
+      - name: Results as annotations, part 3
+        run: python .github/probe/compact.py probe-out 3
+      - name: Results as annotations, part 4
+        run: python .github/probe/compact.py probe-out 4
