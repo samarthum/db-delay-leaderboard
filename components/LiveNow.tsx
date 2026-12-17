@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { useLiveFeed } from "./useLiveFeed";
 import Link from "next/link";
 import { clockAfter, clockOf } from "@/lib/liveClock";
@@ -87,6 +87,8 @@ export function dayWord(stamp: string, lang: Lang, t: ReturnType<typeof makeT>):
 export function LiveNow({
   train,
   lang,
+  enabled,
+  loading,
   quiet = false,
   dest,
   origin,
@@ -98,6 +100,8 @@ export function LiveNow({
 }: {
   train: string;
   lang: Lang;
+  enabled: boolean;
+  loading?: ReactNode;
   quiet?: boolean;
   dest?: string;
   origin?: string;
@@ -108,7 +112,7 @@ export function LiveNow({
   whatNow?: boolean;
 }) {
   const t = makeT(lang),
-    { live: a, next, error } = useLiveAnswer(train);
+    { live: a, next, error } = useLiveAnswer(enabled ? train : null);
   useEffect(() => {
     publishLive(train, a);
     return () => publishLive(train, null);
@@ -125,7 +129,7 @@ export function LiveNow({
       </p>
     );
   if (!a) {
-    if (trainPage && !error) return <p className="train-loading" role="status">{t("check.loading")}</p>;
+    if (trainPage && !error) return loading;
     if ((!quiet && !trainPage) || !error || error === "disabled") return null;
     return (
       <p className="ln-next ln-quiet">{error === "unknown" ? t("live.none") : t("live.unavailable")}</p>

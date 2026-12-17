@@ -35,6 +35,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Keep the content change date until newer timetable data supersedes it.
   const release = "2026-12-15";
   const updated = (date: string) => date > release ? date : release;
+  // First export containing dated train history and the commute example.
+  const firstPaint = (date: string) => date > "2026-12-17" ? date : "2026-12-17";
   const entry = (path: (l: Lang) => string, lastModified = archiveDate) =>
     LANGS.map((l) => ({
       url: absoluteUrl(path(l)),
@@ -49,7 +51,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
   return [
     ...FRESH_PAGES.flatMap((key) => entry((l) => route(l, key), key === "home" || key === "trains" ? updated(freshDate) : freshDate)),
-    ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), ["alarm","change","work","arrive"].includes(key) ? updated(archiveDate) : archiveDate)),
+    ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), key === "work" ? firstPaint(archiveDate)
+      : ["alarm","change","arrive"].includes(key) ? updated(archiveDate) : archiveDate)),
     ...COMP_GUIDES.flatMap((g) => entry((l) => route(l, "compensation", g.slug[l]), archiveDate)),
     ...entry((l) => route(l, "compensation", CLAIM_FORM_SLUG[l]), archiveDate),
     ...entry((l) => route(l, "dticket", "ice-ic"), archiveDate),
@@ -58,7 +61,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug), updated(freshDate))),
     ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug), supportsCommute(r) ? updated(archiveDate) : archiveDate)),
     ...getCrossBorderRoutes().flatMap((r) => entry((l) => route(l, "route", r.slug), freshDate)),
-    ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l), updated(freshDate))),
+    ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l), firstPaint(freshDate))),
     ...getUnitSlugs("regional").flatMap((slug) => entry((l) => unitHref({ category: "regional", slug }, l), archiveDate)),
   ];
 }

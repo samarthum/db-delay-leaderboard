@@ -3,6 +3,7 @@ import type { Category, HistBin, UnitDetail } from "@/lib/types";
 import { LATEST_MONTH_MIN_RUNS, latestMonth, unitName, type SearchUnit } from "@/lib/searchCore";
 import {
   getPageStops,
+  getPageWeek,
   getLatePct,
   getMonthly,
   getRoutes,
@@ -53,7 +54,7 @@ import wnStyles from "../WhatNow.module.css";
 import { Columns, StopLine } from "../charts";
 import { BackLink, RememberPage, SaveButton, StickyTitle } from "../PageTools";
 import { TrainStopsProvider } from "../TrainStops";
-import { LiveNow } from "../LiveNow";
+import { FirstTrain } from "../FirstTrain";
 import { TripOrLive, TrainWeekHistory } from "../TripEnds";
 import { OwnStops } from "../OwnStops";
 import { dtForTrain, untilKey } from "@/lib/dticket";
@@ -63,7 +64,6 @@ import { categoryCopy, unitKind } from "../pageFormat";
 import { PageLd } from "../PageLd";
 import { FLIX_RIGHTS_ID, brandedTrainName, isFlixTrain } from "@/lib/flixtrain";
 import { TrainBell } from "../TrainBell";
-import { TrainAlertPanel } from "../DepartureAlerts";
 import { AlertSignup } from "@/components/AlertSignup";
 import { ALERTS_ACTION } from "@/lib/privacy";
 import cardStyles from "../search/SearchResult.module.css";
@@ -264,32 +264,24 @@ function TrainHead({
       {!isLine ? <DtNote name={name} origin={origin} dest={dest} lang={lang} /> : null}
       {!isLine ? (
         <>
-          <TrainAlertPanel train={name} lang={lang}>
-            <TripOrLive
-              train={name}
-              lang={lang}
-              changes={connectionStations(name)}
-              fallback={
-                quiet || hasLiveTrain(name) ? (
-                  <LiveNow
-                    train={name}
-                    lang={lang}
-                    quiet={quiet}
-                    dest={endsAbroad ? shortStation(dest) : undefined}
-                    origin={fOrigin ? undefined : shortStation(origin)}
-                    usualDest={shortStation(dest)}
-                    usualAvg={usualAvg}
-                    abroadUsualAvg={abroadDest?.avg}
-                    trainPage
-                    whatNow
-                  />
-                ) : null
-              }
-            />
-          </TrainAlertPanel>
+          <TripOrLive
+            train={name}
+            lang={lang}
+            trainPage
+            changes={connectionStations(name)}
+            live={liveName ? {
+              loading: <FirstTrain train={name} lang={lang} />,
+              dest: endsAbroad ? shortStation(dest) : undefined,
+              origin: fOrigin ? undefined : shortStation(origin),
+              usualDest: shortStation(dest), usualAvg, abroadUsualAvg: abroadDest?.avg,
+              whatNow: true,
+            } : undefined}
+            unavailable={quiet && !liveName}
+          />
           <OwnStops train={name} lang={lang} />
           <TrainWeekHistory
             train={name}
+            initial={getPageWeek(name)}
             from={shortStation(originShown)}
             to={shortStation(dest)}
             lang={lang}

@@ -30,6 +30,16 @@ and reported hidden or cancelled destination arrivals. Sort by forecast departur
 schedule. Return the full two-hour window for client-side walking time filtering. The ordinary route
 board retains its existing scheduled ordering and row limit. See `change-trains.md` for UI rules.
 
+## First train reading (17 December 2026)
+
+`FirstTrain` starts a single visible, whole-train request on a direct load. The public
+response can supply a brief text reading until the regular React view takes over.
+Usual timetable variants only size the loading area. They cannot establish a live delay.
+The handoff requires an identical URL, a visible document and an unexpired 15-second
+request budget. A tab switch before handoff clears the early reading. Segment URLs skip
+the early request entirely. The full view retains the existing visibility and polling rules.
+Test with `tests/e2e/train-first-paint.mjs` and `train-check.mjs`.
+
 ## Individual train checks (12 December 2026)
 
 - `useLiveFeed` shares a request only for identical URLs. While visible, it polls every minute with a

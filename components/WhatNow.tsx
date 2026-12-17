@@ -3,7 +3,7 @@
 import { pageview } from "@vercel/analytics";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { claimFormHref } from "@/lib/claimLink";
+import { claimFormHref, supportsDbClaim } from "@/lib/claimLink";
 import { getCompGuideById, type CompGuideId } from "@/lib/compGuides";
 import { liveColor } from "@/lib/colors";
 import { route, type Lang } from "@/lib/i18n";
@@ -47,7 +47,7 @@ export function tierOf(run: LiveRun): Tier | null {
   return d >= 120 ? "120" : d >= 60 ? "60" : d >= 20 ? "20" : null;
 }
 export const whatNowTier = (train: string, run: LiveRun): Tier | null =>
-  /^(FLX|WB)\s/i.test(train) ? null : tierOf(run);
+  supportsDbClaim(train) ? tierOf(run) : null;
 
 const KEY_OF: Record<string, string> = { "Frankfurt (Oder)": "Frankfurt" };
 const GUIDE: Record<Tier, CompGuideId | null> = {

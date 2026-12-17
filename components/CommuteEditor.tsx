@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { ArrivalRoute } from "@/lib/arriveBy";
+import type { ArrivalData, ArrivalRoute } from "@/lib/arriveBy";
 import { validPlan, type Commute, type Direction, type Plans } from "@/lib/commutePlan";
 import { route, type Lang } from "@/lib/i18n";
 import { parseTimeParam } from "@/lib/routePage";
@@ -14,9 +14,8 @@ import css from "./CommuteBoard.module.css";
 
 const weekdays = [0,1,2,3,4];
 
-export function CommuteEditor({lang,routes,month}: {lang:Lang; routes:ArrivalRoute[]; month:string}) {
+export function CommuteEditor({lang,routes,initial}: {lang:Lang; routes:ArrivalRoute[]; initial:ArrivalData}) {
   const t = makeT(lang), now = useClock();
-  const initial = routes.find(r => r.slug==="frankfurt-hbf-mannheim-hbf") ?? routes[0];
   const [plans,setPlans] = useState<Plans>({});
   const [drafts,setDrafts] = useState<Plans>({});
   const [dir,setDir] = useState<Direction>("out");
@@ -132,6 +131,6 @@ export function CommuteEditor({lang,routes,month}: {lang:Lang; routes:ArrivalRou
       </p>
     </form>
     <CommuteAlerts key={dir} dir={dir} lang={lang} plan={p} saved={plans[dir]} busy={busy} setBusy={setBusy}/>
-    {valid && now!==undefined && <CommuteBoard plan={p} pair={valid} now={now} month={month} lang={lang}/>}
+    {valid && <CommuteBoard plan={p} pair={valid} now={now} month={initial.month} initial={initial} lang={lang}/>}
   </>;
 }

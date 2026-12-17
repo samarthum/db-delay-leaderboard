@@ -1,6 +1,9 @@
 import { CLAIM_FORM_SLUG } from "./compGuides";
 import { route, type Lang } from "./i18n";
 
+// Never offer the DB form on FlixTrain or WESTbahn, including dated shortcuts.
+export const supportsDbClaim = (train: string) => !/^(FLX|WB)\s/i.test(train);
+
 /** The claim form page, filled in as far as a train page knows the trip: both stops, or just where the train ends.
  * Stamps are YYMMDDHHMM (api/live.js); date is YYYY-MM-DD. */
 export function claimFormHref(

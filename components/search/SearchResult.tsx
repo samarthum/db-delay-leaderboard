@@ -11,7 +11,6 @@ import { absoluteUrl, portraitPath, unitHref } from "@/lib/site";
 import { Arrow } from "../Arrow";
 import { foreignOrigin, shownOrigin } from "@/lib/origins";
 import { Figure } from "../Figure";
-import { LiveNow } from "../LiveNow";
 import { TripOrLive, TrainWeekHistory } from "../TripEnds";
 import { SaveButton } from "../PageTools";
 import { OwnStops } from "../OwnStops";
@@ -158,16 +157,12 @@ export function SearchResult({
           <TripOrLive
             train={name}
             lang={lang}
-            fallback={
-              <LiveNow
-                train={name}
-                lang={lang}
-                quiet
-                dest={abroadEnd ? shortStation(unit.dest) : undefined}
-                origin={fOrigin ? undefined : shortStation(unit.origin)}
-                usualAvg={unit.avg}
-              />
-            }
+            live={{
+              quiet: true,
+              dest: abroadEnd ? shortStation(unit.dest) : undefined,
+              origin: fOrigin ? undefined : shortStation(unit.origin),
+              usualAvg: unit.avg,
+            }}
           />
           <OwnStops train={name} lang={lang} />
           <TrainWeekHistory

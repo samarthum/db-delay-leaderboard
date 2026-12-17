@@ -21,11 +21,16 @@ const sitemap = [...new Set([...xml.matchAll(/<loc>(https:\/\/zugmonitor\.de[^<]
 // Limit submissions to new pages and pages linking to them in the matching export.
 // Repeat --linked=/path/ for localized equivalents. Always submit canonical URLs.
 const paths = process.argv.filter(a => a.startsWith("--linked=")).map(a => a.slice(9));
+const trainPages = process.argv.includes("--trains");
+if (trainPages && paths.length) throw new Error("Choose --trains or --linked, not both");
 const targets = new Set(paths.map(p => `https://${HOST}${p}`));
 for (const url of targets) {
   if (!sitemap.includes(url)) throw new Error(`Missing sitemap entry: ${url}`);
 }
-const urls = !paths.length ? sitemap : sitemap.filter(url => {
+// A change to the train template affects existing canonical pages in both
+// languages. Use the sitemap as the allowlist, never analytics or trip URLs.
+const urls = trainPages ? sitemap.filter(url => /^\/(?:de\/zug|train)\/[^/]+\/$/.test(new URL(url).pathname)
+  && !url.includes("?") && !url.includes("#")) : !paths.length ? sitemap : sitemap.filter(url => {
   if (targets.has(url)) return true;
   const file = path.join(ROOT, "out", new URL(url).pathname, "index.html");
   if (!fs.existsSync(file)) return false;

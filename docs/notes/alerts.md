@@ -93,7 +93,9 @@ Run `node tests/e2e/connection-watch.mjs` on a local export. Production checks u
 
 The bell always opens `#train-alert`. The English and German search tools send users to the
 same fragment on the matching train page. That panel consumes the currently visible DB reading,
-including a selected pair of stops. A static explanation and a link to the finder remain when
+including a selected pair of stops. Eligible departures show the setup action and the planned
+boarding time directly below the live result. The dated confirmation and permission step
+stay inside the disclosure. Instructions and a link to the finder remain when
 a departure is unavailable. The separate email form is still controlled by the Buttondown flag.
 On home only eligible saved trains get the shortcut. Recent views never trigger a permission prompt.
 

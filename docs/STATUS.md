@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated 15 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated 17 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -15,6 +15,22 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
   protected by Vercel Firewall rules on `/api/*`; data built offline with Python + DuckDB from monthly Parquet files; share images drawn at build time with satori + resvg + sharp (`scripts/og.mjs`).
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. Verified releases have standing approval (see `docs/RULES.md`).
+
+## Train history and first load (17 December 2026)
+
+The week ending 16 December covers 1,322 train numbers. Of 3,023 usable train-days,
+921 were recovered by checking complete stop sequences despite 52 missing archive hours.
+An independent review matched all 9,557 stops on the recovered runs. Five of seven
+days meet the coverage threshold. The coverage and freshness checks still apply to
+every scheduled refresh.
+
+The static train HTML includes the dated week where available. A direct visit can
+start the live request before React loads. The detailed timetable takes over the same
+request. With a stop pair the page waits for validation. A departure eligible for
+alerts has setup beside the scheduled time under the live reading. The commute planner
+exports a historical weekday example and checks the actual date on the device.
+See `docs/notes/data-pipeline.md`, `live-status.md` and `seo-aeo.md` in the same folder.
+Run `node tests/e2e/train-first-paint.mjs` after the build with the test server running.
 
 ## My commute (15 December 2026)
 

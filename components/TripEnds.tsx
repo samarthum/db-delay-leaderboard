@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { DepartureSource } from "./DepartureAlerts";
+import { useEffect, useState, type ComponentProps } from "react";
+import { DepartureSource, TrainAlertPanel } from "./DepartureAlerts";
 import { JourneyEnd } from "./JourneyEnd";
 import { LastWeek } from "./LastWeek";
+import type { PageWeek } from "@/lib/last7";
 import { useLiveFeed } from "./useLiveFeed";
 import { usePageStops, useStops } from "./TrainStops";
 import { publishLive } from "@/lib/liveShare";
@@ -16,8 +17,8 @@ import { countryOf, hasHistory, type RawStop, type StopsIndex } from "@/lib/rout
 import { shortStation } from "@/lib/routeSlug";
 import { tripFromUrl, tripQuery, type TripParams } from "@/lib/trip";
 import { RouteName } from "./Arrow";
-import { claimFormHref } from "@/lib/claimLink";
-import { clockAfter, clockOf, dayWord } from "./LiveNow";
+import { claimFormHref, supportsDbClaim } from "@/lib/claimLink";
+import { clockAfter, clockOf, dayWord, LiveNow } from "./LiveNow";
 import { TrackedLink } from "./WhatNow";
 import { Inbound, type InboundRun } from "./Inbound";
 
@@ -322,7 +323,8 @@ function TripEnds({ train, lang, trip, changes }: {
           </div>
         ))}
       </div>
-      {run && apiOn && apiOff && (run.on?.canc || run.off?.canc || (run.off?.live && (run.off.late ?? 0) >= 60)) ? (
+      {run && apiOn && apiOff && supportsDbClaim(train) &&
+        (run.on?.canc || run.off?.canc || (run.off?.live && (run.off.late ?? 0) >= 60)) ? (
         <p className="tr-claim">
           <TrackedLink
             name="trip-claimform"
@@ -344,24 +346,30 @@ function TripEnds({ train, lang, trip, changes }: {
   );
 }
 
-export function TripOrLive({ train, lang, fallback, changes = [] }: {
-  train: string; lang: Lang; fallback: ReactNode; changes?: string[];
+export function TripOrLive({ train, lang, live, changes = [], trainPage, unavailable }: {
+  train: string; lang: Lang; changes?: string[];
+  trainPage?: boolean; unavailable?: boolean;
+  live?: Omit<ComponentProps<typeof LiveNow>, "train" | "lang" | "enabled" | "trainPage">;
 }) {
   const { trip, valid } = useValidTrip(train);
-  if (trip === undefined || (trip && valid === null))
-    return <p className="train-loading" role="status">{makeT(lang)("check.loading")}</p>;
-  if (trip && valid)
-    return <TripEnds key={tripQuery(trip)} train={train} lang={lang} trip={trip} changes={changes} />;
+  // Keep the first reading mounted through hydration. Wait for the stop pair
+  // before subscribing so a shared trip never starts a second, whole-run feed.
+  const journey = trip && valid
+    ? <TripEnds key={tripQuery(trip)} train={train} lang={lang} trip={trip} changes={changes} />
+    : live ? <LiveNow train={train} lang={lang} trainPage={trainPage} {...live}
+        enabled={trip !== undefined && valid !== null} />
+    : unavailable ? <p className="ln-next ln-quiet">{makeT(lang)("live.none")}</p> : null;
   return (
     <>
-      {fallback}
-      {changes.length ? <ConnectionLink train={train} lang={lang} /> : null}
+      {trainPage ? <TrainAlertPanel train={train} lang={lang}>{journey}</TrainAlertPanel> : journey}
+      {changes.length && !valid ? <ConnectionLink train={train} lang={lang} /> : null}
     </>
   );
 }
 
 export function TrainWeekHistory({
   train,
+  initial,
   from,
   to,
   lang,
@@ -370,6 +378,7 @@ export function TrainWeekHistory({
   startsAbroad,
 }: {
   train: string;
+  initial?: PageWeek;
   from: string;
   to: string;
   lang: Lang;
@@ -378,14 +387,14 @@ export function TrainWeekHistory({
   startsAbroad: boolean;
 }) {
   const { trip, valid } = useValidTrip(train);
-  if (trip === undefined || valid === null) return null;
+  if (valid === null) return null;
   return trip && valid ? (
     <>
       <LastWeek key={tripQuery(trip)} train={train} trip={trip} lang={lang} compact />
       <p className="tr-scope">{makeT(lang)("trip.wholeTrain", { train, from, to })}</p>
     </>
   ) : (
-    <LastWeek key={train} train={train} lang={lang} origin={from} dest={to}
+    <LastWeek key={train} train={train} lang={lang} origin={from} dest={to} initial={initial}
       compact={compact} endsAbroad={endsAbroad} startsAbroad={startsAbroad} />
   );
 }

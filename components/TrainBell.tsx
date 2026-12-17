@@ -3,7 +3,7 @@
 import type { Lang } from "@/lib/i18n";
 import { makeT } from "@/lib/t";
 
-function BellIcon({ size = 20 }: { size?: number }) {
+export function BellIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path

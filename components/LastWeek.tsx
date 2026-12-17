@@ -11,10 +11,9 @@ import {
   weekdayOf,
   type Day,
   type End,
-  type TrainWeek,
-  type WeekIndex,
+  type PageWeek,
 } from "@/lib/last7";
-import { claimFormHref } from "@/lib/claimLink";
+import { claimFormHref, supportsDbClaim } from "@/lib/claimLink";
 import { shortStation } from "@/lib/routeSlug";
 import type { TripParams } from "@/lib/trip";
 import { makeT, type Key, type T } from "@/lib/t";
@@ -117,6 +116,7 @@ function Row({
 
 export function LastWeek({
   train,
+  initial,
   trip,
   compact = false,
   lang,
@@ -126,6 +126,7 @@ export function LastWeek({
   startsAbroad = false,
 }: {
   train: string;
+  initial?: PageWeek;
   trip?: TripParams;
   compact?: boolean;
   lang: Lang;
@@ -135,16 +136,14 @@ export function LastWeek({
   startsAbroad?: boolean;
 }) {
   const t = makeT(lang),
-    [data, setData] = useState<{ index: WeekIndex; week: TrainWeek | undefined } | null>(null),
-    [age, setAge] = useState(0);
+    [data, setData] = useState<PageWeek | undefined>(initial);
   useEffect(() => {
     let alive = true;
-    setData(null);
-    loadTrainWeek(train, trip).then(
+    if (initial) setData({ ...initial, age: daysSince(initial.index.asOf) });
+    loadTrainWeek(train, trip, initial).then(
       (r) => {
         if (alive && r) {
-          setData(r);
-          setAge(daysSince(r.index.asOf));
+          setData({ ...r, age: daysSince(r.index.asOf) });
         }
       },
       () => undefined,
@@ -152,8 +151,9 @@ export function LastWeek({
     return () => {
       alive = false;
     };
-  }, [train, trip]);
-  if (!data || age > 7) return null;
+  }, [train, trip, initial]);
+  if (!data || data.age > 7) return null;
+  const { age } = data;
   const stale = age > 3,
     { index, week } = data;
   const first = fmtDate(index.days[0], lang).replace(/\s\d{4}$/, ""),
@@ -222,7 +222,7 @@ export function LastWeek({
     if (x[3] && dest) other.push(t("wk.otherEnd", { day, st: shortStation(x[3]), usual: dest }));
   });
   // Days a rider to the train's last stop could claim for: 60+ min late there, or cancelled.
-  const claimDays = week.d && !trip
+  const claimDays = week.d && !trip && supportsDbClaim(train)
     ? index.days.filter((d, i) => {
         const c = week.c[i];
         if (c === "x") return true;

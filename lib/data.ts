@@ -13,7 +13,8 @@ import type {
   UnitDetail,
 } from "./types";
 import { shortStation } from "./routeSlug";
-import { decode, trainPageSlug, unitName, type RawUnit, type SearchUnit } from "./searchCore";
+import { decode, shardKey, trainPageSlug, unitName, type RawUnit, type SearchUnit } from "./searchCore";
+import { daysSince, type PageWeek, type TrainWeek, type WeekIndex } from "./last7";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const CATEGORY_DIR: Record<Category, string> = { longDistance: "trains", regional: "lines" };
@@ -200,7 +201,19 @@ const getForeignStopsRaw = memo(() => {
     return { stations: {}, trains: {} };
   }
 });
-const liveTrains = memo(() => readJson<Record<string, unknown>>("live-trains.json"));
+type TrainVariant = [string, string, string, string, string, string, number, number];
+const liveTrains = memo(() => readJson<Record<string, [...TrainVariant, TrainVariant[]?]>>("live-trains.json"));
+// A compact layout hint for today's run and overnight trains. Only the API
+// determines live availability, including any international extensions.
+export function trainWindows(name: string) {
+  const row = liveTrains()[name];
+  if (!row) return [];
+  return [row, ...(row[8] ?? [])].map(v => {
+    const [hour, minute] = v[2].split(":").map(Number);
+    const start = hour * 60 + minute;
+    return [start - 180, start + v[7] + 90, v[6]];
+  });
+}
 const liveStations = memo(() => readJson<Record<string, unknown>>("live-stations.json"));
 
 export const isForeignStation = (name: string) => getStopsRaw().foreign.includes(name);
@@ -361,6 +374,22 @@ export function getLast7AsOf(): string {
     if (l7.asOf && /^\d{4}-\d{2}-\d{2}$/.test(l7.asOf)) return `${l7.asOf}T12:00:00Z`;
   } catch {}
   return getStats().generatedAt;
+}
+
+// Read the same merged endpoints as the browser. Only this train's seven
+// cells go into the page, never the network index or intermediate calls.
+const weekFile = <T>(name: string): T => JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "public", "last7", name + ".json"), "utf8"),
+);
+const weekIndex = memo(() => weekFile<WeekIndex>("index"));
+const weekShards = new Map<string, Record<string, TrainWeek>>();
+export function getPageWeek(train: string): PageWeek | undefined {
+  const { asOf, days, shards, revision } = weekIndex();
+  if (!asOf || days.length !== 7) return;
+  const key = shardKey(train.split(" ")[1] ?? "");
+  if (shards.includes(key) && !weekShards.has(key))
+    weekShards.set(key, weekFile<Record<string, TrainWeek>>(key));
+  return { index: { asOf, days, revision }, week: weekShards.get(key)?.[train], age: daysSince(asOf) };
 }
 
 // copy-search merges the foreign timetable and history before the static export.

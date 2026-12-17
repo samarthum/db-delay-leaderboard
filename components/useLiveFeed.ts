@@ -15,6 +15,22 @@ type Feed = {
 // A board and its closest-train row can be on screen together. Share only exact URLs.
 // Forget failed readings immediately so an old forecast cannot be shared as current.
 const active = new Map<string, Feed>();
+
+declare global {
+  interface Window {
+    zmFirstTrain?: { url: string; controller: AbortController; response: Promise<Result | null>; started: number; release(): void };
+  }
+}
+
+function takeFirstLookup(url: string) {
+  const first = window.zmFirstTrain;
+  if (!first || first.url !== url) return;
+  delete window.zmFirstTrain;
+  first.release();
+  if (!first.controller.signal.aborted && Date.now() - first.started < 15_000) return first;
+  first.controller.abort();
+}
+
 function start(url: string, watch: boolean): Feed {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let updated = 0;
@@ -33,14 +49,16 @@ function start(url: string, watch: boolean): Feed {
     if (document.visibilityState === "hidden" && !feed.watchers) return;
     // Keep an open timetable intact during brief app switches (including the share sheet).
     if (feed.value && Date.now() - updated > 90_000) publish(null);
-    const controller = (request = new AbortController());
-    const limit = setTimeout(() => controller.abort(), 15000);
+    const first = takeFirstLookup(url);
+    const controller = (request = first?.controller ?? new AbortController());
+    const remaining = first ? 15_000 - (Date.now() - first.started) : 15_000;
+    const limit = setTimeout(() => controller.abort(), remaining);
     let value: Result;
     try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error();
-      value = await response.json();
-      if (typeof value?.ok !== "boolean") throw new Error();
+      const data = await (first?.response ?? fetch(url, { signal: controller.signal })
+        .then(response => response.ok ? response.json() : null));
+      if (typeof data?.ok !== "boolean") throw new Error();
+      value = data;
     } catch {
       value = { ok: false, error: "upstream" };
     } finally {

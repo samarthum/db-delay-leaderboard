@@ -94,6 +94,30 @@ def test_a_missing_plan_hour_next_to_a_run_end_is_a_hole():
     assert not last7.near_missing({last7.datetime(2026, 10, 28, 7)}, t, t + last7.timedelta(hours=3))
 
 
+def test_complete_plan_proves_both_ends_despite_nearby_missing_hour():
+    t = last7.datetime(2026, 10, 28, 10)
+    ride = "1234-2610281000-"
+    def stop(n, arr, dep):
+        return (ride + str(n), str(n), "Station " + str(n), t, "ICE", "10",
+                None if arr is None else t + timedelta(minutes=arr),
+                None if dep is None else t + timedelta(minutes=dep))
+
+    def gap(stops, changes=()):
+        return last7.compute_runs(stops, list(changes), fx.DAYS, {t - timedelta(hours=1)})[0]["gap"]
+
+    start, middle, end = stop(1, None, 0), stop(2, 20, 21), stop(3, 60, None)
+    assert not gap([start, middle, end])
+    assert gap([start, end])  # Missing intermediate plan
+    assert gap([middle, end])
+    assert gap([start, middle])
+    assert gap([stop(1, -1, 0), middle, end])
+    assert gap([start, middle, stop(3, 60, 61)])
+    assert gap([start, stop(2, 80, 81), end])
+    # A change-only stop beyond the apparent terminus overrides the plan.
+    change = dict(id=ride + "4", snap=t, arr_ct=t + timedelta(minutes=90))
+    assert gap([start, middle, end], [tuple(change.get(k) for k in last7.FCHG_COLS)])
+
+
 def test_verifier_agrees_and_catches_a_one_minute_change():
     ok = run(
         "tests/data/verify_last7.py", "--raw", str(RAW), "--json", str(OUT), "--names", str(NAMES), "--all"

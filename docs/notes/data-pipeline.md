@@ -193,8 +193,12 @@ with the numbers already on the site beats a stricter rule nobody else applies. 
   record but no plan record (not an extra stop; matched by ride id, such entries rarely name their train) numbered
   before the run's first departure or after its last arrival (still by stop NUMBER against the chosen ends' numbers:
   such a stop usually has no planned time; a missing row numbered 100+ therefore marks the day "?", the cautious side), or the run has no such end at all; or (b) a plan hour no
-  raw file holds within 2 h before the first or after the last planned stop (the real end may sit in that hour). A
-  hole between the ends does not matter: the ends are still measured, as in the monthly build. The per-day missing
+  raw file holds within 2 h before the first or after the last planned stop (the real end may sit in that hour).
+  Since 17 December 2026, (b) alone can be ruled out by the train's own plan. After deduplication
+  the stops must be numbered 1 through N in planned order, with at least two stops. The first
+  has only a departure, the last only an arrival, and all others have both in the plan itself.
+  A change record cannot supply the evidence. Case (a) still takes precedence.
+  A hole between the ends alone leaves both endpoints measurable as in the monthly build. The per-day missing
   plan hours are in `gaps`. A day with no run in the data is null, as the monthly build would also have nothing.
 - Known bias, the same as in the 11-month history (disclosed on "How we measure"): fchg holds an event only ~6 h, and
   fetch runs are often 8-11 h apart. A delay announced and over inside such a stretch is never seen; the stop keeps its

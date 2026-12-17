@@ -6,7 +6,7 @@ import { compareArrivals, type ArrivalData, type ArrivalRoute } from "@/lib/arri
 import { berlinMinute, dayStart, dbMinute, nextDeadline, optionsFor, steadyClock, validPlan, weekday,
   type Commute, type Direction, type Plans, type Service } from "@/lib/commutePlan";
 import { route, type Lang } from "@/lib/i18n";
-import { timeParam } from "@/lib/routePage";
+import { parseTimeParam, timeParam } from "@/lib/routePage";
 import { tripQuery } from "@/lib/trip";
 import { makeT } from "@/lib/t";
 import { RouteName, Arrow } from "./Arrow";
@@ -45,22 +45,26 @@ export function useClock() {
 
 type Feed = {ok:true; asOf:string; alternatives:Service[]} | {ok:false; error:string};
 
-export function CommuteBoard({lang, plan, pair, now, month, edit}: {
-  lang:Lang; plan:Commute; pair:ArrivalRoute; now:number; month:string; edit?:Direction;
+export function CommuteBoard({lang, plan, pair, now, month, edit, initial}: {
+  lang:Lang; plan:Commute; pair:ArrivalRoute; now:number | undefined; month:string; edit?:Direction; initial?:ArrivalData;
 }) {
   const t = makeT(lang);
-  const target = nextDeadline(plan,now);
+  // The static planner shows the weekday example for its default form.
+  // Only the device clock can turn it into a dated or live recommendation.
+  const target = now === undefined ? parseTimeParam(plan.time)! : nextDeadline(plan,now);
   const date = (m:number) => new Date(m*60000).toLocaleDateString(lang==="de"?"de-DE":"en-GB",
     { timeZone:"UTC", weekday:"short", month:"short", day:"numeric" });
-  const day = weekday(target) < 5 ? "week" : "weekend";
-  const previous = weekday(target-1440) < 5 ? "week" : "weekend";
-  const live = target - now <= 300;
-  const stable = steadyClock(Math.max(now,target-300),target);
+  const day = now === undefined || weekday(target) < 5 ? "week" : "weekend";
+  const previous = now === undefined || weekday(target-1440) < 5 ? "week" : "weekend";
+  const live = now !== undefined && target - now <= 300;
+  const stable = now === undefined || steadyClock(Math.max(now,target-300),target);
   const query = new URLSearchParams({from:pair.from,to:pair.to,commute:"1"});
   const feed = useLiveFeed<Feed>(live && stable ? "/api/live/?"+query : null);
   const [archive,setArchive] = useState<ArrivalData | null>(null);
   const [failed,setFailed] = useState("");
+  const preset = initial?.slug === pair.slug && initial.month === month ? initial : null;
   useEffect(() => {
+    if (preset) return;
     const c = new AbortController();
     fetch("/arrival-data/"+month+"-"+pair.slug+".json",{signal:c.signal})
       .then(async r => {
@@ -70,12 +74,12 @@ export function CommuteBoard({lang, plan, pair, now, month, edit}: {
         if (!c.signal.aborted) setArchive(data);
       }).catch(() => { if (!c.signal.aborted) setFailed(pair.slug); });
     return () => c.abort();
-  },[month,pair.slug]);
-  const data = archive?.slug===pair.slug ? archive : null;
-  const fresh = feed?.ok && Math.abs(dbMinute(feed.asOf)-now) <= 2;
-  const {first,backup} = optionsFor(fresh ? feed.alternatives : [],now,target,plan.walk);
+  },[month,pair.slug,preset]);
+  const data = preset ?? (archive?.slug===pair.slug && archive.month===month ? archive : null);
+  const fresh = now !== undefined && feed?.ok && Math.abs(dbMinute(feed.asOf)-now) <= 2;
+  const {first,backup} = now === undefined ? {} : optionsFor(fresh ? feed.alternatives : [],now,target,plan.walk);
   const past = !live && data && compareArrivals(data.rows,target%1440,day,true,previous)
-    .find(r => dayStart(target)+r.departure-plan.walk >= now);
+    .find(r => dayStart(target)+r.departure-plan.walk >= (now ?? 0));
   const example = past && dayStart(target)+past.departure-plan.walk;
   const trainLink = (train:string, trip?:Service["trip"]) => {
     const link = data?.links[train];
@@ -99,8 +103,8 @@ export function CommuteBoard({lang, plan, pair, now, month, edit}: {
       <h2><RouteName from={pair.from} to={pair.to} word={t("route.to")}/></h2>
       {edit && <Link href={route(lang,"work")+"#"+edit} prefetch={false}>{t("work.edit")}</Link>}
     </div>
-    <p>{t("work.next",{day:date(target),time:plan.time})}</p>
-    {!stable || (example && !steadyClock(example,target)) ? <p>{t("work.clock")}</p> : live ? <>
+    {now !== undefined && <p>{t("work.next",{day:date(target),time:plan.time})}</p>}
+    {!stable || (now !== undefined && example && !steadyClock(example,target)) ? <p>{t("work.clock")}</p> : live ? <>
       {!feed ? <p role="status">{t("check.loading")}</p> : !fresh ? <p role="status">{t("work.error")}</p> : <>
         {first ? <>
           {first.spare < 0 && <p>{t("work.noFit",{time:plan.time})}</p>}
@@ -117,7 +121,7 @@ export function CommuteBoard({lang, plan, pair, now, month, edit}: {
         <p>{dated(example,t("work.example",{time:timeParam(example)}))}</p>
         <p>{t("work.history",{time:plan.time,hit:past.hit,total:past.total})}</p>
       </div> : <p>{t("work.historyEmpty")}</p>}
-      <p className="basis">{t("work.later",{day:date(target-300),time:timeParam(target-300)})}</p>
+      {now !== undefined && <p className="basis">{t("work.later",{day:date(target-300),time:timeParam(target-300)})}</p>}
     </>}
     <div className={css.links}>
       <Link prefetch={false} href={route(lang,"route",pair.slug)}>{t("work.timetable")}</Link>

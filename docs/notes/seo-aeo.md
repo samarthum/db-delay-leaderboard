@@ -156,6 +156,18 @@ with the matching export. After production verification remove `--dry` once. Inc
 landing pages and their main-content referring pages. Never submit the personal stop parameters,
 the setup fragment, push endpoints or analytics paths. Both languages link back to the directory.
 
+## Weekly results in train HTML (17 December 2026)
+
+Use the already merged endpoints from `public/last7` for the static page. The client
+checks the index and reuses matching data by date and revision. Only a selected
+trip requests a calls file. The same destination checks, missing-day marks, measured
+counts and expiry rules apply. The live reading remains separate. The default weekday
+commute example also renders at build time.
+
+Run `node scripts/indexnow.mjs --live --dry --trains` to check the canonical train
+set after publishing. Omit `--dry` once for a train template change. Google discovery
+uses the existing sitemap and internal links. The 15 December title groups stay fixed.
+
 ## Live ICE title and description test (15 December 2026)
 
 The Search Console query sample ending 6 December includes many searches for an ICE number

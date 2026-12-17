@@ -12,9 +12,15 @@ export interface TrainWeek {
 export interface WeekIndex {
   asOf: string;
   days: string[];
+  revision?: string;
   gaps: Record<string, number[]>;
   shards: string[];
   calls?: string[];
+}
+export interface PageWeek {
+  index: Pick<WeekIndex, "asOf" | "days" | "revision">;
+  week?: TrainWeek;
+  age: number;
 }
 type StopDay = null | "?" | [string, End, End][];
 type CallShard = { asOf: string; trains: Record<string, StopDay[]> };
@@ -49,9 +55,12 @@ export function loadWeekIndex(): Promise<WeekIndex | null> {
 export async function loadTrainWeek(
   train: string,
   trip?: TripParams,
-): Promise<{ index: WeekIndex; week: TrainWeek | undefined } | null> {
+  initial?: PageWeek,
+): Promise<Omit<PageWeek, "age"> | null> {
   const index = await loadWeekIndex();
   if (!index) return null;
+  if (!trip && initial && index.revision && index.revision === initial.index.revision &&
+    index.asOf === initial.index.asOf) return initial;
   const key = shardKey(train.split(" ")[1] ?? "");
   if (trip) {
     if (!index.calls?.includes(key)) return { index, week: undefined };

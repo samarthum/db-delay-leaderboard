@@ -330,7 +330,8 @@ def compute_runs(plan, fchg, days, missing):
       coalesce(f.arr_cs = 'c', f.arr_clt is not null) arr_canc, coalesce(f.dep_cs = 'c', f.dep_clt is not null) dep_canc,
       coalesce(f.arr_ps = 'a', false) or coalesce(f.dep_ps = 'a', false) additional,
       coalesce(f.tl_t = 'e', false) or f.ref_type is not null or f.ref_number is not null replacement,
-      p.id is not null has_plan, regexp_extract(coalesce(p.id, f.id), '^(.*-\\d{10})-\\d+$', 1) ride,
+      p.id is not null has_plan, p.arr_pt is not null plan_arr, p.dep_pt is not null plan_dep,
+      regexp_extract(coalesce(p.id, f.id), '^(.*-\\d{10})-\\d+$', 1) ride,
       try_cast(split_part(coalesce(p.id, f.id), '-', -1) as integer) seq
     from p full outer join f on p.id = f.id""")
     in_scope = f"tt in ({', '.join(repr(t) for t in LONG_DISTANCE)}) and not replacement and ride <> ''"
@@ -341,6 +342,10 @@ def compute_runs(plan, fchg, days, missing):
         f"""
     create table runs as
     select ride, any_value(tt) tt, any_value(num) num,
+      count(*) >= 2 and list(seq order by ord) = range(1, count(*) + 1)
+        and bool_and(plan_arr = (seq > 1))
+        and count(*) filter (where plan_dep) = count(*) - 1 and not arg_max(plan_dep, ord)
+        as complete_plan,
       min(coalesce(dep_plan, arr_plan)) filter (where has_time) start_plan, max(coalesce(arr_plan, dep_plan)) filter (where has_time) end_plan,
       bool_and(arr_canc or dep_canc) filter (where has_time) all_canc,
       list({{'station': station, 'dp': date_diff('minute', dep_plan, dep_change),
@@ -362,13 +367,16 @@ def compute_runs(plan, fchg, days, missing):
             "end": end,
             "all_canc": bool(all_canc),
             "calls": calls or [],
+            # A missing archive hour near the run is only indirect evidence.
+            # A continuous plan from departure-only stop 1 to an arrival-only
+            # terminus proves both ends. Never ignore a contradictory change.
             "gap": (nf is not None and (dep is None or arr is None or nf < dep["seq"] or nl > arr["seq"]))
-            or near_missing(missing, start, end),
+            or (not complete_plan and near_missing(missing, start, end)),
             "dep": dep,
             "arr": arr,
         }
-        for ride, tt, num, start, end, all_canc, nf, nl, dep, arr, calls in con.execute(
-            "select ride, tt, num, start_plan, end_plan, all_canc, noplan_first, noplan_last, dep, arr, calls from runs left join holes using (ride) order by tt, num, start_plan, ride"
+        for ride, tt, num, start, end, all_canc, nf, nl, dep, arr, calls, complete_plan in con.execute(
+            "select ride, tt, num, start_plan, end_plan, all_canc, noplan_first, noplan_last, dep, arr, calls, complete_plan from runs left join holes using (ride) order by tt, num, start_plan, ride"
         ).fetchall()
     ]
 

@@ -111,6 +111,18 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Train history and mobile speed (17 December 2026)
+
+- Restored weekly history with complete timetable evidence, exported the week in both
+  languages, brought the live request forward and moved setup under the live departure.
+  The commute planner includes its first historical example in the HTML.
+- Watch the next scheduled archive checks. Missing upstream hours can still leave gaps.
+  Keep the live ICE split unchanged through 29 December. Record the 17 December
+  speed and history change for both groups. Separate mobile and desktop, German
+  and English, and compare the same train URLs across periods. Track setup, confirmed
+  activation and notification returns separately. A short lab test cannot show a ranking
+  change or measure how long every rider waits.
+
 ## Daily commutes (15 December 2026)
 
 Shipped My commute in both languages with separate outbound and return plans, station arrival

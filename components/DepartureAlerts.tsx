@@ -6,6 +6,7 @@ import { makeT } from "@/lib/t";
 import { clockOf } from "@/lib/liveClock";
 import { minutes } from "@/lib/alternatives";
 import { usePageStops } from "./TrainStops";
+import { BellIcon } from "./TrainBell";
 import { countAlert } from "@/lib/alertCounts";
 import { enableNotifications, getPushKey, needsHomeScreen, setWatch, startPush,
   supportsNotifications, useWatch } from "@/lib/connectionWatch";
@@ -112,9 +113,13 @@ export function TrainAlertPanel({lang,train,children}: Train & {children:ReactNo
       setOpen(e.currentTarget.open);
       if (e.currentTarget.open) countAlert("open");
     }}>
-      <summary>{t(active ? "push.on" : "alarm.title")}</summary>
+      <summary>
+        {d && <BellIcon size={18} />}
+        {t(active ? "push.on" : d && !watch ? "alarm.setup" : "alarm.title")}
+        {d && !active && <span className="num">{clockOf(d.departure)}</span>}
+      </summary>
       {d && date && <p><b>{t("depart.plan",{train,station:d.station,date,time:clockOf(d.departure)})}</b></p>}
-      <p>{t("depart.help")}</p>
+      {d && !watch && <p>{t("depart.help")}</p>}
       {d ? open && <Action key={d.station+d.departure} lang={lang} train={train} d={d} />
         : <p>{t("alarm.unavailable")}</p>}
       {!d && stops && stops.length > 1 && !active &&

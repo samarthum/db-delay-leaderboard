@@ -223,6 +223,7 @@ def main():
                 "xa": canc(c and c["csa"], c and c["clta"]),
                 "xd": canc(c and c["csd"], c and c["cltd"]),
                 "plan": p is not None,
+                "schedule": (bool(p and p["pa"]), bool(p and p["pd"])),
                 "extra": bool(c and "a" in (c["psa"], c["psd"])),
                 "repl": is_repl(c),
                 "unit": f"{tt} {num}",
@@ -254,14 +255,23 @@ def main():
             sorted((s for s in timed if s["pa"]), key=lambda s: (s["pa"], s["seq"])),
         )
         holes = holes_by_ride.get(ride, [])
-        flagged = (
+        ordered = sorted(timed, key=lambda x: (x["pa"] or x["pd"], x["seq"]))
+        n = len(ordered)
+        # Verify the plan itself, independently of any times on change rows.
+        entire = (
+            n >= 2 and n == len(lowest)
+            and all(s["seq"] == i and s["schedule"] == (i != 1, i != n)
+                    for i, s in enumerate(ordered, 1))
+        )
+        outside = (
             bool(holes)
             and (not deps or not arrs or min(holes) < deps[0]["seq"] or max(holes) > arrs[-1]["seq"])
-        ) or any(
+        )
+        flagged = outside or (not entire and any(
             (t0 - timedelta(hours=2) < h + timedelta(hours=1) and h < t0)
             or (t1 < h + timedelta(hours=1) and h <= t1 + timedelta(hours=2))
             for h in missing
-        )
+        ))
 
         def end_v(s, kind):
             if s is None:

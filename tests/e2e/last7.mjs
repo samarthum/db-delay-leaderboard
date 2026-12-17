@@ -10,10 +10,10 @@ const b = await chromium.launch({ ...LAUNCH, args: ['--font-render-hinting=none'
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 
-async function open(url, { w = 390, h = 844, week = 'full', mock = true, locale = 'en-GB' } = {}) {
+async function open(url, { w = 390, h = 844, week = 'full', mock = true, locale = 'en-GB', trains } = {}) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 900, hasTouch: w < 900, locale });
   await mockLive(ctx, 'late');
-  if (mock) await mockLast7(ctx, week);
+  if (mock) await mockLast7(ctx, week, trains);
   const p = await ctx.newPage();
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
@@ -76,6 +76,13 @@ try {
   { const p = await open(PAGE, { week: 'old' }); ok(await p.locator('.wk').count() === 0, 'page old (9 days): block hidden'); await close(p); }
   { const p = await open(PAGE, { week: 'full' }); const d = days(); const last = Number(d[6].slice(8, 10));
     ok(new RegExp(`\\b${last}\\b`).test(await text(p, '.wk-asof')), 'page: as-of shows the latest day'); await close(p); }
+
+  for (const [slug, name] of [['flx-1325','FLX 1325'],['wb-960','WB 960']]) {
+    const p = await open('/train/'+slug+'/', { week:'big', trains:[name] });
+    ok(await p.locator('.wk-claim, main a[href^="/compensation/"]').count() === 0,
+      name+' never offers the DB claim form for a long delay');
+    await close(p);
+  }
 
   // German, narrow phone and desktop.
   { const p = await open('/de/zug/ice-1541/', { w: 320, week: 'cancel', locale: 'de-DE' }); const wk = flat(await text(p, '.wk'));

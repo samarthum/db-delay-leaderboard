@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 
 const { stationKey, tripStops } = createRequire(import.meta.url)("../lib/tripStops.cjs");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -281,6 +282,7 @@ console.log(
       JSON.stringify({
         asOf: week.asOf,
         days: week.days,
+        revision: createHash("sha256").update(JSON.stringify(lShards)).digest("hex").slice(0, 16),
         gaps: week.gaps,
         shards: Object.keys(lShards).sort(),
         calls: Object.keys(callShards).sort(),
