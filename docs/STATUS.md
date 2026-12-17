@@ -212,6 +212,11 @@ The live-feed collector service (`docs/notes/live-and-international.md`) is stop
   9 Dec 2026 from the 12-month window + Rijden de Treinen; rerun `scripts/inbound.py --data-dir DIR --cache DIR` after
   each month-add, then `tests/data/verify_inbound.py` with the same folders; not in the monthly job).
 - Live lookups: 1,114 train numbers incl. variants per number (`data/live-trains.json`, rebuilt 2 Dec from Oct+Nov data; rerun `scripts/live_trains.py` after each month-add, it is not in the monthly job), 96 stations (`data/live-stations.json`).
+  Stale since DB's timetable change on 13 Dec 2026: comparing `data/last7.json` (10-16 Dec) with the list, about 218
+  train numbers ran from 13 Dec that never ran 10-12 Dec and are not in it (no live box for them), and about 150 listed
+  numbers that ran 10-12 Dec were not seen 13-16 Dec. Times that moved cannot be seen in `last7.json`. A plain rerun on
+  Nov+Dec keeps the old times as the main pattern (more runs), so rebuild with `--since 2026-12-13` (and `--min-runs 2`
+  if only 13-31 Dec is in the window, so Saturday-only trains stay); `tests/data/test_live_trains.py` shows both.
 - Trains from abroad: 154 real origins (`data/foreign-origins.json`), 130 matched in Transitous
   (`data/abroad-trips.json`); refreshed weekly (below).
 - Stops abroad: `data/foreign-stops.json` (316 trains / 255 stations from Transitous; weekly, GitHub Actions `abroad.yml`). History at stops abroad:
@@ -280,6 +285,7 @@ wholesale (see RULES).
 | `data/test_last7.py` | `scripts/last7.py` + `verify_last7.py` against a simulated raw-data tree (`data/last7_fixture.py`: 6-hourly fetches, DST change, a missed fetch, a lost plan hour, cancellations, replacement train) | Python deps only |
 | `data/verify_last7.py` | Independent recompute of `data/last7.json` from the raw files (regex + dicts; the daily job runs it) | raw files (`--raw`) |
 | `data/test_monthly.py` | The monthly refresh end to end on synthetic months (`data/monthly_fixture.py`): plan (incl. `--recompute`), pipeline, gate (incl. `--expect recompute`), verifiers, planted errors caught, the last-stop rule against a plain-Python third implementation, `types.json` (types add up, the ICE+IC pool is exactly ICE and IC and, with FLX in the fixture, smaller than the total; agrees with `compensation.json`; planted errors caught by the verifier and the gate, incl. a self-consistent ICE-only pool) (53 checks, ~2 min) | Python deps only |
+| `data/test_live_trains.py` | `scripts/live_trains.py` on a synthetic timetable change: the default build keeps the old times as the main pattern; `--since` keeps only the new ones, `--min-runs 2` keeps a Saturday-only train (11 checks, ~5 s) | duckdb only |
 | `data/verify_monthly.py` | Independent recompute of every history file family from the Parquet (the monthly job runs it) | `--parquet DIR` |
 | `data/compare_monthly.py` | `last7.py`'s per-run logic on a September 2026 week of raw files vs piebro's monthly file (the 11-month history's source): per-ride first/last-stop delays must agree 98%+ exactly (PR-only job in `last7.yml`) | Hugging Face (Actions), or `--raw` + `--monthly` |
 | `e2e/skew.mjs` | Version skew: a tab on build A taps links, search suggestions, tabs, menu, recent list after `out/` is swapped for build B; a hung soft navigation ends as a full load. Builds twice (~2-3 min), leaves `out/` as a test build | none (own server on :4612) |

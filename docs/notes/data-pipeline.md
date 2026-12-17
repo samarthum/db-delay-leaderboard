@@ -70,6 +70,8 @@ Source: monthly Parquet in `$GP_PARQUET` (piebro/deutsche-bahn-data, CC BY 4.0),
   train whose stop numbers run backwards on Wednesdays; also the job's first step). Log: `docs/notes/monthly-log.md`.
 - Not in the job: `live_trains.py` / `border_stations.py` (read the last two months; live lookups) and share images
   (drawn by the Vercel build).
+- After a timetable change, rebuild `live_trains.py` with `--since <change day>`: without it the old pattern wins on run
+  count (`tests/data/test_live_trains.py`).
 
 - Pages the refresh drops: the "Retired pages" workflow runs right after it and adds them to `data/retired.json`, so
   their addresses keep a noindex page (STATUS, "Automation"; `docs/notes/seo-aeo.md`). Nothing in this job changes.

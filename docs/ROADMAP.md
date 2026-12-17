@@ -263,6 +263,10 @@ out of analytics. Check actual iOS and Android delivery under battery restrictio
 - Fill the remaining trains from abroad faster (run `scripts/foreign_origins.mjs` on a weekday and a weekend day).
 - ~~Refresh history data monthly~~: done (`.github/workflows/monthly.yml`, Nov 2026). Open: also refresh
   `live_trains.py` (live lookups read the last two months; matters at the December timetable change).
+  Dec 2026: `live_trains.py --since/--min-runs` added for the 13 Dec timetable change. Still open: the rebuild itself.
+  This session cannot reach Hugging Face, and December's monthly file comes in early January. Owner's pick needed:
+  rebuild in early January from 13-31 Dec only (holiday weeks, `--min-runs 2`), in early February from 13 Dec-31 Jan,
+  or sooner from raw files on the owner's server (needs a raw-file reader for `live_trains.py`).
 - Check the Free-plan terms of the DB API Marketplace for public use.
 - "What now?" on the leg view (`TripEnds.tsx`, `?on=&off=`): not built; there the rider's own stops are known, so the
   tier could use the delay at their stop. Also on the search result card (regional trains): not built.

@@ -2,6 +2,7 @@
 
 import argparse, glob, json, os
 from collections import Counter
+from datetime import date
 import duckdb
 
 LONG = ("ICE", "IC", "EC", "ECE", "RJ", "RJX", "TGV", "FLX")
@@ -9,7 +10,7 @@ MIN_RUNS, MERGE_MIN = 3, 10
 minutes = lambda hhmm: (h := hhmm.split(":")) and int(h[0]) * 60 + int(h[1])
 
 
-def build(rows):
+def build(rows, min_runs=MIN_RUNS):
     by, per = {}, {}
     for tt, num, oe, onm, dep, de, dnm, arr, wd, mins in rows:
         by.setdefault((tt, num, oe, de), []).append((dep, onm, dnm, arr, wd, mins))
@@ -25,7 +26,7 @@ def build(rows):
                 if abs(minutes(r[0]) - minutes(anchor)) <= MERGE_MIN
                 and min(anchors, key=lambda x: abs(minutes(r[0]) - minutes(x))) == anchor
             ]
-            if len(grp) < MIN_RUNS:
+            if len(grp) < min_runs:
                 continue
             bits = 0
             for r in grp:
@@ -56,7 +57,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
     ap.add_argument("--out", default="data/live-trains.json")
+    # A timetable change (DB's runs from 13 Dec 2026) makes older runs wrong: --since keeps only runs that start on or
+    # after that day. --min-runs lowers the bar when the window is short (a weekend-only train runs 2-3 times in 3 weeks).
+    ap.add_argument("--since", help="only runs starting on or after this Berlin date (YYYY-MM-DD)")
+    ap.add_argument("--min-runs", type=int, default=MIN_RUNS)
     a = ap.parse_args()
+    since = date.fromisoformat(a.since) if a.since else None
+    since_sql = "and odp >= ?" if since else ""
     files = sorted(glob.glob(os.path.join(a.data_dir, "data-*.parquet")))[-2:]
     con = duckdb.connect()
     con.execute("set memory_limit='1200MB'; set preserve_insertion_order=false")
@@ -78,8 +85,9 @@ def main():
         min(dp) filter (where dp is not null) odp, arg_max(eva, seq) filter (where ap is not null) de, arg_max(name, seq) filter (where ap is not null) dnm, max(ap) dap
       from s group by 1, 2, 3)
     select tt, num, oe, onm, strftime(odp, '%H:%M') dep, de, dnm, strftime(dap, '%H:%M') arr, isodow(odp) wd, date_diff('minute', odp, dap) mins
-    from r where dap > odp and oe is not null and de is not null""").fetchall()
-    out = build(rows)
+    from r where dap > odp and oe is not null and de is not null {since_sql}""",
+        [since] if since else []).fetchall()
+    out = build(rows, a.min_runs)
     old = json.load(open(a.out)) if os.path.exists(a.out) else {}
     for k in json.load(open("data/abroad-trips.json")):
         if k in out and k in old:
@@ -91,7 +99,8 @@ def main():
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write("\n")
     print(
-        f"live trains: {len(out)} numbers, {sum(len(v[8]) for v in out.values() if len(v) > 8)} extra variants -> {a.out} ({os.path.getsize(a.out) / 1e3:.0f} kB)"
+        (f"since {since}, " if since else "")
+        + f"live trains: {len(out)} numbers, {sum(len(v[8]) for v in out.values() if len(v) > 8)} extra variants -> {a.out} ({os.path.getsize(a.out) / 1e3:.0f} kB)"
     )
 
 
