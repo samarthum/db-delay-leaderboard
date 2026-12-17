@@ -3,7 +3,7 @@ name: Route cutoff probe (temporary, branch only)
 on:
   push:
     branches: [claude/project-thread-9zup5d]
-    paths: [.github/workflows/cutoff-probe.yml, .github/probe/cutoff_probe.py]
+    paths: [.github/workflows/cutoff-probe.yml, .github/probe/*.py]
 permissions:
   contents: write
 jobs:
@@ -37,9 +37,12 @@ jobs:
         with:
           name: cutoff-probe
           path: probe-out/
-      - name: Commit the results to this branch (artifact downloads are blocked where they are read)
+      - name: Results as annotations (artifact downloads are blocked where they are read)
+        run: python .github/probe/compact.py probe-out
+      - name: Why a push from here fails
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p .github/probe/out && cp probe-out/* .github/probe/out/
-          git add .github/probe/out && git commit -m "probe results" && git push origin HEAD:claude/project-thread-9zup5d
+          git checkout -b probe-tmp && mkdir -p .github/probe/out && cp probe-out/months.json .github/probe/out/
+          git add .github/probe/out && git commit -qm "probe results"
+          git push origin HEAD:claude/project-thread-9zup5d 2> err.txt || { echo "::warning title=push::$(tr '\n' ' ' < err.txt)"; true; }
