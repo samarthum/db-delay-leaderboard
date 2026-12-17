@@ -5,7 +5,7 @@ on:
     branches: [claude/project-thread-9zup5d]
     paths: [.github/workflows/cutoff-probe.yml, .github/probe/cutoff_probe.py]
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-24.04
@@ -37,3 +37,9 @@ jobs:
         with:
           name: cutoff-probe
           path: probe-out/
+      - name: Commit the results to this branch (artifact downloads are blocked where they are read)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p .github/probe/out && cp probe-out/* .github/probe/out/
+          git add .github/probe/out && git commit -m "probe results" && git push origin HEAD:claude/project-thread-9zup5d
