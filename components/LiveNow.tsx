@@ -5,9 +5,10 @@ import { useLiveFeed } from "./useLiveFeed";
 import Link from "next/link";
 import { clockAfter, clockOf } from "@/lib/liveClock";
 import { DepartureSource } from "./DepartureAlerts";
+import { ArrivalTarget } from "./ArrivalTarget";
 import { JourneyEnd } from "./JourneyEnd";
 import { RunStops } from "./RunStops";
-import { fmt1 } from "@/lib/format";
+import { fmt1, fmtDate } from "@/lib/format";
 import { route, type Lang } from "@/lib/i18n";
 import { FLIX_RIGHTS_ID, isFlixTrain } from "@/lib/flixtrain";
 import { publishLive } from "@/lib/liveShare";
@@ -32,6 +33,7 @@ export interface LiveRun {
   arrPlatChanged?: boolean;
   abroadDest?: boolean;
   asOf?: string;
+  upcoming?: string;
   abroad?: { from: string | null; pd: string; late: number | null; live: boolean; canc: boolean } | null;
   borderUnknown?: boolean;
   inbound?: InboundRun | null;
@@ -39,6 +41,7 @@ export interface LiveRun {
 export interface NextRun {
   pd: string;
   liveFrom: string;
+  estimated?: boolean;
 }
 type Answer =
   | { ok: true; from: string; to: string; run: LiveRun | null; next?: NextRun | null }
@@ -120,12 +123,12 @@ export function LiveNow({
   if (!a && next)
     return (
       <p className="ln-next" aria-label={t("live.now.title")}>
-        {t("live.next", {
+        {t(next.next.estimated ? "train.expectedRun" : "live.next", {
           day: dayWord(next.next.pd, lang, t),
           time: clockOf(next.next.pd),
           from: next.from,
         })}{" "}
-        <span>{t("live.next.when", { time: clockOf(next.next.liveFrom) })}</span>
+        <span>{t(next.next.estimated ? "train.liveTime" : "live.next.when", { time: clockOf(next.next.liveFrom) })}</span>
       </p>
     );
   if (!a) {
@@ -138,6 +141,7 @@ export function LiveNow({
   const { run, from, to } = a,
     wn = whatNow && whatNowTier(train, run) !== null,
     arrivalMissing = !run.pa ? t("live.arrUnknown") : run.arrLive === false ? t("trip.liveNone") : undefined;
+  const departureDate = `20${run.pd.slice(0, 2)}-${run.pd.slice(2, 4)}-${run.pd.slice(4, 6)}`;
   const ab = run.abroad?.from ? run.abroad : null;
   const abText = ab
     ? t(
@@ -183,7 +187,7 @@ export function LiveNow({
     <section className="livenow" aria-label={t("live.now.title")} data-state={run.state}>
       <p className="ln-head">
         <span className="ln-dot" aria-hidden="true" />
-        {t("live.now.title")}
+        {trainPage ? fmtDate(departureDate, lang) : t("live.now.title")}
       </p>
       {run.inbound && run.state !== "running" && run.state !== "arrived" ? (
         <Inbound
@@ -206,6 +210,7 @@ export function LiveNow({
             unavailable={arrivalMissing} />
         ) : null}
       </div>
+      {trainPage && run.upcoming && <p className="ln-beyond">{t("check.upcoming")} · {run.upcoming}</p>}
       {origin && origin !== from && !run.abroad ? (
         <p className="ln-beyond">{t("live.startsHere", { from, origin })}</p>
       ) : null}
@@ -228,6 +233,9 @@ export function LiveNow({
         {t("live.now.src", { time: run.asOf ? clockOf(run.asOf) : "" })}
         {ab || run.abroadDest ? ` ${t("live.abroad.src")}` : ""}
       </p>
+      {trainPage && run.asOf && run.pa && !run.borderUnknown && !run.canc && run.state !== "arrived" &&
+        <ArrivalTarget key={run.pd + to} lang={lang} from={from} to={to} planned={run.pa}
+          late={run.arrLive === false ? null : run.lateArr ?? null} cancelled={run.arrCanc} />}
       {trainPage && run.asOf && !run.borderUnknown && !run.canc && run.late != null &&
         <DepartureSource station={from}
           departure={run.pd} asOf={run.asOf} late={run.late} />}

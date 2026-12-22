@@ -140,6 +140,39 @@ previous route's results for the new selection.
 - Python `%` formatting breaks when a label contains `%`; use f-strings in check scripts.
 - A pipe to tail/head hides the real exit code: when a step prints failure words, re-run it unpiped.
 
+## Recurring domestic plans (22 December 2026)
+
+The twice-daily last7 job reuses the same DB Timetables archive and service-week date.
+Keep the three files together when refreshing manually. From the repository root, with the
+raw download in `$RAW`, the verified new week in `$WEEK` and the Python requirements installed, run
+
+```sh
+python3 tests/data/test_service_plans.py
+python3 scripts/service_plans.py --week "$WEEK" --raw "$RAW" --previous data/service-plans.json --out "$PLANS"
+python3 tests/data/verify_service_plans.py --raw "$RAW" --json "$PLANS"
+cp "$WEEK" data/last7.json
+cp "$PLANS" data/service-plans.json
+node scripts/retired.mjs --since '1 second ago' --commit HEAD
+node tests/unit/retired.mjs --no-out
+node tests/unit/service-plans.mjs
+```
+
+Set `$PLANS` to a new temporary filename. The weekly checks below must also pass before replacing files.
+
+- A service needs three distinct starts in the last seven service days on the same pair of endpoints.
+  Take the latest complete plan for the most frequent pair. Repeated endpoint variants carry weekday
+  bits and wall minutes from the service date, including minutes beyond midnight. A one-day diversion
+  cannot change the headline. Exclude ambiguous runs, incomplete station sequences and international
+  anchors handled separately. Hidden arrivals or departures stay unavailable for passenger selection.
+- The builder uses DuckDB and lxml. An independent PyArrow and ElementTree pass compares the whole file.
+  A date regression, fewer than 400 plans, loss of more than 30% of the previous train set or growth above
+  50% stops publication. Review warnings for large shifts and newly encountered hub identifiers.
+  A failed workflow leaves the previous files in place. Check archive completeness and XML fields
+  before relaxing any thresholds.
+- `lib/servicePlans.cjs` applies the result to live windows and stop lists. Existing history is joined on
+  station name. Never infer measurements for a new stop. The monthly files and historical route examples
+  remain separate. Verify the weekly and timetable dates agree when diagnosing stale results.
+
 ## Last 7 days (scripts/last7.py -> data/last7.json, daily)
 Per long-distance train number and service day: departure delay at the first German stop, arrival delay at the last
 German stop, cancelled, or no data. Shown on every train page and search card (`components/LastWeek.tsx`). Runs daily in

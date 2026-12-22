@@ -170,7 +170,7 @@ function WholeTrainRow({ r, lang, live, saved }: { saved:boolean; r: Row; lang: 
   const sub = a
     ? t("yt.today", { time: clockOf(a.run.pd), from: nb(a.from) })
     : next
-      ? t("yt.next", { day: dayWord(next.next.pd, lang, t), time: clockOf(next.next.pd) })
+      ? t(next.next.estimated ? "train.possible" : "yt.next", { day: dayWord(next.next.pd, lang, t), time: clockOf(next.next.pd) })
       : r.sub;
   return (
     <li>

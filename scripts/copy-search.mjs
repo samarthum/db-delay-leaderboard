@@ -92,6 +92,9 @@ for (const name of await fs.readdir(FROM)) {
 }
 console.log(`search: ${files} files, ${(bytes / 1e6).toFixed(1)} MB copied to public/search`);
 
+const { servicePlans } = createRequire(import.meta.url)("../lib/servicePlans.cjs");
+const plans = servicePlans(JSON.parse(readFileSync(path.join(ROOT, "data/service-plans.json"), "utf8")),
+  JSON.parse(readFileSync(path.join(ROOT, "data/live-stations.json"), "utf8")));
 const ORIGINS = readJsonOpt(
   "data/foreign-origins.json",
   {},
@@ -99,7 +102,7 @@ const ORIGINS = readJsonOpt(
 );
 
 try {
-  const stops = JSON.parse(await fs.readFile(path.join(ROOT, "data", "stops.json"), "utf8"));
+  const stops = plans.stops(JSON.parse(await fs.readFile(path.join(ROOT, "data", "stops.json"), "utf8")));
   for (const tr of stops.trains) {
     const o = ORIGINS[`${tr[0]} ${tr[1]}`];
     if (!o) continue;
@@ -198,6 +201,12 @@ for (const name of shards.sort()) {
       Math.round(avg * 10) / 10,
     ]);
   }
+}
+const directory = new Map(trains.filter(t => t[2] === 0).map(t => [t[0] + " " + t[1], t]));
+for (const [name, row] of Object.entries(plans.trains)) {
+  const t = directory.get(name);
+  if (t) { t[5] = row[1]; t[6] = row[4]; }
+  else trains.push([...name.split(" "), 0, null, 0, row[1], row[4], name.toLowerCase().replace(" ", "-")]);
 }
 trains.sort((a, b) => b[4] - a[4]);
 const byStation = new Map();

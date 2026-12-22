@@ -8,6 +8,15 @@ and eligible route pages link there. Route and deadline presets use a fragment, 
 from analytics. Keep personal variants out of the sitemap and IndexNow. Check the linked
 set with `node scripts/indexnow.mjs --dry --linked=/de/pendeln/ --linked=/commute/`.
 
+## Timetable pages (22 December 2026)
+
+Verified schedules use the existing train URL, including returning services. Initial HTML includes
+the observed service date and the endpoints. Timetable-only services use the directory and normal
+language alternates, with no synthetic monthly average. A dropped URL goes back to the retired list
+unless history still supports it. Check `node scripts/indexnow.mjs --dry --trains` before submitting
+the published set. Google recrawl requests are separate. Compare fixed query and page cohorts after
+recrawling and keep all Search Console exports outside the repository.
+
 ## What is in place
 | Piece | Where | Notes |
 | --- | --- | --- |

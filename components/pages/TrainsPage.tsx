@@ -93,9 +93,9 @@ export function TrainsPage({ lang }: { lang: Lang }) {
                           {row.origin} → {row.dest}
                         </Link>
                       </td>
-                      <td className="num" style={{ textAlign: "right", color: delayColor(row.avg) }}>
+                      <td className="num" style={{ textAlign: "right", color: row.avg === null ? undefined : delayColor(row.avg) }}>
                         <Link href={href} prefetch={false}>
-                          <b>{t("list.avg", { x: fmt1(Math.max(0, row.avg), lang) })}</b>
+                          {row.avg === null ? "–" : <b>{t("list.avg", { x: fmt1(Math.max(0, row.avg), lang) })}</b>}
                         </Link>
                       </td>
                     </tr>

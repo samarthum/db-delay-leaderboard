@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { servicePlans as hydrate } from "./servicePlans.cjs";
 import path from "node:path";
 import type {
   Category,
@@ -109,9 +110,17 @@ const fullSlugs = memo(() => ({
 }));
 export const hasFullUnit = (category: Category, slug: string) => fullSlugs()[category].has(slug);
 
+export interface ScheduledTrain {
+  type: string;
+  num: string;
+  origin: string;
+  dest: string;
+  scheduleOnly: true;
+}
+
 const loadSearchShards = memo(() => {
   const full = new Set(getUnitSlugs("longDistance")),
-    bySlug = new Map<string, SearchUnit>(),
+    bySlug = new Map<string, SearchUnit | ScheduledTrain>(),
     slugByName = new Map<string, string>(),
     lateBySlug = new Map<string, number>();
   const dir = path.join(DATA_DIR, "search");
@@ -125,6 +134,13 @@ const loadSearchShards = memo(() => {
       slugByName.set(unitName(u), slug);
       if (!full.has(slug) && !bySlug.has(slug)) bySlug.set(slug, u);
     }
+  }
+  for (const [name, row] of Object.entries(servicePlans().trains)) {
+    if (slugByName.has(name)) continue;
+    const [type, num] = name.split(" "), slug = name.toLowerCase().replace(" ", "-");
+    if (full.has(slug) || bySlug.has(slug)) continue;
+    slugByName.set(name, slug);
+    bySlug.set(slug, { type, num, origin: row[1], dest: row[4], scheduleOnly: true });
   }
   return { bySlug, slugByName, lateBySlug, allSlugs: [...new Set([...full, ...bySlug.keys()])].sort() };
 });
@@ -194,7 +210,8 @@ interface StopsRaw {
     ][],
   ][];
 }
-const getStopsRaw = memo(() => readJson<StopsRaw>("stops.json"));
+const historicalStops = memo(() => readJson<StopsRaw>("stops.json"));
+const getStopsRaw = memo(() => servicePlans().stops(historicalStops()));
 const getForeignStopsRaw = memo(() => {
   try {
     return readJson<unknown>("foreign-stops.json");
@@ -203,7 +220,18 @@ const getForeignStopsRaw = memo(() => {
   }
 });
 type TrainVariant = [string, string, string, string, string, string, number, number];
-const liveTrains = memo(() => readJson<Record<string, [...TrainVariant, TrainVariant[]?]>>("live-trains.json"));
+type LiveRows = Record<string, [...TrainVariant, TrainVariant[]?]>;
+const servicePlans = memo(() => {
+  const doc = readJson<{ trains: Record<string, { date: string }> }>("service-plans.json");
+  const plans = hydrate(doc, readJson("live-stations.json"));
+  return { ...plans, dates: doc.trains };
+});
+export function recentPlan(name: string) {
+  const plans = servicePlans(), row = plans.trains[name];
+  if (!row) return null;
+  return { date: plans.dates[name].date, from: row[1], to: row[4], dep: row[2], arr: row[5], overnight: row[5] < row[2] };
+}
+const liveTrains = memo(() => ({ ...readJson<LiveRows>("live-trains.json"), ...servicePlans().trains }));
 // A compact layout hint for today's run and overnight trains. Only the API
 // determines live availability, including any international extensions.
 export function trainWindows(name: string) {
@@ -289,7 +317,7 @@ export interface TrainSegment {
 }
 const trainSegments = memo(() => {
   const map = new Map<string, TrainSegment[]>(),
-    raw = getStopsRaw();
+    raw = historicalStops();
   for (const tr of raw.trains) {
     const segs: TrainSegment[] = [];
     let cur: TrainSegment | null = null;
@@ -312,7 +340,7 @@ export interface TrainDirectoryRow {
   slug: string;
   origin: string;
   dest: string;
-  avg: number;
+  avg: number | null;
   measured: number;
 }
 export const getAllLongDistanceTrains = memo(() => {
@@ -341,17 +369,21 @@ export const getAllLongDistanceTrains = memo(() => {
         slug,
         origin: shortStation(fo[name]?.[0] ?? u.origin),
         dest: shortStation(u.dest),
-        avg: u.avg,
-        measured: u.measured,
+        avg: "scheduleOnly" in u ? null : u.avg,
+        measured: "scheduleOnly" in u ? 0 : u.measured,
       });
     }
+  for (const row of bySlug.values()) {
+    const plan = recentPlan(row.name);
+    if (plan) { row.origin = plan.from; row.dest = plan.to; }
+  }
   return [...bySlug.values()].sort(
     (a, b) => a.type.localeCompare(b.type) || Number(a.num) - Number(b.num) || a.num.localeCompare(b.num),
   );
 });
 
 /** Every FlixTrain (type FLX) train in the directory, by number: the list on the FlixTrain hub. */
-export const getFlixTrains = memo(() => getAllLongDistanceTrains().filter((t) => t.type === "FLX"));
+export const getFlixTrains = memo(() => getAllLongDistanceTrains().filter((t): t is TrainDirectoryRow & { avg: number } => t.type === "FLX" && t.avg !== null));
 
 const trainsByStation = memo(() => {
   const map = new Map<string, TrainDirectoryRow[]>(),

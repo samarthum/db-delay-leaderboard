@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 import { DepartureSource, TrainAlertPanel } from "./DepartureAlerts";
+import { ArrivalTarget } from "./ArrivalTarget";
 import { JourneyEnd } from "./JourneyEnd";
 import { LastWeek } from "./LastWeek";
 import type { PageWeek } from "@/lib/last7";
@@ -30,6 +31,7 @@ export interface TripEnd {
   plat: string | null;
   platChanged: boolean;
   src: "db" | "transitous";
+  forecast?: boolean;
 }
 type TripAnswer =
   | {
@@ -44,7 +46,7 @@ type TripAnswer =
         abroad: boolean;
         inbound?: InboundRun | null;
       } | null;
-      next?: { pd: string; liveFrom: string; daysKnown?: boolean } | null;
+      next?: { pd: string; liveFrom: string; estimated?: boolean; daysKnown?: boolean } | null;
     }
   | { ok: false; error: string };
 
@@ -272,7 +274,7 @@ function TripEnds({ train, lang, trip, changes }: {
       {!reading && ans?.ok ? (
         <p className="tr-when">
           {next?.daysKnown
-            ? t("trip.liveNext", {
+            ? t(next.estimated ? "train.possibleLeg" : "trip.liveNext", {
                 day: dayWord(next.pd, lang, t),
                 time: clockOf(next.pd),
                 from: clockOf(next.liveFrom),
@@ -300,6 +302,10 @@ function TripEnds({ train, lang, trip, changes }: {
           {credits.join(" · ")}
         </p>
       ) : null}
+      {onTrainPage && apiOn && apiOff && run?.off && !run.on?.canc &&
+        <ArrivalTarget key={run.off.pt} lang={lang} from={shortStation(apiOn)} to={shortStation(apiOff)}
+          planned={run.off.pt} cancelled={run.off.canc}
+          late={run.off.live && (run.off.src !== "db" || run.off.forecast) ? run.off.late : null} />}
       {onTrainPage && apiOn && apiOff && run?.on?.src === "db" && !run.on.canc && run.on.late != null &&
         <DepartureSource station={apiOn} off={apiOff}
           departure={run.on.pt} asOf={run.asOf} late={run.on.late} />}

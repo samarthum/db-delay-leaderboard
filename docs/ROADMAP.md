@@ -232,7 +232,17 @@ out of analytics. Check actual iOS and Android delivery under battery restrictio
 - Still open: matching international stop boards and weekly records for foreign stops, and
   showing how often the domestic feed yields a complete timetable.
 
+### 22 December 2026
+
+- Daily domestic plans, the two Berlin Hbf boards, dated stop lists, returning trains and
+  arrival targets are included in this release. See `docs/notes/data-pipeline.md` for the
+  three-date inclusion rule and independent verification.
+
 ## Next (owner picks the order)
+- Compare named train searches, last crawl dates, canonical selections and indexed coverage on
+  30 December. Check the refreshed service cohort separately. Keep Search Console exports private.
+- Extend the verified timetable to trains crossing the border when both ends can be checked.
+  Investigate incomplete archives before lowering the current three-date rule.
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
 2. **Email notifications** remain separate from one-trip and commute Web Push.
@@ -272,8 +282,8 @@ out of analytics. Check actual iOS and Android delivery under battery restrictio
 - ~~Voice search: decide whether to fix or remove~~: removed (switched off, unused).
 - ~~Live: compare today's delay with the usual ("+12 now; usually +7 at this point").~~ (done in `LiveNow`, item 18)
 - Fill the remaining trains from abroad faster (run `scripts/foreign_origins.mjs` on a weekday and a weekend day).
-- ~~Refresh history data monthly~~: done (`.github/workflows/monthly.yml`, Nov 2026). Open: also refresh
-  `live_trains.py` (live lookups read the last two months; matters at the December timetable change).
+- History refreshes monthly and qualifying domestic schedules refresh daily. The monthly fallback
+  still needs a manual rebuild for uncovered and international trains. Check border anchors before automating it.
 - Check the Free-plan terms of the DB API Marketplace for public use.
 - "What now?" on the leg view (`TripEnds.tsx`, `?on=&off=`): not built; there the rider's own stops are known, so the
   tier could use the delay at their stop. Also on the search result card (regional trains): not built.

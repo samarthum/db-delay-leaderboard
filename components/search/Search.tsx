@@ -386,6 +386,10 @@ export function Search({
       commit({ q: s.station.name, u: null, s: s.station.name, r: false }, "push");
     } else {
       const name = unitName(s.train);
+      if (s.train.kind === 0 && !s.train.measured) {
+        softGo(router, route(lang, "train", s.train.key));
+        return;
+      }
       setText(name);
       commit({ q: name, u: s.train.kind === 0 ? null : s.train.key, s: null, r: false }, "push");
     }
@@ -500,7 +504,12 @@ export function Search({
         : pickByKey(ready.matches, applied.u)
       : null;
   const targetSlug = shown ? trainPageSlug(shown) : null;
-  const pageHref =
+  // Timetable-only services don't have monthly measurement shards yet.
+  const scheduled = ready && !applied.r && !applied.s && ready.parsed.num &&
+    ta?.trains.find(r => !r.measured && r.kind === 0 && r.num === ready.parsed.num &&
+      (ready.parsed.type === r.type || (!ready.parsed.type && !ready.matches.length &&
+        ta.trains.filter(x => x.num === r.num).length === 1)));
+  const pageHref = scheduled ? route(lang, "train", scheduled.key) + tripQuery(applied.trip) :
     shown && targetSlug && !ready?.typeNote
       ? unitHref({ category: shown.kind === 0 ? "longDistance" : "regional", slug: targetSlug }, lang) +
         tripQuery(applied.trip)
@@ -1062,7 +1071,7 @@ function Groups({
                     <span
                       className={styles.optRoute}
                     >{`${shortStation(s.train.origin)} ${s.train.kind === 1 ? "↔" : "→"} ${shortStation(s.train.dest)}`}</span>
-                    <span
+                    {!!s.train.measured && <span
                       className={styles.optStat}
                       style={{
                         color: s.train.avg === null ? lateShareColor(s.train.late) : delayColor(s.train.avg),
@@ -1076,7 +1085,7 @@ function Groups({
                       {s.train.avg === null
                         ? t("sug.late", { pct: statText(s.train, lang) })
                         : t("list.avg", { x: statText(s.train, lang) })}
-                    </span>
+                    </span>}
                   </>
                 ),
               ),
@@ -1134,14 +1143,14 @@ function StationView({
                 <span
                   className={`${styles.optRoute} ${styles.optWrap}`}
                 >{`${shortStation(tr.origin)} → ${shortStation(tr.dest)}`}</span>
-                <span
+                {!!tr.measured && <span
                   className={styles.optStat}
                   style={{ color: tr.avg === null ? lateShareColor(tr.late) : delayColor(tr.avg) }}
                 >
                   {tr.avg === null
                     ? t("st.late", { pct: fmtShare(tr.late, lang) })
                     : t("list.avg", { x: fmt1(Math.max(0, tr.avg), lang) })}
-                </span>
+                </span>}
               </button>
             </div>
           ))}

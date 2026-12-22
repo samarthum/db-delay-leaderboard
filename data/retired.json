@@ -288,12 +288,6 @@
    "to": "Nürnberg Hbf",
    "until": "2026-10"
   },
-  "ic-2081": {
-   "name": "IC 2081",
-   "from": "Nürnberg Hbf",
-   "to": "München Hbf",
-   "until": "2026-10"
-  },
   "ic-2340": {
    "name": "IC 2340",
    "from": "Wuppertal Hbf",
@@ -474,18 +468,6 @@
    "to": "München Hbf",
    "until": "2026-10"
   },
-  "ice-1030": {
-   "name": "ICE 1030",
-   "from": "Köln Hbf",
-   "to": "Hamburg-Altona",
-   "until": "2026-10"
-  },
-  "ice-1031": {
-   "name": "ICE 1031",
-   "from": "Hamburg-Altona",
-   "to": "Köln Hbf",
-   "until": "2026-10"
-  },
   "ice-1034": {
    "name": "ICE 1034",
    "from": "Saarbrücken Hbf",
@@ -522,34 +504,10 @@
    "to": "Stuttgart Hbf",
    "until": "2026-10"
   },
-  "ice-1075": {
-   "name": "ICE 1075",
-   "from": "Stralsund Hbf",
-   "to": "Berlin Gesundbrunnen",
-   "until": "2026-10"
-  },
-  "ice-1076": {
-   "name": "ICE 1076",
-   "from": "Berlin Gesundbrunnen",
-   "to": "Stralsund Hbf",
-   "until": "2026-10"
-  },
-  "ice-1088": {
-   "name": "ICE 1088",
-   "from": "Frankfurt (Main) Hbf",
-   "to": "Kiel Hbf",
-   "until": "2026-10"
-  },
   "ice-1118": {
    "name": "ICE 1118",
    "from": "Stuttgart Hbf",
    "to": "Wiesbaden Hbf",
-   "until": "2026-10"
-  },
-  "ice-1132": {
-   "name": "ICE 1132",
-   "from": "Berlin Ostbahnhof",
-   "to": "Bremen Hbf",
    "until": "2026-10"
   },
   "ice-114": {
@@ -568,18 +526,6 @@
    "name": "ICE 1168",
    "from": "Stuttgart Hbf",
    "to": "Frankfurt (Main) Hbf",
-   "until": "2026-10"
-  },
-  "ice-1171": {
-   "name": "ICE 1171",
-   "from": "Kiel Hbf",
-   "to": "Basel SBB",
-   "until": "2026-10"
-  },
-  "ice-1178": {
-   "name": "ICE 1178",
-   "from": "Freiburg (Breisgau) Hbf",
-   "to": "Stuttgart Hbf",
    "until": "2026-10"
   },
   "ice-1218": {
@@ -604,30 +550,6 @@
    "name": "ICE 1223",
    "from": "Frankfurt (Main) Hbf",
    "to": "München Hbf",
-   "until": "2026-10"
-  },
-  "ice-1574": {
-   "name": "ICE 1574",
-   "from": "Karlsruhe Hbf",
-   "to": "Hamburg-Altona",
-   "until": "2026-10"
-  },
-  "ice-1575": {
-   "name": "ICE 1575",
-   "from": "Hamburg-Altona",
-   "to": "Karlsruhe Hbf",
-   "until": "2026-10"
-  },
-  "ice-1578": {
-   "name": "ICE 1578",
-   "from": "Stuttgart Hbf",
-   "to": "Hamburg-Altona",
-   "until": "2026-10"
-  },
-  "ice-1579": {
-   "name": "ICE 1579",
-   "from": "Hamburg-Altona",
-   "to": "Karlsruhe Hbf",
    "until": "2026-10"
   },
   "ice-1581": {
@@ -682,12 +604,6 @@
    "name": "ICE 1617",
    "from": "Hamburg-Altona",
    "to": "Berlin Hauptbahnhof",
-   "until": "2026-10"
-  },
-  "ice-1627": {
-   "name": "ICE 1627",
-   "from": "Berlin Hauptbahnhof",
-   "to": "Erfurt Hbf",
    "until": "2026-10"
   },
   "ice-1631": {
@@ -960,12 +876,6 @@
    "to": "Bremen Hbf",
    "until": "2026-10"
   },
-  "ice-570": {
-   "name": "ICE 570",
-   "from": "Stuttgart Hbf",
-   "to": "Frankfurt (Main) Hbf",
-   "until": "2026-10"
-  },
   "ice-580": {
    "name": "ICE 580",
    "from": "München Hbf",
@@ -1006,12 +916,6 @@
    "name": "ICE 636",
    "from": "Hannover Hbf",
    "to": "Bremen Hbf",
-   "until": "2026-10"
-  },
-  "ice-672": {
-   "name": "ICE 672",
-   "from": "Wiesbaden Hbf",
-   "to": "Hamburg Hbf",
    "until": "2026-10"
   },
   "ice-687": {
@@ -1150,12 +1054,6 @@
    "name": "ICE 898",
    "from": "Frankfurt (Main) Hbf",
    "to": "Berlin Ostbahnhof",
-   "until": "2026-10"
-  },
-  "ice-907": {
-   "name": "ICE 907",
-   "from": "Hamburg-Altona",
-   "to": "Berlin Hauptbahnhof",
    "until": "2026-10"
   },
   "ice-909": {
