@@ -127,7 +127,7 @@ function stopHistory(
   end: "on" | "off",
   t: ReturnType<typeof makeT>,
   first = false,
-): StopHistory | null {
+): StopHistory {
   const cc = countryOf(idx, s[0]);
   if (cc && !hasHistory(idx, s[0]))
     return { kind: "empty", text: t("trip.histNoneShort", { country: countryName(cc, t) }) };
@@ -136,7 +136,7 @@ function stopHistory(
     if (d && d[1] !== null && d[2] !== null)
       return { kind: "data", avg: d[2], latePct: d[1], cancPct: null, isArrAtDep: false };
     // A boarding-only intermediate stop has no public arrival either.
-    if (!cc && !first) return null;
+    if (!cc && !first) return { kind: "empty", text: t("wk.sr.unmeasured") };
     return { kind: "empty", text: cc ? t("trip.histFewShort") : t("trip.histStartShort") };
   }
   if (s[5] === null || s[6] === null) return { kind: "empty", text: t("trip.histFewShort") };
@@ -200,7 +200,7 @@ function TripEnds({ train, lang, trip, changes }: {
     s: RawStop;
     planned: number;
     e: TripEnd | null;
-    hist: StopHistory | null;
+    hist: StopHistory;
   }[] = [
     {
       key: "on",
@@ -315,7 +315,7 @@ function TripEnds({ train, lang, trip, changes }: {
       {at ? <ConnectionLink train={train} lang={lang} at={at} /> : null}
       <div className="stop-history">
         <p className="ln-head">{t("trip.colUsual")}</p>
-        {ends.map(({ key, s, hist }) => hist && (
+        {ends.map(({ key, s, hist }) => (
           <div className="ln-hist" key={key}>
             <span>{shortStation(idx.raw.stations[s[0]])}
               <small>{t(key === "off" || (hist.kind === "data" && hist.isArrAtDep) ? "live.arr" : "live.dep")}</small>
