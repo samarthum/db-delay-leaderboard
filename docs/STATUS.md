@@ -1,6 +1,6 @@
 # Zugmonitor: status and hand-over
 
-Last updated 17 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
+Last updated 22 December 2026. Start here if you (or an AI coding agent) are picking the project up on a new
 machine. Read this, then `docs/ROADMAP.md`, `docs/RULES.md` and, before touching a topic, its file in `docs/notes/`.
 
 ## What it is
@@ -15,6 +15,20 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
   protected by Vercel Firewall rules on `/api/*`; data built offline with Python + DuckDB from monthly Parquet files; share images drawn at build time with satori + resvg + sharp (`scripts/og.mjs`).
 - Owner: Samarth. He reviews outcomes, not copy: expert reviewers (AI subagents or humans) review copy, German and
   legal text. Verified releases have standing approval (see `docs/RULES.md`).
+
+## Earlier trains and alert setup (22 December 2026)
+
+- `/earlier-train/` and `/de/frueherer-zug/` compare two departures on the same recorded dates.
+  Start from Arrive by or one of 713 route directions. The first example compares Dortmund Hbf
+  to Frankfurt Flughafen by 10:00 on weekdays. The study at `#study` and `/earlier-train.csv`
+  covers 434 directions. The counts come from the same deadline calculation as the planner.
+- The 12-month archive contains 19,857 pairs. The separate per-route files under
+  `/earlier-data/` load only in this comparison. Normal train and commute pages do not load them.
+  See `docs/notes/data-pipeline.md` and the unit and e2e suites named `earlier-train.mjs`.
+- Departure setup labels the scheduled time and allows a stop change before activation.
+  A blocked permission, a dismissed prompt and an activation failure have separate states.
+  For the new counters see `docs/notes/alerts.md`. The two ICE title groups remain fixed.
+  Search Console reports and the 30 December replay stay private.
 
 ## Train history and first load (17 December 2026)
 
@@ -66,7 +80,7 @@ traffic report. No visitor assignment, new URL or redirect.
   email waitlist is disabled. A rider can select a later boarding stop before enabling push.
 - Eligible saved departures on home have a one-tap action. No automatic enrolment. Existing
   permission and production checks apply. The email form remains a separate waitlist.
-- Vercel Web Analytics records six fixed paths under `/out/alerts/`. Exclude `/out/` from
+- Vercel Web Analytics records fixed paths under `/out/alerts/`. Exclude `/out/` from
   content views. Push opens and refocused tabs are separate from new tabs with prior journeys.
   The counters measure actions and cannot identify unique returning riders.
   See `docs/notes/alerts.md` for definitions and `docs/notes/seo-aeo.md` for submission.

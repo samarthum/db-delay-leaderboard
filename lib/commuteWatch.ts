@@ -1,3 +1,4 @@
+import type { AlertFailure } from "./alertCounts";
 import { enableNotifications, workerPath } from "./connectionWatch";
 import type { Commute, Direction } from "./commutePlan";
 import type { Lang } from "./i18n";
@@ -58,10 +59,12 @@ export async function stopAlert(dir:Direction, a:Alert) {
   window.dispatchEvent(new Event(changed));
 }
 
-export async function startAlert(dir:Direction,plan:Commute,usual:string,lang:Lang,publicKey:string) {
-  if (readAlert(dir) || !await enableNotifications(scope(dir))) return false;
+export async function startAlert(dir:Direction,plan:Commute,usual:string,lang:Lang,publicKey:string): Promise<"activated" | AlertFailure> {
+  if (readAlert(dir)) return "failed";
+  const permission = await enableNotifications(scope(dir));
+  if (permission !== "granted") return permission;
   const reg=await registration(dir);
-  if (!reg || readAlert(dir)) return false;
+  if (!reg || readAlert(dir)) return "failed";
   const applicationServerKey=Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
   let token;
   try {
@@ -74,10 +77,10 @@ export async function startAlert(dir:Direction,plan:Commute,usual:string,lang:La
     if (!samePlan(saved[dir],plan)) throw Error();
     localStorage.setItem(key(dir),JSON.stringify({token,expires:result.expires,usual,plan}));
     window.dispatchEvent(new Event(changed));
-    return true;
+    return "activated";
   } catch {
     if (token) await request("DELETE",{token}).catch(()=>undefined);
     await unsubscribe(dir);
-    return false;
+    return "failed";
   }
 }

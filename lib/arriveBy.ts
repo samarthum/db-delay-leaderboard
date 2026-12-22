@@ -3,11 +3,12 @@
 type Sample = [number, number, number, ...number[]];
 export type Pattern = [train: string, dep: number, arr: number, week: Sample, weekend: Sample];
 export type DayGroup = "all" | "week" | "weekend";
-export type ArrivalRoute = { slug: string; from: string; to: string; commute?: boolean };
+export type ArrivalRoute = { slug: string; from: string; to: string; commute?: boolean; paired?: boolean };
 export type ArrivalData = {
   slug: string;
   month: string;
   rows: Pattern[];
+  matched?: import("./earlier").Pair[];
   links: Record<string, [slug: string, trip: string]>;
 };
 

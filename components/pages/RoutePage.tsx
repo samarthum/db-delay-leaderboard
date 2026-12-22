@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { earlierPreset } from "@/lib/earlierStudy";
 import { supportsCommute } from "@/lib/commuteRoutes";
 import type { RouteEntry } from "@/lib/types";
 import type { CrossBorderRoute } from "@/lib/crossBorderRoutes";
@@ -39,6 +40,7 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
     span = spanLabel(w.firstMonth, w.lastMonth, lang),
     all = getRoutes(),
     slugs = getTrainSlugMap();
+  const earlier = earlierPreset(r.slug);
   const reverse = getReverseRoute(r),
     comp = getRouteCompensation(r.slug),
     others = all.routes
@@ -173,6 +175,11 @@ export function RoutePage({ r, lang }: { r: RouteEntry; lang: Lang }) {
               {t("by.short")} <Arrow />
             </Link>
           ) : null}
+          {earlier && (
+            <Link href={`${route(lang, "earlier")}#${r.slug}&by=${earlier.time}&day=${earlier.day}`} className="more" prefetch={false}>
+              {t("early.link")} <Arrow />
+            </Link>
+          )}
           <LiveBoard from={r.from} to={r.to} lang={lang} trainHrefs={liveSlugs} />
           <Figure
             avg={r.avg}

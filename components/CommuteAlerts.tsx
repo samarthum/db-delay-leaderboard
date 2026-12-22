@@ -6,7 +6,7 @@ import { route, type Lang } from "@/lib/i18n";
 import { commuteSpan, type Commute, type Direction } from "@/lib/commutePlan";
 import { alertStatus, changed, readAlert, samePlan, startAlert, stopAlert, type Alert } from "@/lib/commuteWatch";
 import { getPushKey, needsHomeScreen, supportsNotifications } from "@/lib/connectionWatch";
-import { countAlert } from "@/lib/alertCounts";
+import { countAlert, useAlertSetup } from "@/lib/alertCounts";
 import css from "./CommuteBoard.module.css";
 
 export function CommuteAlerts({dir,lang,plan,saved,busy,setBusy}: {
@@ -56,14 +56,17 @@ export function CommuteAlerts({dir,lang,plan,saved,busy,setBusy}: {
   useEffect(()=>{
     if (opened && eligible && !alert && supported && !install) void getPushKey().then(setKey);
   },[opened,eligible,alert,supported,install]);
+  useAlertSetup(opened && ready && eligible && !alert, install, supported, key);
   const start=async () => {
     if (!key || !eligible || busy || !commuteSpan(plan.time,usual)) return;
     setBusy(true);
     setMessage(undefined);
+    countAlert("attempt");
     try {
-      if (!await startAlert(dir,plan,usual,lang,key)) throw Error();
-      countAlert("activated");
-    } catch { setMessage("depart.failed"); }
+      const result = await startAlert(dir,plan,usual,lang,key);
+      countAlert(result);
+      if (result !== "activated") setMessage(`depart.${result}`);
+    } catch { countAlert("failed"); setMessage("depart.failed"); }
     finally { setBusy(false); }
   };
   const stop=async () => {

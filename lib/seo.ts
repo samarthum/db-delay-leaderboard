@@ -198,6 +198,18 @@ export function arriveMetadata(lang: Lang): Metadata {
     imageAlt: t("by.title"),
   });
 }
+export function earlierMetadata(lang: Lang): Metadata {
+  const t = makeT(lang);
+  return pageMetadata({
+    lang,
+    title: t("early.seo"),
+    socialTitle: t("early.title"),
+    description: t("early.desc"),
+    path: route(lang, "earlier"),
+    image: "earlier-train",
+    imageAlt: t("early.title"),
+  });
+}
 export function transferMetadata(lang: Lang): Metadata {
   const t = makeT(lang),
     title = t("transfer.title", { gap: 10 });

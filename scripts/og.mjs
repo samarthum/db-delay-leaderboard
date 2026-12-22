@@ -835,25 +835,27 @@ function alarmCard(t) {
         h("path",{d:"M78 123a72 72 0 0 1 144 0c0 65 29 85 29 85H49s29-20 29-85Z M121 241a32 32 0 0 0 58 0 M39 101Q44 60 79 32 M261 101Q256 60 221 32"}))));
 }
 
-function arrivalCard(t, span, work = false) {
-  // The planner opens at 09:00. Use the same clock on shares without implying a live service.
+function arrivalCard(t, span, mode = "by", portrait = false) {
+  const work = mode === "work", hour = mode === "early" ? 10 : 9;
   const hand = (angle, inner, outer, strokeWidth) => {
     const x = Math.sin(angle), y = -Math.cos(angle);
     return h("line", { x1: 180 + inner*x, y1: 180 + inner*y, x2: 180 + outer*x, y2: 180 + outer*y,
       stroke: C.ink, strokeWidth });
   };
   const copy = key => work && key === "card.data" ? t("work.buffer") : t(key);
-  return wideSheet(work ? "ICE · IC · EC" : span, copy,
-    d({ flexDirection: "column", width: 610 },
-      d({ fontFamily: COND, fontWeight: 800, fontSize: 74, lineHeight: 1.02 }, t(work ? "work.title" : "by.title")),
-      d({ fontSize: 25, color: C.ink2, marginTop: 24, lineHeight: 1.28 }, t(work ? "work.desc" : "by.desc"))),
-    d({ width: 380, justifyContent: "center" },
-      h("svg", { width: 340, height: 340, viewBox: "0 0 360 360" },
-        h("circle", { cx: 180, cy: 180, r: 175, fill: "none", stroke: C.ink, strokeWidth: 7 }),
-        Array.from({ length: 60 }, (_, i) => hand(i * Math.PI / 30, i % 5 ? 151 : 124, 160, i % 5 ? 3 : 11)),
-        hand(0, -20, 141, 10), hand(-Math.PI / 2, -20, 109, 16),
-        h("circle", { cx: 180, cy: 180, r: 14, fill: C.ink }))),
-  );
+  const title = d({ flexDirection: "column", width: portrait ? 952 : 610, marginTop: portrait ? 54 : 0 },
+    d({ fontFamily: COND, fontWeight: 800, fontSize: portrait ? 98 : 74, lineHeight: 1.02 }, t(mode + ".title")),
+    d({ fontSize: portrait ? 38 : 25, color: C.ink2, marginTop: 24, lineHeight: 1.28 }, t(mode + ".desc")));
+  const size = portrait ? 515 : 340;
+  const clock = d({ width: portrait ? 952 : 380, marginTop: portrait ? 56 : 0, justifyContent: "center" },
+    h("svg", { width: size, height: size, viewBox: "0 0 360 360" },
+      h("circle", { cx: 180, cy: 180, r: 175, fill: "none", stroke: C.ink, strokeWidth: 7 }),
+      Array.from({ length: 60 }, (_, i) => hand(i * Math.PI / 30, i % 5 ? 151 : 124, 160, i % 5 ? 3 : 11)),
+      hand(0, -20, 141, 10), hand((hour - 12) * Math.PI / 6, -20, 109, 16),
+      h("circle", { cx: 180, cy: 180, r: 14, fill: C.ink })));
+  return portrait
+    ? sheet(1080, 1350, [56, 64, 44], span, copy, title, clock)
+    : wideSheet(work ? "ICE · IC · EC" : span, copy, title, clock);
 }
 
 function transferCard(file, t, lang, portrait) {
@@ -1318,7 +1320,9 @@ async function main() {
       const jobs = [
         ["train-alerts", alarmCard(t), W, H],
         ["arrive-by", arrivalCard(t, span), W, H],
-        ["commute", arrivalCard(t, span, true), W, H],
+        ["commute", arrivalCard(t, span, "work"), W, H],
+        ["earlier-train", arrivalCard(t, span, "early"), W, H],
+        ["earlier-train-portrait", arrivalCard(t, span, "early", true), 1080, 1350],
         ["transfer-times", transferCard(transfers, t, lang, false), W, H],
         ["transfer-times-portrait", transferCard(transfers, t, lang, true), 1080, 1350],
         ["home", homeCard(stats, t, lang), W, H],

@@ -272,3 +272,24 @@ measured runs (relaxed from 5 in Dec 2026 so a multi-day upstream fetch outage d
 - Only the FlixTrain hub reads it (`getTypes()` in `lib/data.ts`, ignored unless its window equals `stats.json`'s). Until
   the first run writes it, the hub falls back to `compensation.json` `types` (FLX/ICE 60+), which `verify_monthly.py`
   already recounts, and only while that file's window equals `stats.json`'s (`getFlixHub`). Train-level search records are no substitute: they cover 5,859 of FLX's 6,048 measured runs.
+
+## Earlier train comparison (22 December 2026)
+
+`scripts/arrivals.py` extends the existing monthly file with a matched map per route. Each
+pair contains two indices into that route's ordered timetable rows, a weekday array and a
+weekend array. Each array starts with the number of dates with both arrivals recorded in
+the latest three months by run start. Then each date contributes two delays in minutes.
+Early arrivals count as zero and a cancelled origin departure or destination arrival as -1.
+
+Use two different train numbers with exact schedules, same-day legs and departures 1 to 60
+minutes apart. Join on the planned local arrival date. Omit missing or ambiguous observations.
+Require both arrival times on at least 20 shared dates, including three recent dates. Apply
+these thresholds again within the selected day group. Known cancellations are additional
+dates and count as misses. Both scheduled arrivals must fall within the three hours up to
+and including the deadline. Pick the latest qualifying departure, then the closest earlier
+departure, breaking schedule ties by sample size before computing the two success counts.
+
+The weekday 10:00 study uses one pair per direction. Each direction has equal weight regardless
+of frequency or the size of the difference. It describes the historical timetable. Run
+`python tests/data/verify_arrivals.py "$PQ"` for independent date intersections and all outcomes,
+then after the build run `node tests/unit/earlier-train.mjs` for export, threshold and preset checks.

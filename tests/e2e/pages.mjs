@@ -180,7 +180,8 @@ try {
     await p.keyboard.press('Enter'); await p.waitForTimeout(100);
     ok(await menu.isVisible(), 'menu: Enter opens');
     await p.keyboard.press('Tab'); ok(await p.evaluate(() => document.activeElement?.getAttribute('href')) === '/compensation/', 'menu: Tab goes to the first link');
-    await p.mouse.click(30, 700); await p.waitForTimeout(150);
+    // Use the page gutter. A tap inside the route content can open the time picker.
+    await p.mouse.click(6, 700); await p.waitForTimeout(150);
     ok(await menu.isHidden(), 'menu: tap outside closes');
     await btn.click(); await menu.locator('a[href="/compensation/"]').click(); await p.waitForURL('**/compensation/'); await p.waitForTimeout(200);
     ok(await menu.isHidden(), 'menu: link lands on Compensation, menu closed');

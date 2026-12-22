@@ -111,6 +111,17 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Earlier train comparison and search follow-up (22 December 2026)
+
+- Published a weekday 10:00 comparison, method and downloadable counts within the interactive
+  earlier-train planner. Check which route directions draw searches before expanding the study.
+  Keep a single canonical page per language. The deadline and station choices stay in the fragment.
+- At the 30 December review, compare visibility across both original ICE groups, routes and the site.
+  Allow for reporting lag and check when Google last crawled a sample before crediting a title change.
+  Recheck the page indexing report after it covers 20 December. Keep analytics outside this public repo.
+- Compare eligible alert panels with attempts, permission outcomes, activations and direct returns.
+  Confirm the actual phone experience on iOS and Android before changing the opt-in flow further.
+
 ## Train history and mobile speed (17 December 2026)
 
 - Restored weekly history with complete timetable evidence, exported the week in both

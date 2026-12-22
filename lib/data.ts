@@ -33,6 +33,7 @@ export const getArrivals = memo(() => {
   const file = readJson<{
     window: { firstMonth: string; lastMonth: string };
     routes: Record<string, import("./arriveBy").Pattern[]>;
+    matched: Record<string, import("./earlier").Pair[]>;
   }>("arrivals.json");
   const w = getStats().window;
   if (file.window.firstMonth !== w.firstMonth || file.window.lastMonth !== w.lastMonth)

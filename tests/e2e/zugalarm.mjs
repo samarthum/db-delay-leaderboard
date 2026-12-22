@@ -83,7 +83,22 @@ try {
     await panel.getByRole("button").first().click();
     await page.locator(".own-step").waitFor();
     await check(page);
+    assert.deepEqual(await page.evaluate(()=>window.counts.map(c=>c.path).filter(x=>!x.endsWith("/return"))),["/out/alerts/open"]);
     eligible=true;
+    const limited=await load();
+    await limited.addInitScript(width=>{
+      if (width===320) Object.defineProperty(navigator,"userAgent",{value:"iPhone"});
+      if (width===390) delete window.PushManager;
+    },width);
+    if (width===1280) await limited.route("**/api/push/**",r=>r.fulfill({json:{ok:false}}));
+    await limited.goto(base+path+"#train-alert");
+    const reason=width===320?"install":width===390?"unsupported":"key-error";
+    await limited.waitForFunction(reason=>window.counts.some(e=>e.path==="/out/alerts/"+reason),reason);
+    assert.equal(await limited.locator("#train-alert .watch-start").count(),0);
+    assert.equal(await limited.evaluate(()=>sessionStorage.asked),undefined);
+    assert.equal(posts.length,0);
+    await check(limited);
+    await limited.close();
     const href=width===1280?path:path+"?on=D%C3%BCsseldorf+Hbf&off=Duisburg+Hbf";
     await page.evaluate(({lang,href})=>localStorage.setItem("gp-saved-v1",JSON.stringify({
       [lang]:[{kind:"train",href,title:"ICE 1541",live:"ICE 1541",sub:"Düsseldorf Hbf → Duisburg Hbf"}]
@@ -103,7 +118,7 @@ try {
     assert.equal(posts[0].station,width===1280?"Köln Hbf":"Düsseldorf Hbf");
     assert.equal(posts[0].departure,width===1280?pd:"2612152351");
     const counts=await p.evaluate(()=>window.counts);
-    assert.deepEqual(counts.map(x=>x.path),["/out/alerts/return","/out/alerts/saved","/out/alerts/activated"]);
+    assert.deepEqual(counts.map(x=>x.path),["/out/alerts/return","/out/alerts/saved","/out/alerts/attempt","/out/alerts/activated"]);
     assert.ok(counts.every(x=>x.path===x.route && Object.keys(x).length===2));
     await p.locator(".watch-banner button").click();
     await p.reload();

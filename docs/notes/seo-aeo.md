@@ -189,3 +189,11 @@ by canonical URL. Check impressions, position and CTR on mobile and desktop, all
 lag. Vercel counts pageviews referred by google.com, a separate signal. Compare changes from
 each group's own baseline. Holiday demand, route disruptions and small samples limit conclusions.
 The daily alert columns are aggregate actions and must be excluded from pageview totals.
+
+## Earlier train comparison (22 December 2026)
+
+The bilingual study and planner share one static URL per language. Route pages open a
+qualifying time using a fragment. The CSV and per-route files stay out of the sitemap.
+Submit the canonical pages and linking routes after verifying production with
+`node scripts/indexnow.mjs --live --linked=/earlier-train/ --linked=/de/frueherer-zug/`.
+IndexNow receipts do not confirm Google indexing. Check both URLs in Search Console.

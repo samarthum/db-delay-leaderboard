@@ -6,7 +6,7 @@ import { clockOf } from "@/lib/liveClock";
 import { minutes } from "@/lib/alternatives";
 import { isSaved, onSavedChange, toggleSaved, type Saved } from "@/lib/saved";
 import { enableNotifications, startPush, needsHomeScreen, getPushKey, setWatch, supportsNotifications, useWatch, watchHref } from "@/lib/connectionWatch";
-import { countAlert } from "@/lib/alertCounts";
+import { countAlert, useAlertSetup } from "@/lib/alertCounts";
 import { ConnectionAlternatives } from "./ConnectionAlternatives";
 
 export function WatchControls({ lang, run, from, station, train, next, walk, item, ta, tb }: {
@@ -29,6 +29,7 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
     if (key !== undefined || !canNotify || !("PushManager" in window)) return;
     setKey(await getPushKey());
   };
+  const [opened, setOpened] = useState(false);
   const [starting, setStarting] = useState(false);
   const [issue, setIssue] = useState<"failed" | "full" | null>(null);
   useEffect(() => {
@@ -48,7 +49,9 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
   };
   const locked = active?.device === "push";
   const board = <ConnectionAlternatives {...{lang, run, from, train, next, walk:active?.walk ?? walk, to, pick, locked}} />;
-  if (!a || !b || !to || a.canc || b.canc || (a.ct || a.pt) <= run.asOf || (b.ct || b.pt) <= run.asOf) return board;
+  const available = a && b && to && !a.canc && !b.canc && (a.ct || a.pt) > run.asOf && (b.ct || b.pt) > run.asOf;
+  useAlertSetup(!!available && opened && !watch, install, canNotify && "PushManager" in window, key);
+  if (!available) return board;
   const date = new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", {timeZone:"UTC"})
     .format(new Date(minutes(b.pt) * 60000));
   const start = async () => {
@@ -61,8 +64,11 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
     const delta = (ta - minutes(run.asOf) % 1440 + 1440) % 1440;
     const expires = Date.now() + ((delta > 240 ? delta - 1440 : delta) + 60) * 60000;
     const data = {lang, station, a:train, b:next, ta, tb, arrival:a.pt, departure:b.pt, to, expires};
-    const enabled = system && await enableNotifications();
+    if (system && key) countAlert("attempt");
+    const permission = system && await enableNotifications();
+    const enabled = permission === "granted";
     const push = enabled && key && await startPush({...data, device:"push"}, key, walk);
+    if (permission && key && !push) countAlert(permission === "granted" ? "failed" : permission);
     const device = !system ? "off" : !enabled ? "blocked" : key ? "failed" : "on";
     if (!push && !setWatch({...data, device}))
       setIssue("failed");
@@ -72,7 +78,7 @@ export function WatchControls({ lang, run, from, station, train, next, walk, ite
   const risk = run.spare !== null && run.spare < walk;
   return <>
     {board}
-    <details className="watch-controls" onToggle={e => { if (e.currentTarget.open) { countAlert("open"); void loadKey(); } }}>
+    <details className="watch-controls" onToggle={e => { setOpened(e.currentTarget.open); if (e.currentTarget.open) { countAlert("open"); void loadKey(); } }}>
       <summary>{active ? t(locked ? "push.on" : active.device === "on" ? "watch.on" : "watch.only") : t("watch.title")}</summary>
       {watch && !active ? <p>{t(watch.token ? "push.limit" : "watch.other", {a:watch.a})}</p> : <>
         <p>{locked ? t("push.fixed", {to:active.to, n:active.walk!}) : t(!active && key ? "push.help" : "watch.help")}</p>

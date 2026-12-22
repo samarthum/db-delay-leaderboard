@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { CLAIM_FORM_SLUG, COMP_GUIDES } from "@/lib/compGuides";
 import { getCommuteSlugs } from "@/lib/commute";
 import { getCrossBorderRoutes } from "@/lib/crossBorderRoutes";
-import { getAllTrainSlugs, getLast7AsOf, getRoutes, getStats, getUnitSlugs } from "@/lib/data";
+import { getArrivals, getAllTrainSlugs, getLast7AsOf, getRoutes, getStats, getUnitSlugs } from "@/lib/data";
 import { getMonthSlugs } from "@/lib/months";
 import { getAllStationSlugs } from "@/lib/stations";
 import { LANGS, route, type Lang, type RouteKey } from "@/lib/i18n";
@@ -18,6 +18,7 @@ const ARCHIVE_PAGES: RouteKey[] = [
   "alarm",
   "work",
   "arrive",
+  "earlier",
   "network",
   "method",
   "recap",
@@ -37,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const updated = (date: string) => date > release ? date : release;
   // First export containing dated train history and the commute example.
   const firstPaint = (date: string) => date > "2026-12-17" ? date : "2026-12-17";
+  const comparison = archiveDate > "2026-12-22" ? archiveDate : "2026-12-22";
   const entry = (path: (l: Lang) => string, lastModified = archiveDate) =>
     LANGS.map((l) => ({
       url: absoluteUrl(path(l)),
@@ -52,14 +54,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...FRESH_PAGES.flatMap((key) => entry((l) => route(l, key), key === "home" || key === "trains" ? updated(freshDate) : freshDate)),
     ...ARCHIVE_PAGES.flatMap((key) => entry((l) => route(l, key), key === "work" ? firstPaint(archiveDate)
-      : ["alarm","change","arrive"].includes(key) ? updated(archiveDate) : archiveDate)),
+      : key === "earlier" || key === "arrive" ? comparison : ["alarm","change"].includes(key) ? updated(archiveDate) : archiveDate)),
     ...COMP_GUIDES.flatMap((g) => entry((l) => route(l, "compensation", g.slug[l]), archiveDate)),
     ...entry((l) => route(l, "compensation", CLAIM_FORM_SLUG[l]), archiveDate),
     ...entry((l) => route(l, "dticket", "ice-ic"), archiveDate),
     ...getCommuteSlugs().flatMap((slug) => entry((l) => route(l, "commute", slug), archiveDate)),
     ...getMonthSlugs().flatMap((slug) => entry((l) => route(l, "month", slug), archiveDate)),
     ...getAllStationSlugs().flatMap((slug) => entry((l) => route(l, "station", slug), updated(freshDate))),
-    ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug), supportsCommute(r) ? updated(archiveDate) : archiveDate)),
+    ...getRoutes().routes.flatMap((r) => entry((l) => route(l, "route", r.slug), getArrivals().matched[r.slug] ? comparison : supportsCommute(r) ? updated(archiveDate) : archiveDate)),
     ...getCrossBorderRoutes().flatMap((r) => entry((l) => route(l, "route", r.slug), freshDate)),
     ...getAllTrainSlugs().flatMap((slug) => entry((l) => unitHref({ category: "longDistance", slug }, l), firstPaint(freshDate))),
     ...getUnitSlugs("regional").flatMap((slug) => entry((l) => unitHref({ category: "regional", slug }, l), archiveDate)),
