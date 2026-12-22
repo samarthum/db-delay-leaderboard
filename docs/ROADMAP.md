@@ -236,7 +236,8 @@ out of analytics. Check actual iOS and Android delivery under battery restrictio
 
 - Daily domestic plans, the two Berlin Hbf boards, dated stop lists, returning trains and
   arrival targets are included in this release. See `docs/notes/data-pipeline.md` for the
-  three-date inclusion rule and independent verification.
+  three-date inclusion rule and independent verification. The history view and incoming-train
+  lookup distinguish boarding-only stops from the actual first station.
 
 ## Next (owner picks the order)
 - Compare named train searches, last crawl dates, canonical selections and indexed coverage on

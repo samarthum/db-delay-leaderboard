@@ -29,7 +29,8 @@ History from open data (12 full months, `2025-12` to `2026-11`), live status fro
   the arrival estimate at the destination or chosen stop. The target stays on the device. Missing forecasts
   never count as zero delay. Check with `node tests/e2e/service-plans.mjs`.
 - Daily workflow and safety limits in `docs/notes/data-pipeline.md`. Both Berlin Hbf boards now feed
-  the live API. Run `node tests/unit/service-plans.mjs` to test moves between boards and duplicate events.
+  the live API. A boarding-only stop within the route is never labelled as the origin or used for an
+  incoming-train lookup. Run `node tests/unit/service-plans.mjs` to test moves between boards and duplicate events.
 
 ## Earlier trains and alert setup (22 December 2026)
 

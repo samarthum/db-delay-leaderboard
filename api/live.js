@@ -1003,7 +1003,7 @@ async function tripNow(train, onName, offName) {
   const off = on?.[DB_RIDE] && arrival?.[DB_RIDE] && on[DB_RIDE] !== arrival[DB_RIDE] ? null : arrival;
   // Boarding where the train starts, before it leaves: the train it usually comes in as.
   const inbound =
-    A.arr === null && on && !on.canc && nowMin < onAbs + (on.late ?? 0)
+    a === 0 && A.arr === null && on && !on.canc && nowMin < onAbs + (on.late ?? 0)
       ? await inboundNow(train, A.name, on.pt ? minutesOf(on.pt) : onAbs).catch(() => null)
       : null;
   return {

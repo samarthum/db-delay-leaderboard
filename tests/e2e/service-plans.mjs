@@ -60,6 +60,9 @@ try {
       await open();
       assert.match(await output(), /10 Min\. Puffer/);
       assert.match(await panel.innerText(), /Bonn/);
+      assert.match(await p.locator('main').innerText(), /Deine Fahrt.*Berlin Hbf/);
+      if (runs['ICE 558'].calls[0][0] !== '8011160')
+        assert.doesNotMatch(await p.locator('.stop-history').innerText(), /Zug startet hier/);
       cancelled = true;
       await p.reload();
       await open();
