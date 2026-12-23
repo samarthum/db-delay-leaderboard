@@ -150,12 +150,6 @@
    "to": "Köln Hbf",
    "until": "2026-10"
   },
-  "flx-1233": {
-   "name": "FLX 1233",
-   "from": "Köln Hbf",
-   "to": "Berlin Ostbahnhof",
-   "until": "2026-10"
-  },
   "flx-1248": {
    "name": "FLX 1248",
    "from": "Stuttgart Hbf",
@@ -552,6 +546,18 @@
    "to": "München Hbf",
    "until": "2026-10"
   },
+  "ice-1527": {
+   "name": "ICE 1527",
+   "from": "Dortmund Hbf",
+   "to": "Nürnberg Hbf",
+   "until": "2026-11"
+  },
+  "ice-1529": {
+   "name": "ICE 1529",
+   "from": "Dortmund Hbf",
+   "to": "Nürnberg Hbf",
+   "until": "2026-11"
+  },
   "ice-1581": {
    "name": "ICE 1581",
    "from": "Donauwörth",
@@ -563,6 +569,24 @@
    "from": "München Hbf",
    "to": "Hamburg-Altona",
    "until": "2026-10"
+  },
+  "ice-1591": {
+   "name": "ICE 1591",
+   "from": "Hamburg-Altona",
+   "to": "Nürnberg Hbf",
+   "until": "2026-11"
+  },
+  "ice-1592": {
+   "name": "ICE 1592",
+   "from": "Nürnberg Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-11"
+  },
+  "ice-1593": {
+   "name": "ICE 1593",
+   "from": "Hamburg-Altona",
+   "to": "Nürnberg Hbf",
+   "until": "2026-11"
   },
   "ice-1594": {
    "name": "ICE 1594",
@@ -605,6 +629,18 @@
    "from": "Hamburg-Altona",
    "to": "Berlin Hauptbahnhof",
    "until": "2026-10"
+  },
+  "ice-1627": {
+   "name": "ICE 1627",
+   "from": "Dortmund Hbf",
+   "to": "Nürnberg Hbf",
+   "until": "2026-11"
+  },
+  "ice-1628": {
+   "name": "ICE 1628",
+   "from": "Regensburg Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-11"
   },
   "ice-1631": {
    "name": "ICE 1631",
