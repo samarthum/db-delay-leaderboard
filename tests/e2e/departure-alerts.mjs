@@ -34,7 +34,9 @@ try {
       return r.fulfill({json:{token,expires:Date.parse("2026-12-16T00:27:00Z")}});
     });
     await ctx.addInitScript(()=>{
-      Notification.requestPermission=async()=>{localStorage.asked="1";return localStorage.deny?"denied":"granted";};
+      window.events=[];
+      window.va=(event,args)=>{if(event==="pageview" && args?.path?.startsWith("/out/alerts/"))window.events.push(args.path.split("/").pop());};
+      Notification.requestPermission=async()=>{localStorage.asked="1";return localStorage.deny || "granted";};
       const sub={toJSON:()=>({endpoint:"fixture"}),unsubscribe:async()=>{localStorage.stopped="1";return true;}};
       Object.defineProperty(ServiceWorkerRegistration.prototype,"pushManager",{get:()=>({
         subscribe:async options=>{
@@ -61,9 +63,13 @@ try {
     assert.equal(posts.length,0);
     await check(page);
     if(process.env.SHOTS)await controls.screenshot({path:process.env.SHOTS+"/depart-"+width+".png"});
+    await controls.locator(".alarm-choose").click();
+    await page.locator(".own-step:focus").waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.events),["open","ready"]);
     await controls.locator(".watch-start").click();
     await controls.locator("summary").filter({hasText:/Push/}).waitFor();
     assert.equal(posts.length,1);
+    assert.deepEqual(await page.evaluate(()=>window.events),["open","ready","attempt","activated"]);
     assert.deepEqual(posts[0],{kind:"train",a:"ICE 1541",station,lang:de?"de":"en",departure:pd,
       ...(segment?{off:"Duisburg Hbf"}:{}),subscription:{endpoint:"fixture"}});
     await check(page);
@@ -102,10 +108,16 @@ try {
     assert.deepEqual(stops,[{token}]);
     assert.equal(await reopened.evaluate(()=>localStorage.getItem("zm-push-v1")),null);
     const again=reopened.locator(".departure-alerts");
-    await reopened.evaluate(()=>localStorage.deny="yes");
+    await reopened.evaluate(()=>localStorage.deny="denied");
     await again.locator("summary").click();
     await again.locator(".watch-start").click();
-    await again.locator('[role="alert"]').waitFor();
+    const warning = again.locator('[role="alert"]');
+    await warning.waitFor();
+    assert.match(await warning.innerText(),/blocked|blockiert/);
+    await reopened.evaluate(()=>localStorage.deny="default");
+    await again.locator(".watch-start").click();
+    await warning.filter({hasText:/Zulassen|Allow/}).waitFor();
+    assert.deepEqual(await reopened.evaluate(()=>window.events.filter(e=>e!=="return")),["open","ready","attempt","blocked","attempt","dismissed"]);
     assert.equal(posts.length,1);
     await check(reopened);
     assert.deepEqual(errors,[]);

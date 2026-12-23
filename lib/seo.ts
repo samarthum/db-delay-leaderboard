@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { RouteEntry, UnitSummary } from "./types";
 import {
+  recentPlan,
+  type ScheduledTrain,
   getCompensation,
   getFlixHub,
   getFlixTrains,
@@ -196,6 +198,18 @@ export function arriveMetadata(lang: Lang): Metadata {
     path: route(lang, "arrive"),
     image: "arrive-by",
     imageAlt: t("by.title"),
+  });
+}
+export function earlierMetadata(lang: Lang): Metadata {
+  const t = makeT(lang);
+  return pageMetadata({
+    lang,
+    title: t("early.seo"),
+    socialTitle: t("early.title"),
+    description: t("early.desc"),
+    path: route(lang, "earlier"),
+    image: "earlier-train",
+    imageAlt: t("early.title"),
   });
 }
 export function transferMetadata(lang: Lang): Metadata {
@@ -450,7 +464,9 @@ export function unitMetadata(
 ): Metadata {
   const t = makeT(lang),
     rank = rankSentence(u, lang),
-    today = u.category === "longDistance" ? trainSearchCopy(u.name, routeOf(u), lang) : null,
+    plan = u.category === "longDistance" ? recentPlan(u.name) : null,
+    planRoute = plan ? `${plan.from} → ${plan.to}` : routeOf(u),
+    today = u.category === "longDistance" ? trainSearchCopy(u.name, planRoute, lang) : null,
     title = today?.title ?? t(
       u.category === "regional"
         ? "seo.line.title"
@@ -465,7 +481,7 @@ export function unitMetadata(
     socialTitle: title,
     path: unitHref(u, lang),
     image: u.slug,
-    description: today?.description ?? t(
+    description: today?.description ?? (plan ? t("seo.unit.todayDesc", {name: brandedTrainName(u.name), route: planRoute}) : t(
       !rank && u.category !== "regional" && hasLiveTrain(u.name)
         ? "seo.unit.descLive"
         : u.percent.avg === null
@@ -480,7 +496,7 @@ export function unitMetadata(
         span: windowSpan(lang),
         n: fmtInt(u.measured, lang),
       },
-    ),
+    )),
     imageAlt: t(u.percent.avg === null ? "seo.unit.altNoPct" : "seo.unit.alt", {
       name: brandedTrainName(u.name),
       route: routeOf(u),
@@ -504,7 +520,15 @@ export function retiredMetadata(kind: RetiredKind, slug: string, e: RetiredEntry
   });
 }
 
-export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Metadata {
+export function searchTrainMetadata(u: SearchUnit | ScheduledTrain, slug: string, lang: Lang): Metadata {
+  if ("scheduleOnly" in u) {
+    const t = makeT(lang), name = brandedTrainName(unitName(u));
+    return pageMetadata({
+      lang, title: t("seo.unit.todayTitle", { name }), socialTitle: t("seo.unit.todayTitle", { name }),
+      description: t("seo.unit.todayDesc", { name, route: `${u.origin} → ${u.dest}` }),
+      path: route(lang, "train", slug),
+    });
+  }
   const t = makeT(lang),
     name = unitName(u),
     shown = brandedTrainName(name),
@@ -512,7 +536,8 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
   const swap = abroadDest !== null && canUseDestHeadline(abroadDest, u),
     avg = swap ? abroadDest.avg : u.avg,
     measured = swap ? abroadDest.measured : u.measured;
-  const routeStr = `${shortStation(shownOrigin(name, u.origin))} → ${shortStation(u.dest)}`,
+  const plan = recentPlan(name),
+    routeStr = plan ? `${plan.from} → ${plan.to}` : `${shortStation(shownOrigin(name, u.origin))} → ${shortStation(u.dest)}`,
     today = trainSearchCopy(name, routeStr, lang);
   const title = today?.title ?? t(hasLiveTrain(name) ? "seo.unit.titleLive" : "seo.unit.title", {
     name: shown,
@@ -520,7 +545,7 @@ export function searchTrainMetadata(u: SearchUnit, slug: string, lang: Lang): Me
   });
   const span = swap ? spanLabel(abroadDest.firstMonth, abroadDest.lastMonth, lang) : windowSpan(lang);
   const description = today?.description ?? (
-    avg < 0
+    plan ? t("seo.unit.todayDesc", { name: shown, route: routeStr }) : avg < 0
       ? t("seo.unit.descEarly", {
           name: shown,
           route: routeStr,

@@ -7,6 +7,7 @@ visitor enters can be checked without rounding a deadline to a bin.
 """
 import json
 import sys
+from itertools import groupby
 from pathlib import Path
 import duckdb
 
@@ -51,7 +52,8 @@ db.executemany("insert into allowed values (?,?,?,?)", [
     (r["slug"], stations[r["from"]], stations[r["to"]], " ".join(map(str, t[:2])))
     for r in routes["routes"] for t in r["list"]
 ])
-raw = db.execute("""
+db.execute("""
+    create temporary table observations as
     with pairs as (
         select k.slug, a.name, a.dep, b.dest.t scheduled, a.started,
             a.depart_cancel or b.dest.cancelled cancelled,
@@ -59,17 +61,18 @@ raw = db.execute("""
         from legs a join legs b using(trip)
         join allowed k on k.orig=a.station and k.dest=b.station and k.name=a.name
         where b.dest.t > a.dep and b.dest.t - a.dep <= interval '720 minutes'
-    ), grouped as (
-        select slug,name,(epoch(dep)::bigint // 60) % 1440 d,
+    )
+        select slug,name,scheduled::date service_day,(epoch(dep)::bigint // 60) % 1440 d,
             (epoch(scheduled)::bigint // 60) % 1440 a,
             dayofweek(scheduled) in (0,6) weekend,
             strftime(started,'%Y-%m') >= ? recent, cancelled, delay
         from pairs where cancelled or (not cancelled and delay between ? and ?)
-    )
+""", [months[-3], p["clampMinMinutes"], p["clampMaxMinutes"]])
+raw = db.execute("""
     select slug,name,d,a,weekend,count(*),countif(cancelled),countif(recent and not cancelled),
            histogram(greatest(0,delay::int)) filter (where not cancelled)
-    from grouped group by all
-""", [months[-3], p["clampMinMinutes"], p["clampMaxMinutes"]]).fetchall()
+    from observations group by all
+""").fetchall()
 expected = {}
 for slug, name, dep, arr, weekend, n, cancelled, recent, hist in raw:
     counts = [v for item in sorted((hist or {}).items()) for v in item]
@@ -81,3 +84,50 @@ diff = [k for k in expected.keys() | actual.keys() if expected.get(k) != actual.
 if diff:
     sys.exit(f"{len(diff)} timetable mismatches, including {diff[:5]}")
 print(f"Verified {len(expected)} timetables across {len(arrivals['routes'])} routes, both day groups and every minute.")
+
+# Independently rebuild pairs with intersections of unambiguous date sets.
+# Resolve timetable ids against the actual file, so a change of row order
+# or a shifted reference cannot silently associate the wrong trains.
+
+indexes = {(slug, *r[:3]): i for slug, rows in arrivals["routes"].items() for i, r in enumerate(rows)}
+stream = db.execute("""
+    select slug, name, d, a, service_day, recent, cancelled, delay
+    from observations where d < a order by slug, service_day
+""")
+def records():
+    while batch := stream.fetchmany(25000):
+        yield from batch
+
+matched = {}
+for slug, daily in groupby(records(), lambda r: r[0]):
+    schedules = {}
+    for _, name, d, a, day, recent, cancelled, delay in daily:
+        idx = indexes.get((slug, name, d, a))
+        if idx is None:
+            continue
+        by_date = schedules.setdefault(idx, {})
+        by_date[day] = None if day in by_date else (-1 if cancelled else max(0, int(delay)), recent)
+    if not schedules:
+        continue
+    rows = arrivals["routes"][slug]
+    for i, early in sorted(schedules.items()):
+        for j, late in sorted(schedules.items()):
+            if rows[i][0] == rows[j][0] or not 0 < rows[j][1] - rows[i][1] <= 60:
+                continue
+            groups, completed = [[0], [0]], 0
+            for day in sorted(early.keys() & late.keys()):
+                if early[day] is None or late[day] is None:
+                    continue
+                x, y = early[day][0], late[day][0]
+                group = groups[int(day.weekday() >= 5)]
+                group.extend([x, y])
+                if min(x, y) >= 0:
+                    completed += 1
+                    group[0] += int(early[day][1] and late[day][1])
+            if completed >= 20 and groups[0][0] + groups[1][0] >= 3:
+                matched.setdefault(slug, []).append([i, j, *groups])
+if matched != arrivals.get("matched"):
+    wrong = [s for s in matched.keys() | arrivals.get("matched", {}).keys()
+             if matched.get(s) != arrivals.get("matched", {}).get(s)]
+    sys.exit(f"Matched dates differ on {len(wrong)} routes, including {wrong[:5]}")
+print(f"Verified {sum(map(len, matched.values()))} pairs across {len(matched)} routes, all matched outcomes.")

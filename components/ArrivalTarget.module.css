@@ -1,0 +1,24 @@
+.target {
+  font-size: 15px;
+  margin-top: 12px;
+  line-height: 1.4;
+  border-top: 1px solid var(--rule);
+}
+.target summary { cursor: pointer; font-weight: 600; padding: 11px 0; }
+.target label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.target input, .target select {
+  box-sizing: border-box;
+  width: 120px;
+  min-width: 120px;
+  min-height: 44px;
+  padding: 4px 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--ink-2);
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+.target output { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.target a { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; }

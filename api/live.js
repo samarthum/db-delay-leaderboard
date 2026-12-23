@@ -1,9 +1,13 @@
 // Vercel Function: live DB Timetables + Transitous status for routes, stations, trains, trips, and connections.
 const STATIONS = require("../data/live-stations.json");
-const TRAINS = require("../data/live-trains.json");
+const snapshot = require("../data/service-plans.json");
+// Never use a future schedule when replaying archived service dates.
+const compiled = Date.now() >= Date.parse(snapshot.asOf) ? snapshot : { trains: {}, stations: {} };
+const plans = require("../lib/servicePlans.cjs").servicePlans(compiled, STATIONS);
+const TRAINS = { ...require("../data/live-trains.json"), ...plans.trains };
 const ABROAD = require("../data/abroad-trips.json");
 const ORIGINS = require("../data/foreign-origins.json");
-const STOPS = require("../data/stops.json");
+const STOPS = plans.stops(require("../data/stops.json"));
 const INBOUND = require("../data/inbound.json");
 const { fold, stationKey, canonical, tripStops } = require("../lib/tripStops.cjs");
 const FOREIGN = (() => {
@@ -44,6 +48,10 @@ const STATION_BY_FOLD = new Map([
   ...Object.values(STATIONS).map((s) => [fold(s.name), s]),
   ...Object.entries(STATIONS).map(([k, v]) => [fold(k), v]),
 ]);
+// Additional verified timetable stops are only for a train's own segment.
+const TRIP_STATIONS = new Map(Object.entries(compiled.stations).map(([eva, name]) =>
+  [fold(name), { eva, name }]));
+const tripStation = name => STATION_BY_FOLD.get(fold(name)) || TRIP_STATIONS.get(fold(name));
 const STATION_LABEL = new Map(Object.entries(STATIONS).map(([label, station]) => [station, label]));
 
 // Keep the planned stops of the original connection even when it is cancelled.
@@ -172,11 +180,37 @@ async function upstream(path) {
   if (!r.ok) throw new Error(`upstream ${r.status}`);
   return r.text();
 }
-const plan = (eva, h) =>
+const stationPlan = (eva, h) =>
   cached(`p:${eva}:${h.slice(0, 8)}`, 20 * 60000, async () =>
     services(await upstream(`/plan/${eva}/${h.slice(0, 6)}/${h.slice(6, 8)}`)),
   );
-const changes = (eva) => cached(`c:${eva}`, 45000, async () => services(await upstream(`/fchg/${eva}`)));
+const stationChanges = (eva) => cached(`c:${eva}`, 45000, async () => services(await upstream(`/fchg/${eva}`)));
+
+// Berlin Hbf has two independent boards. Never infer a zero delay from
+// a failed change request. Cache by actual EVA, including concurrent callers.
+async function combined(eva, load) {
+  const sources = await Promise.all(plans.ids(eva).map(load));
+  if (sources.length === 1) return sources[0];
+  const stops = new Map();
+  for (const s of sources.flat()) {
+    if (!s.id) continue;
+    const prev = stops.get(s.id);
+    if (!prev) stops.set(s.id, s);
+    else {
+      const merged = { ...prev, tl: prev.tl || s.tl };
+      for (const event of ["ar", "dp"]) {
+        if (!s[event]) continue;
+        merged[event] = { ...prev[event], ...s[event] };
+        if (prev[event]?.cs === "c") merged[event].cs = "c";
+        if (prev[event]?.hi === "1") merged[event].hi = "1";
+      }
+      stops.set(s.id, merged);
+    }
+  }
+  return [...stops.values()];
+}
+const plan = (eva, h) => combined(eva, id => stationPlan(id, h));
+const changes = eva => combined(eva, stationChanges);
 
 async function transitousGet(path) {
   const now = Date.now();
@@ -217,7 +251,7 @@ async function departures(eva, filter, extraFchgEva, watched) {
     changes(eva),
     extraFchgEva ? changes(extraFchgEva) : Promise.resolve([]),
   ]);
-  const chg = new Map(fchg.map((s) => [tripKey(s.id), s])),
+  const chg = new Map(fchg.map((s) => [s.id, s])),
     chgTo = new Map(fchgTo.map((s) => [tripKey(s.id), s])),
     seen = new Set(),
     rows = [];
@@ -226,8 +260,9 @@ async function departures(eva, filter, extraFchgEva, watched) {
     seen.add(s.id);
     if (filter && !filter(s)) continue;
     const key = tripKey(s.id),
-      cf = chg.get(key),
+      cf = chg.get(s.id),
       info = evInfo(s, cf, "dp");
+    if (cf?.dp?.hi === "1") continue;
     const when = minutesOf(info.ct || info.pt);
     if (when < nowMin - BACK_MIN || (when > nowMin + WINDOW_MIN && info.pt !== watched)) continue;
     rows.push({ ...info, s, cf, toChg: chgTo.get(key), key });
@@ -583,13 +618,13 @@ async function claimArrival(train, from, to, date, dep, arr) {
   };
 }
 
-function destOf(e, o, ppth) {
-  const stops = (ppth || "").split("|").map(norm);
+function destOf(e, o, ppth, terminalOnly = false) {
+  const stops = (ppth || "").split("|").filter(Boolean).map(norm);
   let best = null;
   for (const v of variantsOf(e).filter((v) => v[0] === o[0] && v[2] === o[2])) {
-    const st = STATIONS[v[4]],
-      i = st ? stops.lastIndexOf(norm(st.name)) : -1;
-    if (i >= 0 && (!best || i > best.i)) best = { i, v };
+    const station = compiled.stations[v[3]] || STATIONS[v[4]]?.name,
+      i = station ? stops.lastIndexOf(norm(station)) : -1;
+    if (i >= 0 && (!terminalOnly || i === stops.length - 1) && (!best || i > best.i)) best = { i, v };
   }
   return best?.v || null;
 }
@@ -659,11 +694,8 @@ async function runFound(name, e, run, s, oChg, lead, fd) {
     return anchorMin !== null ? transitousTrip(name, anchorMin) : Promise.resolve(null);
   })();
   const key = tripKey(s.id),
-    dep = evInfo(
-      s,
-      oChg.find((x) => tripKey(x.id) === key),
-      "dp",
-    );
+    originChange = oChg.find(x => x.id === s.id),
+    dep = evInfo(s, originChange, "dp");
   // Before the train leaves its first stop: the train it usually comes in as (abroad: the foreign first stop).
   const inboundP = (async () => {
     if (!INBOUND[name] || dep.canc) return null;
@@ -673,7 +705,7 @@ async function runFound(name, e, run, s, oChg, lead, fd) {
     if (!ab?.from || ab.canc) return null;
     return nowMin < minutesOf(ab.pd) + (ab.late ?? 0) ? inboundNow(name, ab.from, minutesOf(ab.pd)) : null;
   })().catch(() => null);
-  const dv = destOf(e, o, s.dp.ppth) || variantsOf(e).find((v) => v[0] === o[0] && v[2] === o[2]) || o;
+  const dv = destOf(e, o, s.dp.ppth, Boolean(plans.trains[name])) || variantsOf(e).find((v) => v[0] === o[0] && v[2] === o[2]) || o;
   const arrMin = run.start + dv[7] + (minutesOf(dep.pt) - run.start);
   const hours = new Set([
     stampAt(arrMin),
@@ -684,10 +716,11 @@ async function runFound(name, e, run, s, oChg, lead, fd) {
     Promise.all([Promise.all([...hours].map((hh) => plan(dv[3], hh))), changes(dv[3])]),
     destTripP,
   ]);
-  const d = dPlans.flat().find((x) => tripKey(x.id) === key && x.ar?.pt),
-    ct = dChg.find((x) => tripKey(x.id) === key);
+  const d = dPlans.flat().find((x) => tripKey(x.id) === key && x.ar?.pt && x.ar.hi !== "1" &&
+      (!plans.trains[name] || !x.dp?.pt)),
+    ct = dChg.find(x => d ? x.id === d.id : tripKey(x.id) === key);
   const destEnd = fd ? tripEnd(destPlaces, fd.name, "ar") : null;
-  const pa = destEnd ? destEnd.pt : d?.ar.pt || null,
+  const pa = destEnd ? destEnd.pt : ct?.ar?.hi === "1" ? null : d?.ar.pt || null,
     ca = !destEnd && ct?.ar?.ct ? ct.ar.ct : null;
   const arrCanc = destEnd ? Boolean(destEnd.canc) : Boolean(ct?.ar?.cs === "c"),
     arrLive = destEnd ? Boolean(destEnd.live) : true;
@@ -714,6 +747,10 @@ async function runFound(name, e, run, s, oChg, lead, fd) {
     run: {
       found: true,
       state,
+      // Before departure DB supplies the scheduled next stop. Once underway
+      // the full, dated timetable remains available on demand. No GPS inference.
+      ...(state === "soon" && plans.trains[name] && !originChange?.dp?.cpth && s.dp.ppth?.includes("|") &&
+        { upcoming: s.dp.ppth.split("|")[0] }),
       pd: dep.pt,
       late: dep.late,
       canc: dep.canc,
@@ -738,12 +775,21 @@ async function trainNow(name) {
     nowMin = minutesOf(stampOf(Date.now())),
     lead = ABROAD[name]?.[1] || 0,
     fd = foreignDestOf(name);
+  const recent = plans.trains[name];
   const runs = runsNow(e, nowMin, lead, fd?.tailMin || 0);
+  // A seven-day sample can miss weekdays. Allow a probe of the primary slot
+  // (including missed weekdays), but only DB can confirm a dated departure.
+  if (recent) {
+    for (const candidate of runsNow([...e.slice(0, 6), 127, e[7]], nowMin)) {
+      if (!runs.some(r => r.origin[0] === candidate.origin[0] && r.start === candidate.start))
+        runs.push(candidate);
+    }
+  }
   if (!runs.length) {
     const nx = nextStart(e, nowMin, lead);
     return {
       run: null,
-      next: nx && { pd: nx.pd, liveFrom: nx.liveFrom },
+      next: nx && { pd: nx.pd, liveFrom: nx.liveFrom, estimated: true },
       from: lead && ORIGINS[name] ? ORIGINS[name][0] : nx ? nx.from : e[1],
     };
   }
@@ -753,10 +799,12 @@ async function trainNow(name) {
     const o = run.origin,
       depStamp = stampAt(run.start);
     const [oPlan, oChg] = await Promise.all([plan(o[0], depStamp), changes(o[0])]);
-    const s = oPlan.find(
-      (x) => x.tl?.c === tt && x.tl.n === num && x.dp?.pt && Math.abs(minutesOf(x.dp.pt) - run.start) <= 60,
-    );
-    if (s) return runFound(name, e, run, s, oChg, lead, fd);
+    const matches = oPlan.filter(x =>
+      x.tl?.c === tt && x.tl.n === num && x.dp?.pt && x.dp.hi !== "1" && x.id &&
+      !oChg.some(c => c.id === x.id && c.dp?.hi === "1") &&
+      x.dp.pt.slice(0, 6) === depStamp.slice(0, 6) && Math.abs(minutesOf(x.dp.pt) - run.start) <= 60 &&
+      (!recent || (!x.ar?.pt && destOf(e, o, x.dp.ppth, true))));
+    if (matches.length === 1) return runFound(name, e, run, matches[0], oChg, lead, fd);
     first ||= { run, depStamp };
   }
   const { run, depStamp } = first,
@@ -871,11 +919,16 @@ async function dbEvent(st, train, kind, plannedMin) {
   const [best, second] = [...candidates.values()].sort((a, b) => a.distance - b.distance);
   if (!best || second?.distance === best.distance) return null;
   const event = best.x;
-  const info = evInfo(event, chg.find((x) => tripKey(x.id) === tripKey(event.id)), kind);
+  const change = chg.find(x => x.id === event.id);
+  if (event[kind].hi === "1" || change?.[kind]?.hi === "1") return null;
+  const info = evInfo(event, change, kind);
+  info[DB_RIDE] = tripKey(event.id);
   if (kind === "dp") info.stops = onwardStops(event.dp.ppth, st);
   return info;
 }
 
+// Private matching field, omitted from JSON.
+const DB_RIDE = Symbol("ride");
 async function dbEnd(st, train, kind, plannedMin) {
   const info = await dbEvent(st, train, kind, plannedMin);
   if (!info) return null;
@@ -887,6 +940,8 @@ async function dbEnd(st, train, kind, plannedMin) {
     plat: info.plat,
     platChanged: info.platChanged,
     src: "db",
+    [DB_RIDE]: info[DB_RIDE],
+    ...(kind === "ar" && { forecast: Boolean(info.ct) }),
   };
 }
 
@@ -922,7 +977,7 @@ async function tripNow(train, onName, offName) {
       const day = today + k * 1440,
         t = day + A.dep;
       if ((days >> weekdayOf(day - dayShift * 1440)) & 1 && t > nowMin) {
-        next = { pd: stampAt(t), liveFrom: stampAt(t - BEFORE_MIN), daysKnown: Boolean(e) };
+        next = { pd: stampAt(t), liveFrom: stampAt(t - BEFORE_MIN), daysKnown: Boolean(e), estimated: true };
         break;
       }
     }
@@ -930,11 +985,11 @@ async function tripNow(train, onName, offName) {
   }
   const f = FOREIGN.trains[train],
     anchor = f ? stops.find((s) => s.name === f.at) : null;
-  const needTrip = [A, B].some((s) => !(s.cc === null && STATION_BY_FOLD.has(fold(s.name))));
+  const needTrip = [A, B].some((s) => !(s.cc === null && tripStation(s.name)));
   const placesP =
     needTrip && anchor ? transitousTrip(train, onAbs + depOff(anchor) - depOff(A)) : Promise.resolve(null);
   const end = async (s, kind, abs) => {
-    const st = s.cc === null ? STATION_BY_FOLD.get(fold(s.name)) : null;
+    const st = s.cc === null ? tripStation(s.name) : null;
     if (st) {
       const e = await dbEnd(st, train, kind, abs).catch((err) => {
         if (err?.message === "busy") throw err;
@@ -944,10 +999,11 @@ async function tripNow(train, onName, offName) {
     }
     return tripEnd(await placesP, s.name, kind);
   };
-  const [on, off] = await Promise.all([end(A, "dp", onAbs), end(B, "ar", onAbs + span)]);
+  const [on, arrival] = await Promise.all([end(A, "dp", onAbs), end(B, "ar", onAbs + span)]);
+  const off = on?.[DB_RIDE] && arrival?.[DB_RIDE] && on[DB_RIDE] !== arrival[DB_RIDE] ? null : arrival;
   // Boarding where the train starts, before it leaves: the train it usually comes in as.
   const inbound =
-    A.arr === null && on && !on.canc && nowMin < onAbs + (on.late ?? 0)
+    a === 0 && A.arr === null && on && !on.canc && nowMin < onAbs + (on.late ?? 0)
       ? await inboundNow(train, A.name, on.pt ? minutesOf(on.pt) : onAbs).catch(() => null)
       : null;
   return {
@@ -1079,6 +1135,10 @@ module.exports = async function handler(req, res) {
     if (!TRAINS[train]) return send(res, 200, { ok: false, error: "unknown" }, "public, s-maxage=86400");
     return reply(res, async () => {
       const out = await trainNow(train);
+      // Count origin lookups on server cache misses only. Never log the query or rider.
+      if (process.env.VERCEL && !q.has("calls"))
+        console.info("train-lookup", !out.run ? "outside-window" : out.run.borderUnknown ? "border-unknown" :
+          out.run.found ? "matched" : "unmatched");
       if (out.run) out.run.supportsCalls = supportsCalls(train, out.run);
       if (q.get("calls") === "1") {
         const board = await callsForRun(train, out);
@@ -1127,9 +1187,9 @@ function departureStation(train, station, off) {
   }
   const stops = tripStops(STOPS, FOREIGN, train);
   if (!stops) return null;
-  const i = stops.findIndex(s => s.name === station && s.cc === null && s.dep !== null);
-  if (i < 0 || !stops.slice(i+1).some(s => s.name === off && s.arr !== null)) return null;
-  return STATION_BY_FOLD.get(fold(station)) ?? null;
+  const i = stops.findIndex(s => fold(s.name) === fold(station) && s.cc === null && s.dep !== null);
+  if (i < 0 || !stops.slice(i+1).some(s => fold(s.name) === fold(off) && s.arr !== null)) return null;
+  return tripStation(stops[i].name) ?? null;
 }
 
 // The queue worker uses the same dated DB matches and rate-limited departure board.

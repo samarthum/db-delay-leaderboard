@@ -7,7 +7,7 @@ import { clockOf } from "@/lib/liveClock";
 import { minutes } from "@/lib/alternatives";
 import { usePageStops } from "./TrainStops";
 import { BellIcon } from "./TrainBell";
-import { countAlert } from "@/lib/alertCounts";
+import { countAlert, useAlertSetup, type AlertFailure } from "@/lib/alertCounts";
 import { enableNotifications, getPushKey, needsHomeScreen, setWatch, startPush,
   supportsNotifications, useWatch } from "@/lib/connectionWatch";
 
@@ -34,7 +34,7 @@ export function DepartureSource({station,off,departure,asOf,late}:Departure) {
 function Action({lang,train,d,quick=false}:Train & {d:Departure;quick?:boolean}) {
   const t = makeT(lang), watch = useWatch();
   const [key,setKey] = useState<string|null>();
-  const [state,setState] = useState<"idle"|"starting"|"failed">("idle");
+  const [state,setState] = useState<"idle"|"starting"|AlertFailure>("idle");
   const install = needsHomeScreen();
   const supported = supportsNotifications() && "PushManager" in window;
   useEffect(() => {
@@ -43,16 +43,21 @@ function Action({lang,train,d,quick=false}:Train & {d:Departure;quick?:boolean})
     void getPushKey().then(value => { if (active) setKey(value); });
     return () => {active=false;};
   },[install,supported,watch]);
+  useAlertSetup(!quick && !watch, install, supported, key);
   const {station,off,departure} = d;
   const active = watch?.kind === "train" && watch.a === train && watch.station === station && watch.departure === departure;
   const start = async () => {
     if (!key || watch) return;
     if (quick) countAlert("saved");
+    countAlert("attempt");
     setState("starting");
-    const ok = await enableNotifications() && await startPush({
+    const permission = await enableNotifications();
+    const ok = permission === "granted" && await startPush({
       kind:"train",a:train,station,off,departure,lang,expires:0,device:"push",
     },key);
-    setState(ok ? "idle" : "failed");
+    const failure = permission === "granted" ? "failed" : permission;
+    if (!ok) countAlert(failure);
+    setState(ok ? "idle" : failure);
   };
   if (quick && (watch || install || !supported || !key)) return null;
   if (active) return <button className="tr-act" onClick={()=>setWatch(null)}>{t("watch.stop")}</button>;
@@ -63,7 +68,8 @@ function Action({lang,train,d,quick=false}:Train & {d:Departure;quick?:boolean})
     {quick ? <small>{t("alarm.saved")}</small> : <p className="note">{t("depart.info")}{" "}
       <a href={route(lang,"privacy")+"#push"} target="_blank" rel="noopener">{t("alarm.privacy")}</a>
     </p>}
-    {key === null || state === "failed" ? <p role="alert">{t("depart.failed")}</p> : null}
+    {key === null || (state !== "idle" && state !== "starting") ?
+      <p role="alert">{t(state === "blocked" ? "depart.blocked" : state === "dismissed" ? "depart.dismissed" : "depart.failed")}</p> : null}
     {key !== null && <button type="button" className={quick ? "tr-act" : "watch-start"} disabled={!key || state==="starting"} onClick={start}>
       {t(!key ? "check.loading" : state === "starting" ? "depart.starting" : quick &&
         d.departure.slice(0,6)===d.asOf.slice(0,6) ? "alarm.today" : "depart.start")}
@@ -116,13 +122,13 @@ export function TrainAlertPanel({lang,train,children}: Train & {children:ReactNo
       <summary>
         {d && <BellIcon size={18} />}
         {t(active ? "push.on" : d && !watch ? "alarm.setup" : "alarm.title")}
-        {d && !active && <span className="num">{clockOf(d.departure)}</span>}
+        {d && !active && <span className="num">{t("depart.scheduled", { time: clockOf(d.departure) })}</span>}
       </summary>
       {d && date && <p><b>{t("depart.plan",{train,station:d.station,date,time:clockOf(d.departure)})}</b></p>}
       {d && !watch && <p>{t("depart.help")}</p>}
       {d ? open && <Action key={d.station+d.departure} lang={lang} train={train} d={d} />
         : <p>{t("alarm.unavailable")}</p>}
-      {!d && stops && stops.length > 1 && !active &&
+      {!watch && stops && stops.length > 1 &&
         <button type="button" className="tr-act alarm-choose" onClick={choose}>{t("check.stops")}</button>}
       <p><a className="tl" href={route(lang,"alarm")}>{t("alarm.about")}</a></p>
     </details>

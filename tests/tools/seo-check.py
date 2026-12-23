@@ -190,6 +190,8 @@ _ls, _lt, _rk, _routes = (
     _j("stats.json")["rankings"]["longDistance"],
     _j("routes.json")["routes"],
 )
+_recent = _j("service-plans.json")["trains"]
+_lt.update(_recent)
 _nolive = [f"/route/{r['slug']}/" for r in _routes if not (r["from"] in _ls and r["to"] in _ls)][:1] + [
     f"/train/{u['slug']}/" for u in _rk["minutes"] + _rk["percent"] if u["name"] not in _lt
 ][:1]
@@ -240,6 +242,8 @@ for p, og_rx in (
         problems.append(f"{p}: expected home OG image matching {og_rx}, got {og!r}")
 
 _sdir, _checked_early, _checked_unranked = os.path.join(_data, "search"), False, False
+_archive_trains = {f"{r[0]} {r[1]}" for file in os.listdir(_sdir) if file.startswith("s-") and file.endswith(".json")
+                   for r in _j("search/" + file) if r[2] == 0}
 for _fn in sorted(os.listdir(_sdir)):
     if not (_fn.startswith("s-") and _fn.endswith(".json")):
         continue
@@ -338,7 +342,8 @@ if ALL:
             if ice := re.fullmatch(r"/(train|de/zug)/ice-(\d+)/", path):
                 number = ice[2]
                 live = f"ICE {number}" in _lt
-                today = live and ((int(number) * 0x9E3779B1) & 0x80000000) == 0
+                schedule_only = f"ICE {number}" in _recent and f"ICE {number}" not in _archive_trains
+                today = schedule_only or (live and ((int(number) * 0x9E3779B1) & 0x80000000) == 0)
                 term = "heute live" if ice[1] == "de/zug" else "live today"
                 if title.startswith(f"ICE {number} {term}") != today or ("live" in title) != live:
                     problems.append(f"{path}: wrong live title group {title!r}")

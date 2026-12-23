@@ -41,11 +41,13 @@ function report(filter, dimension) {
 
 const google = "referrerHostname eq 'google.com' and ";
 const paths = "(startswith(requestPath,'/train/') or startswith(requestPath,'/de/zug/'))";
+const counters = ["open","ready","install","unsupported","key-error","attempt","blocked","dismissed","failed",
+  "saved","activated","push-open","push-focus","return"];
 const daily = {};
 for (let time = Date.parse(start); time <= Date.parse(end); time += 86400000) {
   daily[new Date(time).toISOString().slice(0, 10)] = {
-    googleTrain: 0, mobile: 0, today: 0, comparison: 0, open: 0, saved: 0, activated: 0,
-    "push-open": 0, "push-focus": 0, return: 0,
+    googleTrain: 0, mobile: 0, today: 0, comparison: 0,
+    ...Object.fromEntries(counters.map(c => [c, 0])),
   };
 }
 const row = r => daily[r.timestamp.slice(0, 10)];
@@ -55,7 +57,7 @@ for (const r of report(google + paths, "deviceType")) {
 }
 for (const r of report("startswith(requestPath,'/out/alerts/')", "requestPath")) {
   const counter = r.requestPath.split("/")[3];
-  if (["open","saved","activated","push-open","push-focus","return"].includes(counter)) row(r)[counter] += r.pageviews;
+  if (counters.includes(counter)) row(r)[counter] += r.pageviews;
 }
 // Vercel normalizes trailing slashes. Keep each list under the 100-path API
 // limit so even a busy period doesn't silently lose less common train numbers.

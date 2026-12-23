@@ -99,11 +99,20 @@ stay inside the disclosure. Instructions and a link to the finder remain when
 a departure is unavailable. The separate email form is still controlled by the Buttondown flag.
 On home only eligible saved trains get the shortcut. Recent views never trigger a permission prompt.
 
-Analytics uses the existing pageview mechanism with six fixed paths. Exclude all `/out/` paths
+Analytics uses the existing pageview mechanism with fixed paths. Exclude all `/out/` paths
 from content pageviews. No train, station, stop parameters, contact or subscription identifier
 is appended. These are aggregate interactions and do not support joining events to an individual.
 
-- `/out/alerts/open` counts opening train or transfer setup, including from the search tool.
+- `/out/alerts/open` counts train, transfer and commute panel opens, including automatic
+  opens from the search tool. It includes panels without an eligible service or with an active watch.
+- From 22 December, `ready` counts an eligible panel with a push key. A commute still needs a
+  valid departure time. The alternatives are `install` for iOS home screen setup, `unsupported`
+  for missing browser capabilities and `key-error` for a failed key lookup. All share the
+  `/out/alerts/` prefix. A saved shortcut bypasses the panel and sends no readiness event.
+- `attempt` counts an explicit push setup request, including a saved shortcut. A denied or
+  already blocked permission counts as `blocked`, a prompt returning default as `dismissed`,
+  and a technical failure as `failed`. A connection watch in the current tab alone is excluded.
+  Setup can be retried. These actions have different denominators.
 - `/out/alerts/saved` counts a tap on the home shortcut, which skips the fold.
 - `/out/alerts/activated` counts a confirmed push watch after worker acknowledgement and local save.
 - `/out/alerts/push-open` counts a landing from a notification. A new window gets the fixed

@@ -22,7 +22,7 @@ OUTPUTS = [
 ]
 OUTPUT_DIRS = ["trains", "lines", "search"]
 MAPS = {
-    "arrivals.json": [("routes",)],
+    "arrivals.json": [("routes",), ("matched",)],
     "connection-pairs.json": [(), ("*", "s")],
     "connections-daypart.json": [(), ("*",), ("*", "*")],
     "compensation.json": [("routes",), ("types",), ("trains",)],
@@ -34,7 +34,7 @@ EDGE_MAX_SHARE_MOVE, EDGE_MAX_AVG_MOVE = 0.01, 0.5
 SIZE_FACTOR = (0.7, 1.5)
 SIZE_CAP = {
     "routes.json": 3e6,
-    "arrivals.json": 12e6,
+    "arrivals.json": 30e6,
     "stops.json": 2e6,
     "connection-pairs.json": 7e6,
     "connections-daypart.json": 1e6,

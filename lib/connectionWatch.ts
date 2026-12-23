@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { route, type Lang } from "./i18n";
 import { isSaved, onSavedChange } from "./saved";
-import { countAlert } from "./alertCounts";
+import { countAlert, type AlertFailure } from "./alertCounts";
 import { tripQuery } from "./trip";
 import { liveStation } from "./liveChange";
 
@@ -130,13 +130,14 @@ export function supportsNotifications() {
 }
 
 // Always called directly from the opt-in button, never from a saved item or a page load.
-export async function enableNotifications(scope?: string) {
+export async function enableNotifications(scope?: string): Promise<"granted" | AlertFailure> {
   try {
-    if (await Notification.requestPermission() !== "granted") return false;
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") return permission === "denied" ? "blocked" : "dismissed";
     const reg = await navigator.serviceWorker.register(workerPath, {updateViaCache:"none",scope});
     const worker = reg.installing ?? reg.waiting;
-    if (!worker) return !!reg.active;
-    return await new Promise<boolean>(resolve => {
+    if (!worker) return reg.active ? "granted" : "failed";
+    const active = await new Promise<boolean>(resolve => {
       const timer = setTimeout(() => resolve(false), 8000);
       const check = () => {
         if (worker.state !== "activated" && worker.state !== "redundant") return;
@@ -147,7 +148,8 @@ export async function enableNotifications(scope?: string) {
       worker.addEventListener("statechange", check);
       check();
     });
-  } catch { return false; }
+    return active ? "granted" : "failed";
+  } catch { return "failed"; }
 }
 
 // Never request a subscription on page load. Only the explicit push opt-in

@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Category, HistBin, UnitDetail } from "@/lib/types";
 import { LATEST_MONTH_MIN_RUNS, latestMonth, unitName, type SearchUnit } from "@/lib/searchCore";
 import {
+  recentPlan,
+  type ScheduledTrain,
   getPageStops,
   getPageWeek,
   getLatePct,
@@ -184,7 +186,7 @@ function TrainHead({
   kindLine: string;
   path: string;
   sub: string;
-  shownAvg: number;
+  shownAvg?: number;
   liveName?: string;
   shareText: string;
   url: string;
@@ -201,11 +203,14 @@ function TrainHead({
   endsAbroad: boolean;
   fOrigin: ReturnType<typeof foreignOrigin>;
   abroadDest: ReturnType<typeof getAbroadDestHistory>;
-  usualAvg: number;
+  usualAvg?: number;
   quiet?: boolean;
 }) {
   const tr = makeT(lang),
-    originShown = isLine ? origin : shownOrigin(name, origin);
+    plan = isLine ? null : recentPlan(name),
+    originShown = plan?.from ?? (isLine ? origin : shownOrigin(name, origin)),
+    destShown = plan?.to ?? dest;
+  if (plan) sub = `${plan.from} → ${plan.to}`;
   return (
     <>
       {isLine && kindLine ? (
@@ -236,9 +241,14 @@ function TrainHead({
         </div>
       </div>
       <p className="lead" style={{ marginTop: 8, fontSize: 16 }}>
-        {routeLine}
+        {plan ? <RouteName from={plan.from} to={plan.to} word={tr("route.to")} /> : routeLine}
       </p>
-      {sched ? (
+      {plan ? (
+        <p className="basis tr-sched num">
+          {tr("train.planDate", { date: fmtDate(plan.date, lang) })} · {plan.dep}–{plan.arr}
+          {plan.overnight ? ` (${tr("check.nextDay")})` : null}
+        </p>
+      ) : sched ? (
         <p className="basis tr-sched num">
           {tr("check.usual")} · {tr("train.sched", {
             dep: clock(sched.dep),
@@ -256,7 +266,7 @@ function TrainHead({
           })}
         </p>
       ) : null}
-      {!isLine && endsAbroad && !abroadDest ? (
+      {!isLine && !plan && endsAbroad && !abroadDest ? (
         <p className="note" style={{ marginTop: 8 }}>
           {tr("res.toBorder", { dest: shortStation(dest) })}
         </p>
@@ -271,8 +281,8 @@ function TrainHead({
             changes={connectionStations(name)}
             live={liveName ? {
               loading: <FirstTrain train={name} lang={lang} />,
-              dest: endsAbroad ? shortStation(dest) : undefined,
-              origin: fOrigin ? undefined : shortStation(origin),
+              dest: !plan && endsAbroad ? shortStation(dest) : undefined,
+              origin: fOrigin ? undefined : shortStation(originShown),
               usualDest: shortStation(dest), usualAvg, abroadUsualAvg: abroadDest?.avg,
               whatNow: true,
             } : undefined}
@@ -283,10 +293,10 @@ function TrainHead({
             train={name}
             initial={getPageWeek(name)}
             from={shortStation(originShown)}
-            to={shortStation(dest)}
+            to={shortStation(destShown)}
             lang={lang}
             compact
-            endsAbroad={endsAbroad}
+            endsAbroad={!plan && endsAbroad}
             startsAbroad={Boolean(fOrigin)}
           />
         </>
@@ -357,6 +367,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
   const hourShare = shareOf(t.histogram, 60),
     net = new Map(monthly.series[category].map((m) => [m.month, m.avgDelayMin]));
   const emptyMonths = t.monthly.filter((m) => m.avg === null).map((m) => monthLabel(m.month, lang));
+  const plan = isLine ? null : recentPlan(t.name);
   const sub = `${shortStation(originShown)} → ${shortStation(t.dest)}`,
     liveName = !isLine && hasLiveTrain(t.name) ? t.name : undefined;
   const where = tr(isLine ? "unit.where.line" : "unit.where.train", {
@@ -440,7 +451,7 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
         item={{
           href: path,
           title: t.name,
-          sub,
+          sub: plan ? `${plan.from} → ${plan.to}` : sub,
           value: tr("list.avg", { x: fmt1(t.minutes.avg, lang) }),
           live: liveName,
         }}
@@ -696,7 +707,34 @@ export function UnitPage({ category, slug, lang }: { category: Category; slug: s
   );
 }
 
-export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: string; lang: Lang }) {
+/** A recurring service can return before the monthly history has any measurements. */
+function ScheduledPage({ unit, slug, lang }: { unit: ScheduledTrain; slug: string; lang: Lang }) {
+  const name = unitName(unit), t = makeT(lang), path = route(lang, "train", slug);
+  const sub = `${unit.origin} → ${unit.dest}`;
+  return (
+    <main id="main" className="container page">
+      <PageLd lang={lang} path={path} meta={searchTrainMetadata(unit, slug, lang)}
+        name={brandedTrainName(name)} trail={[]} />
+      <TrainStopsProvider raw={getPageStops(name)}>
+        <RememberPage lang={lang} trackUrl="trip" item={{ href: path, title: name, sub, value: "", live: name }} />
+        <BackLink lang={lang} />
+        <div className="two-col">
+          <div className="main">
+            <TrainHead name={name} kindLine="" path={path} sub={sub} liveName={name}
+              shareText={name + " · " + sub} url={absoluteUrl(path)} shareLabel={t("unit.shareTrain")}
+              slug={slug} isLine={false} lang={lang} routeLine={null} sched={null}
+              origin={unit.origin} dest={unit.dest} endsAbroad={false} fOrigin={null} abroadDest={null} />
+            <UsualStops train={name} lang={lang} />
+            {isFlixTrain(name) && <FlixRightsLink lang={lang} />}
+          </div>
+        </div>
+      </TrainStopsProvider>
+    </main>
+  );
+}
+
+export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit | ScheduledTrain; slug: string; lang: Lang }) {
+  if ("scheduleOnly" in unit) return <ScheduledPage unit={unit} slug={slug} lang={lang} />;
   const tr = makeT(lang),
     w = getStats().window,
     span = spanLabel(w.firstMonth, w.lastMonth, lang),
@@ -713,6 +751,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
   const latest = latestMonth(unit, w.lastMonth),
     sched = getTrainSchedule(name, originShown, unit.dest),
     liveName = hasLiveTrain(name) ? name : undefined;
+  const plan = recentPlan(name);
   const sub = `${shortStation(originShown)} → ${shortStation(unit.dest)}`,
     shownAvg = swapHeadline ? abroadDest.avg : unit.avg,
     shownLate = swapHeadline ? abroadDest.latePct : unit.late;
@@ -742,7 +781,7 @@ export function SearchTrainPage({ unit, slug, lang }: { unit: SearchUnit; slug: 
         item={{
           href: path,
           title: name,
-          sub,
+          sub: plan ? `${plan.from} → ${plan.to}` : sub,
           value: tr("list.avg", { x: fmt1(Math.max(0, shownAvg), lang) }),
           live: liveName,
         }}

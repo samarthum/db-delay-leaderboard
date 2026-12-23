@@ -111,6 +111,17 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
    Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
    and out of the build; a lower or sticky threshold would keep them (owner to decide).
 
+## Earlier train comparison and search follow-up (22 December 2026)
+
+- Published a weekday 10:00 comparison, method and downloadable counts within the interactive
+  earlier-train planner. Check which route directions draw searches before expanding the study.
+  Keep a single canonical page per language. The deadline and station choices stay in the fragment.
+- At the 30 December review, compare visibility across both original ICE groups, routes and the site.
+  Allow for reporting lag and check when Google last crawled a sample before crediting a title change.
+  Recheck the page indexing report after it covers 20 December. Keep analytics outside this public repo.
+- Compare eligible alert panels with attempts, permission outcomes, activations and direct returns.
+  Confirm the actual phone experience on iOS and Android before changing the opt-in flow further.
+
 ## Train history and mobile speed (17 December 2026)
 
 - Restored weekly history with complete timetable evidence, exported the week in both
@@ -221,7 +232,19 @@ out of analytics. Check actual iOS and Android delivery under battery restrictio
 - Still open: matching international stop boards and weekly records for foreign stops, and
   showing how often the domestic feed yields a complete timetable.
 
+### 22 December 2026
+
+- Daily domestic plans, the two Berlin Hbf boards, dated stop lists, returning trains and
+  arrival targets are included in this release. See `docs/notes/data-pipeline.md` for the
+  three-date inclusion rule and independent verification. The history view and incoming-train
+  lookup distinguish boarding-only stops from the actual first station. Both ends of the journey
+  retain a history row even without a departure measurement.
+
 ## Next (owner picks the order)
+- Compare named train searches, last crawl dates, canonical selections and indexed coverage on
+  30 December. Check the refreshed service cohort separately. Keep Search Console exports private.
+- Extend the verified timetable to trains crossing the border when both ends can be checked.
+  Investigate incomplete archives before lowering the current three-date rule.
 1. **Europe league.** Compare punctuality across countries. Needs each country's open data, licence checks per source,
    and for some (NL, CH, AT) free accounts that only the owner can create. Biggest job; start with a source survey.
 2. **Email notifications** remain separate from one-trip and commute Web Push.
@@ -261,12 +284,10 @@ out of analytics. Check actual iOS and Android delivery under battery restrictio
 - ~~Voice search: decide whether to fix or remove~~: removed (switched off, unused).
 - ~~Live: compare today's delay with the usual ("+12 now; usually +7 at this point").~~ (done in `LiveNow`, item 18)
 - Fill the remaining trains from abroad faster (run `scripts/foreign_origins.mjs` on a weekday and a weekend day).
-- ~~Refresh history data monthly~~: done (`.github/workflows/monthly.yml`, Nov 2026). Open: also refresh
-  `live_trains.py` (live lookups read the last two months; matters at the December timetable change).
-  Dec 2026: `live_trains.py --since/--min-runs` added for the 13 Dec timetable change. Still open: the rebuild itself.
-  This session cannot reach Hugging Face, and December's monthly file comes in early January. Owner's pick needed:
-  rebuild in early January from 13-31 Dec only (holiday weeks, `--min-runs 2`), in early February from 13 Dec-31 Jan,
-  or sooner from raw files on the owner's server (needs a raw-file reader for `live_trains.py`).
+- History refreshes monthly and qualifying domestic schedules refresh daily. The monthly fallback
+  still needs a manual rebuild for uncovered and international trains. Check border anchors before automating it.
+  `live_trains.py --since/--min-runs` (Dec 2026) is for that rebuild after the 13 Dec timetable change; owner to pick
+  early January (13-31 Dec, `--min-runs 2`) or early February (13 Dec-31 Jan).
 - Check the Free-plan terms of the DB API Marketplace for public use.
 - "What now?" on the leg view (`TripEnds.tsx`, `?on=&off=`): not built; there the rider's own stops are known, so the
   tier could use the delay at their stop. Also on the search result card (regional trains): not built.

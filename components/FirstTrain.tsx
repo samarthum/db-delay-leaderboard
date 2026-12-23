@@ -8,7 +8,7 @@ import { makeT } from "@/lib/t";
 export function FirstTrain({ train, lang }: { train: string; lang: Lang }) {
   const t = makeT(lang);
   const labels = {
-    from: t("live.dep"), to: t("live.arr"), next: t("live.next"), when: t("live.next.when"),
+    from: t("live.dep"), to: t("live.arr"), next: t("live.next"), when: t("live.next.when"), usual: t("train.expectedRun"), check: t("train.liveTime"),
     delay: t("live.late"), none: t("live.onTime"), cancelled: t("live.canc"),
     platform: t("live.platChanged"), source: t("live.now.src"),
   };
@@ -65,7 +65,7 @@ const firstLookup = `
     if (!r && next?.pd && next.liveFrom) {
       const d = new Date(Date.UTC(2000+Number(next.pd.slice(0,2)), Number(next.pd.slice(2,4))-1, Number(next.pd.slice(4,6))));
       const day = d.toLocaleDateString(document.documentElement.lang,{weekday:"long",timeZone:"UTC"});
-      slot.textContent = format(t.next,{day,time:clock(next.pd),from:station(a.from)})+" "+format(t.when,{time:clock(next.liveFrom)});
+      slot.textContent = format(next.estimated ? t.usual : t.next,{day,time:clock(next.pd),from:station(a.from)})+" "+format(next.estimated ? t.check : t.when,{time:clock(next.liveFrom)});
       return;
     }
     if (!r?.found || !r.asOf || r.abroad || r.abroadDest || r.borderUnknown) return;

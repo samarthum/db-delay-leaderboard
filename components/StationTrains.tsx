@@ -39,7 +39,7 @@ export function StationTrains({ station, trains, lang }: { station: string; trai
                     <span>{tr.origin} <Arrow /> {tr.dest}</span>
                   </Link>
                 </td>
-                <td className="v">{t("list.avg", { x: fmt1(tr.avg, lang) })}</td>
+                <td className="v">{tr.avg === null ? "–" : t("list.avg", { x: fmt1(tr.avg, lang) })}</td>
               </tr>
             ))}
           </tbody>

@@ -192,3 +192,36 @@
     grid-column: 3;
   }
 }
+.exclusive {
+  margin: -6px 0 12px;
+}
+.exclusive > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 4px;
+}
+.exclusive dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.planner [role="status"] :global(.basis) {
+  margin-bottom: 10px;
+}
+.study {
+  margin-top: 40px;
+  scroll-margin-top: 74px;
+}
+.study .exclusive {
+  border-top: 2px solid var(--ink);
+  margin: 14px 0 12px;
+}
+.study .exclusive > div {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.study dd {
+  font-size: 22px;
+}

@@ -1,6 +1,22 @@
 <!-- Working notes carried over from the agent's project notes; paths point into this repo. -->
 # Live status on route pages (on `main` since 31 Oct 2026; switched ON in Vercel at 16:06 UTC the same day)
 
+## December timetable change (22 December 2026)
+
+- Use the verified domestic snapshot before the monthly defaults below. The primary slot can be
+  checked even on a weekday missing from the sample. Require one DB match on the date, train,
+  departure window, first station and planned terminus. An intermediate stop on a longer trip
+  cannot establish the whole train. Look for its arrival by the same trip identifier.
+- Berlin Hbf has two active timetables. `api/live.js` combines both plans and both change lists by
+  exact stop ID, keeps a cancellation or restriction on either and caches each board separately.
+  Partial upstream failures cannot establish an on-time service. Keep the 40 requests/minute guard.
+- For a segment, reject an arrival from a different DB ride. A planned clock alone never enables
+  the arrival margin. On Vercel the `train-lookup` message distinguishes unmatched active windows,
+  matched trains, unknown borders and outside-window requests. It counts server lookups behind
+  the cache and omits the query, personal details and alert targets.
+- Recheck with `node tests/unit/service-plans.mjs`, `node tests/unit/live-train-variants.mjs` and
+  `node tests/e2e/service-plans.mjs` after a build.
+
 ## Commute plans (15 December 2026)
 
 For recurring alerts only, the queue worker also passes a dated scheduled departure
@@ -113,7 +129,7 @@ Test with `tests/e2e/train-first-paint.mjs` and `train-check.mjs`.
 - Late-evening testing mostly shows "no delay reported"; a late or cancelled render was not seen with real data, so check those states with the mock or at a busy hour.
 
 ## Data facts learned
-- Local time stamps `yyMMddHHmm`. Berlin Hbf is EVA 8098160 (the level with ICEs); 8011160 returns an empty plan. A cancelled stop has `cs="c"` on `<dp>`/`<ar>`; a new platform is `cp`; `hi="1"` marks a hidden entry (skip it).
+- Local time stamps `yyMMddHHmm`. Berlin Hbf needs both EVAs 8098160 and 8011160 since the December 2026 timetable change. A cancelled stop has `cs="c"` on `<dp>`/`<ar>`; a new platform is `cp`; `hi="1"` marks a hidden entry (skip it).
 - A train's change record exists only once DB has a prediction: many trains an hour ahead have none, so "no delay reported" is the honest wording, never "on time". The arrival delay at B appears only when B has a change record for that trip.
 - The planned arrival at B comes from B's `/plan` for the hour of the predicted arrival and the two before it.
 - Real data check (31 Oct, 11:55 UTC): Köln to Berlin showed FLX 1325 75 min late at departure and 54 min late on arrival; all returned in 0.2 s cold, 3 ms cached.

@@ -142,6 +142,39 @@ previous route's results for the new selection.
 - Python `%` formatting breaks when a label contains `%`; use f-strings in check scripts.
 - A pipe to tail/head hides the real exit code: when a step prints failure words, re-run it unpiped.
 
+## Recurring domestic plans (22 December 2026)
+
+The twice-daily last7 job reuses the same DB Timetables archive and service-week date.
+Keep the three files together when refreshing manually. From the repository root, with the
+raw download in `$RAW`, the verified new week in `$WEEK` and the Python requirements installed, run
+
+```sh
+python3 tests/data/test_service_plans.py
+python3 scripts/service_plans.py --week "$WEEK" --raw "$RAW" --previous data/service-plans.json --out "$PLANS"
+python3 tests/data/verify_service_plans.py --raw "$RAW" --json "$PLANS"
+cp "$WEEK" data/last7.json
+cp "$PLANS" data/service-plans.json
+node scripts/retired.mjs --since '1 second ago' --commit HEAD
+node tests/unit/retired.mjs --no-out
+node tests/unit/service-plans.mjs
+```
+
+Set `$PLANS` to a new temporary filename. The weekly checks below must also pass before replacing files.
+
+- A service needs three distinct starts in the last seven service days on the same pair of endpoints.
+  Take the latest complete plan for the most frequent pair. Repeated endpoint variants carry weekday
+  bits and wall minutes from the service date, including minutes beyond midnight. A one-day diversion
+  cannot change the headline. Exclude ambiguous runs, incomplete station sequences and international
+  anchors handled separately. Hidden arrivals or departures stay unavailable for passenger selection.
+- The builder uses DuckDB and lxml. An independent PyArrow and ElementTree pass compares the whole file.
+  A date regression, fewer than 400 plans, loss of more than 30% of the previous train set or growth above
+  50% stops publication. Review warnings for large shifts and newly encountered hub identifiers.
+  A failed workflow leaves the previous files in place. Check archive completeness and XML fields
+  before relaxing any thresholds.
+- `lib/servicePlans.cjs` applies the result to live windows and stop lists. Existing history is joined on
+  station name. Never infer measurements for a new stop. The monthly files and historical route examples
+  remain separate. Verify the weekly and timetable dates agree when diagnosing stale results.
+
 ## Last 7 days (scripts/last7.py -> data/last7.json, daily)
 Per long-distance train number and service day: departure delay at the first German stop, arrival delay at the last
 German stop, cancelled, or no data. Shown on every train page and search card (`components/LastWeek.tsx`). Runs daily in
@@ -274,3 +307,24 @@ measured runs (relaxed from 5 in Dec 2026 so a multi-day upstream fetch outage d
 - Only the FlixTrain hub reads it (`getTypes()` in `lib/data.ts`, ignored unless its window equals `stats.json`'s). Until
   the first run writes it, the hub falls back to `compensation.json` `types` (FLX/ICE 60+), which `verify_monthly.py`
   already recounts, and only while that file's window equals `stats.json`'s (`getFlixHub`). Train-level search records are no substitute: they cover 5,859 of FLX's 6,048 measured runs.
+
+## Earlier train comparison (22 December 2026)
+
+`scripts/arrivals.py` extends the existing monthly file with a matched map per route. Each
+pair contains two indices into that route's ordered timetable rows, a weekday array and a
+weekend array. Each array starts with the number of dates with both arrivals recorded in
+the latest three months by run start. Then each date contributes two delays in minutes.
+Early arrivals count as zero and a cancelled origin departure or destination arrival as -1.
+
+Use two different train numbers with exact schedules, same-day legs and departures 1 to 60
+minutes apart. Join on the planned local arrival date. Omit missing or ambiguous observations.
+Require both arrival times on at least 20 shared dates, including three recent dates. Apply
+these thresholds again within the selected day group. Known cancellations are additional
+dates and count as misses. Both scheduled arrivals must fall within the three hours up to
+and including the deadline. Pick the latest qualifying departure, then the closest earlier
+departure, breaking schedule ties by sample size before computing the two success counts.
+
+The weekday 10:00 study uses one pair per direction. Each direction has equal weight regardless
+of frequency or the size of the difference. It describes the historical timetable. Run
+`python tests/data/verify_arrivals.py "$PQ"` for independent date intersections and all outcomes,
+then after the build run `node tests/unit/earlier-train.mjs` for export, threshold and preset checks.
