@@ -1438,11 +1438,23 @@
    "abroad": true,
    "until": "2026-09"
   },
+  "paris-est-karlsruhe-hbf": {
+   "from": "Paris Est",
+   "to": "Karlsruhe Hbf",
+   "abroad": true,
+   "until": "2026-11"
+  },
   "paris-est-mannheim-hbf": {
    "from": "Paris Est",
    "to": "Mannheim Hbf",
    "abroad": true,
    "until": "2026-09"
+  },
+  "paris-est-stuttgart-hbf": {
+   "from": "Paris Est",
+   "to": "Stuttgart Hbf",
+   "abroad": true,
+   "until": "2026-11"
   },
   "riesa-dresden-hbf": {
    "from": "Riesa",
