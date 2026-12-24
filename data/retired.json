@@ -546,6 +546,30 @@
    "to": "München Hbf",
    "until": "2026-10"
   },
+  "ice-1522": {
+   "name": "ICE 1522",
+   "from": "Nürnberg Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-11"
+  },
+  "ice-1524": {
+   "name": "ICE 1524",
+   "from": "Nürnberg Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-11"
+  },
+  "ice-1525": {
+   "name": "ICE 1525",
+   "from": "Dortmund Hbf",
+   "to": "Nürnberg Hbf",
+   "until": "2026-11"
+  },
+  "ice-1526": {
+   "name": "ICE 1526",
+   "from": "Nürnberg Hbf",
+   "to": "Münster Hbf",
+   "until": "2026-11"
+  },
   "ice-1527": {
    "name": "ICE 1527",
    "from": "Dortmund Hbf",
@@ -569,6 +593,12 @@
    "from": "München Hbf",
    "to": "Hamburg-Altona",
    "until": "2026-10"
+  },
+  "ice-1590": {
+   "name": "ICE 1590",
+   "from": "Nürnberg Hbf",
+   "to": "Hamburg-Altona",
+   "until": "2026-11"
   },
   "ice-1591": {
    "name": "ICE 1591",
@@ -640,6 +670,12 @@
    "name": "ICE 1628",
    "from": "Regensburg Hbf",
    "to": "Dortmund Hbf",
+   "until": "2026-11"
+  },
+  "ice-1629": {
+   "name": "ICE 1629",
+   "from": "Dortmund Hbf",
+   "to": "Regensburg Hbf",
    "until": "2026-11"
   },
   "ice-1631": {
