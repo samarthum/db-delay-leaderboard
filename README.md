@@ -1,5 +1,7 @@
 # Zugmonitor
 
+[![On GitHub's Eye View](https://img.shields.io/badge/on-GitHub's_Eye_View-39d0ff)](https://johnnythetank.github.io/githubs-eye-view/#layers=germany-station-delays)
+
 > Picking this up? Read [AGENTS.md](AGENTS.md), [docs/STATUS.md](docs/STATUS.md) (live features, build, tests, env), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/RULES.md](docs/RULES.md).
 
 A mobile-first, bilingual (English + German) site that shows how late Deutsche Bahn trains are today and over the last 12 months.
