@@ -180,6 +180,12 @@
    "to": "Berlin Hauptbahnhof",
    "until": "2026-10"
   },
+  "flx-1365": {
+   "name": "FLX 1365",
+   "from": "Köln Hbf",
+   "to": "Hamburg Hbf",
+   "until": "2026-11"
+  },
   "flx-1366": {
    "name": "FLX 1366",
    "from": "Berlin Ostbahnhof",
