@@ -319,7 +319,7 @@ const DtNote = ({ name, origin, dest, lang }: { name: string; origin: string; de
         return (
           <p key={sec.id} className="note" style={{ marginTop: 8 }} data-testid="dt-line">
             <Link href={`${route(lang, "dticket", "ice-ic")}#${sec.id}`} className="tl" prefetch={false}>
-              {tr("dt.train.line", vars)}
+              {tr(sec.timetable ? "dt.train.lineTimetable" : "dt.train.line", vars)}
             </Link>
           </p>
         );

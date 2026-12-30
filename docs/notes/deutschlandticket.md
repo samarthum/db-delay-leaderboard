@@ -11,7 +11,7 @@ pages. Everything that can go stale lives in `lib/dticket.ts`.
 - Erfurt–Gera: still in V17, not on DB's page, and no IC calls at Gera in `data/service-plans.json` (29 Dec 2026). Moved
   to `DT_ENDED` as "still listed, but the IC no longer runs", like Dortmund–Dillenburg.
 - Westerland–Niebüll: some press lists (Dec 2026) name IC 2075 on workdays. Neither V17 nor DB's page has it, and the
-  train ran as ICE 2075 in our data on 29 Dec 2026. Left out until NAH.SH or DB confirms it.
+  train ran as ICE 2075 in our data on 29 Dec 2026. Shown neither as valid nor as ended until NAH.SH or DB confirms it.
 - Lines abroad (3.2) and the price are unchanged.
 
 ## Sources (read 5 Dec 2026, sections and price re-read 30 Dec 2026)
@@ -47,11 +47,11 @@ cases. The tariff terms and DB's Nahverkehrsfreigabe page can differ; re-check b
   are gone the pages say no exception is confirmed for the new year yet and the train lines disappear.
 - `DT_TODAY=YYYY-MM-DD npm run build` previews any date.
 
-## Re-check routine (before 31 Dec each year, and when DB announces changes)
+## Re-check routine (before the December timetable change, 12 Dec 2027, and before 31 Dec each year, and when DB announces changes)
 1. Look for the new Tarifbestimmungen on deutschlandticket.de/legal/tariff or deutschlandtarifverbund.de and DB's Nahverkehrsfreigabe page.
 2. Update `DT_SECTIONS` (stations as spelled in `data/stops.json`, `until`, `ends`), `DT_ENDED`, `DT_ABROAD`,
    `DT_PRICE`, `DT_CHECKED` and the source links in `DticketPage.tsx`.
-3. `node tests/unit/dticket.mjs` (fails if a station name is not in the data or a section matches no train).
+3. `node tests/unit/dticket.mjs` (fails if a station name is not in the data or a section without named trains matches no train).
 4. Have the facts reviewed again (review process below) before publishing.
 
 ## Review rounds (5 Dec 2026)

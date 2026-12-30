@@ -4,7 +4,7 @@
 //
 // Compiles lib/dticket.ts and what it imports with the project's own tsc into a temp folder (CommonJS) and runs it
 // against the real data/ files, so it also catches a station renamed in data/stops.json: every station a section
-// lists must exist there, and every section must match at least one train with a page.
+// lists must exist there, and every section without named trains must match at least one train with a page.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

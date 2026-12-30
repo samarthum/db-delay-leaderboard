@@ -111,13 +111,12 @@ export const DT_SECTIONS: readonly DtSection[] = [
   },
 ];
 
-/** Exceptions that no longer apply, for readers of older articles. `until` is null when only the absence from the
+/** Exceptions that no longer apply, for readers of older articles. Westerland – Niebüll is on neither list: the notes say why. `until` is null when only the absence from the
  * current tariff is known. */
 export const DT_ENDED: readonly { from: string; to: string; until: string | null; why: "ended" | "dropped" | "noTrains" }[] = [
   { from: "Berlin", to: "Elsterwerda", until: "2025-12-13", why: "ended" },
   { from: "Berlin", to: "Prenzlau", until: "2025-12-13", why: "ended" },
   { from: "Potsdam", to: "Cottbus", until: "2025-12-13", why: "ended" },
-  { from: "Westerland (Sylt)", to: "Niebüll", until: null, why: "dropped" },
   { from: "Freilassing", to: "Berchtesgaden", until: null, why: "dropped" },
   { from: "Erfurt", to: "Gera", until: null, why: "noTrains" },
   { from: "Dortmund", to: "Dillenburg", until: null, why: "noTrains" },

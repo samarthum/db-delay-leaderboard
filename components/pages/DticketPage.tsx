@@ -273,7 +273,8 @@ export function DticketIcPage({ lang }: { lang: Lang }) {
     path = route(lang, "dticket", DT_IC_SLUG),
     hub = route(lang, "dticket"),
     secs = activeSections(today),
-    gone = expiredSections(today),
+    // A `timetable` section drops on our own cut-off, not an announced end, so it is not listed as ended.
+    gone = expiredSections(today).filter((x) => !x.timetable),
     n = secs.length,
     w = getStats().window,
     confirmed = secs.filter((x) => !x.ends && !x.timetable).reduce<string | null>((m, x) => (!m || x.until > m ? x.until : m), null);
@@ -355,7 +356,7 @@ export function DticketIcPage({ lang }: { lang: Lang }) {
                 {gone.map((sec) => (
                   <li key={sec.id}>
                     <b>{sectionLabel(sec)}</b>:{" "}
-                    {t(sec.ends || sec.timetable ? "dt.ic.wasUntil" : "dt.untilConf", { date: fmtDate(sec.until, lang) })}
+                    {t(sec.ends ? "dt.ic.wasUntil" : "dt.untilConf", { date: fmtDate(sec.until, lang) })}
                   </li>
                 ))}
                 {DT_ENDED.map((e) => (
