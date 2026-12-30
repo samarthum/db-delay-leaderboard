@@ -30,10 +30,10 @@ export const DT_IC_SLUG = "ice-ic";
 const SRC: { key: Key; href: string }[] = [
   {
     key: "dt.src.tariff",
-    href: "https://www.deutschlandtarifverbund.de/wp-content/uploads/2026/06/20260612_TB-DTX_V16_Verl.Dez2026.pdf",
+    href: "https://www.deutschlandticket.de/legal/tariff",
   },
   { key: "dt.src.dbValid", href: "https://www.bahn.de/faq/deutschlandticket-verkehrsmittel-deutschland" },
-  { key: "dt.src.dbIc", href: "https://www.bahn.de/service/individuelle-reise/fahrrad/nahverkehrsfreigabe" },
+  { key: "dt.src.dbIc", href: "https://www.bahn.de/service/informationen-buchung/nahverkehrsfreigabe" },
   { key: "dt.src.bund", href: "https://www.bundesregierung.de/breg-de/aktuelles/deutschlandticket-2134074" },
   {
     key: "dt.src.dbBike",
@@ -43,7 +43,7 @@ const SRC: { key: Key; href: string }[] = [
 const HUB_SRC: Key[] = ["dt.src.tariff", "dt.src.dbValid", "dt.src.dbIc", "dt.src.bund"];
 const IC_SRC: Key[] = ["dt.src.tariff", "dt.src.dbIc", "dt.src.dbBike"];
 
-/** "IC and ICE · confirmed until 31 Dec 2026". `listed`: the trains are listed right below, so a section that
+/** "IC and ICE · confirmed until 31 Dec 2027". `listed`: the trains are listed right below, so a section that
  * covers only named trains skips naming them again. */
 export function sectionMeta(sec: DtSection, lang: Lang, t: T): string {
   const until = t(untilKey(sec), { date: fmtDate(sec.until, lang) });
@@ -276,7 +276,7 @@ export function DticketIcPage({ lang }: { lang: Lang }) {
     gone = expiredSections(today),
     n = secs.length,
     w = getStats().window,
-    confirmed = secs.filter((x) => !x.ends).reduce<string | null>((m, x) => (!m || x.until > m ? x.until : m), null);
+    confirmed = secs.filter((x) => !x.ends && !x.timetable).reduce<string | null>((m, x) => (!m || x.until > m ? x.until : m), null);
   return (
     <main id="main" className="container page">
       <PageLd
@@ -355,7 +355,7 @@ export function DticketIcPage({ lang }: { lang: Lang }) {
                 {gone.map((sec) => (
                   <li key={sec.id}>
                     <b>{sectionLabel(sec)}</b>:{" "}
-                    {t(sec.ends ? "dt.ic.wasUntil" : "dt.untilConf", { date: fmtDate(sec.until, lang) })}
+                    {t(sec.ends || sec.timetable ? "dt.ic.wasUntil" : "dt.untilConf", { date: fmtDate(sec.until, lang) })}
                   </li>
                 ))}
                 {DT_ENDED.map((e) => (

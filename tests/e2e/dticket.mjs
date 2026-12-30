@@ -67,7 +67,7 @@ try {
   for (const u of ['/deutschlandticket/ice-ic/', '/de/deutschlandticket/ice-ic/']) {
     const p = await page(); await go(p, u);
     const secs = p.getByTestId('dt-section');
-    ok(await secs.count() === 6, `${u} six sections (${await secs.count()})`);
+    ok(await secs.count() === 5, `${u} five sections (${await secs.count()})`);
     const hrefs = [...new Set(await p.locator('[data-testid="dt-section"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))))];
     ok(hrefs.length > 100, `${u} train links (${hrefs.length})`);
     let bad = 0;
@@ -82,7 +82,7 @@ try {
     await p.context().close();
   }
   // Train pages: a line under the timetable where the ticket counts, linking to the section anchor; none elsewhere.
-  for (const [u, anchor] of [['/train/ice-1036/', '/deutschlandticket/ice-ic/#rostock-stralsund'], ['/de/zug/ice-1036/', '/de/deutschlandticket/ice-ic/#rostock-stralsund'], ['/train/ice-1520/', '/deutschlandticket/ice-ic/#rostock-hamburg'], ['/train/ic-2150/', '/deutschlandticket/ice-ic/#erfurt-gera'], ['/train/ic-2270/', '/deutschlandticket/ice-ic/#dresden-chemnitz'], ['/train/ic-181/', '/deutschlandticket/ice-ic/#stuttgart-konstanz']]) {
+  for (const [u, anchor] of [['/train/ice-1036/', '/deutschlandticket/ice-ic/#rostock-stralsund'], ['/de/zug/ice-1036/', '/de/deutschlandticket/ice-ic/#rostock-stralsund'], ['/train/ic-2270/', '/deutschlandticket/ice-ic/#dresden-chemnitz'], ['/train/ic-181/', '/deutschlandticket/ice-ic/#stuttgart-konstanz']]) {
     for (const w of [390, 320]) {
       const p = await page(w); await go(p, u);
       const row = p.getByTestId('dt-line');
@@ -95,7 +95,7 @@ try {
       await p.context().close();
     }
   }
-  for (const u of ['/train/ice-1541/', '/de/zug/ice-1541/', '/train/ec-114/', '/train/ic-2843/', '/train/ic-2604/', '/train/ic-2260/']) {
+  for (const u of ['/train/ice-1541/', '/de/zug/ice-1541/', '/train/ec-114/', '/train/ic-2843/', '/train/ic-2604/', '/train/ic-2260/', '/train/ice-1520/', '/train/ic-2150/']) {
     const p = await page(); await go(p, u);
     ok(await p.getByTestId('dt-line').count() === 0, `${u} has no Deutschlandticket row`);
     await p.context().close();

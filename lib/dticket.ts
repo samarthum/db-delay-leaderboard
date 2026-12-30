@@ -1,13 +1,13 @@
 // Deutschlandticket facts shown on /deutschlandticket/ (and its ICE/IC page) and on train pages.
-// Sources (read 5 Dec 2026): Tarifbestimmungen Deutschlandticket V16 (deutschlandtarifverbund.de, valid to
-// 31 Dec 2026), bahn.de "Nahverkehrsfreigabe" and FAQ pages, bundesregierung.de (2027 price). Notes and the
+// Sources (read 30 Dec 2026): Tarifbestimmungen Deutschlandticket V17 (deutschlandticket.de/legal/tariff, valid to
+// 31 Dec 2027), bahn.de "Nahverkehrsfreigabe" and FAQ pages, bundesregierung.de (2027 price). Notes and the
 // re-check routine: docs/notes/deutschlandticket.md. Every section carries its own end date and drops out of the
 // site at the first build after that day, so a stale exception is never shown as current.
 import { getAllLongDistanceTrains, getTrainSegments, isForeignStation } from "./data";
 import type { Lang } from "./i18n";
 import { shortStation } from "./routeSlug";
 
-export const DT_CHECKED = "2026-12-05";
+export const DT_CHECKED = "2026-12-30";
 
 /** Monthly price; `next` applies from `nextFrom`. */
 export const DT_PRICE = { now: 63, next: 66.8, nextFrom: "2027-01-01" } as const;
@@ -32,6 +32,9 @@ export interface DtSection {
   /** True when `until` is an announced end. Otherwise it is only the end of the tariff terms that confirm it
    * ("confirmed until"), and the section may well carry on: re-check the next terms before that day. */
   ends?: true;
+  /** True when DB names the trains without a date. Their numbers belong to the timetable, so `until` is its last day
+   * and the page says "in the current timetable" instead of a date. */
+  timetable?: true;
 }
 
 export const DT_SECTIONS: readonly DtSection[] = [
@@ -41,16 +44,16 @@ export const DT_SECTIONS: readonly DtSection[] = [
     to: "Stralsund Hbf",
     types: ["IC", "ICE"],
     stations: ["Rostock Hbf", "Ribnitz-Damgarten West", "Velgast", "Stralsund Hbf"],
-    until: "2026-12-31",
+    until: "2027-12-31",
   },
   {
     id: "rostock-hamburg",
     from: "Rostock Hbf",
     to: "Hamburg Hbf",
-    trains: ["ICE 1520", "ICE 1521"],
+    trains: ["ICE 1030", "ICE 1031"],
     stations: ["Rostock Hbf", "Bützow", "Bad Kleinen", "Schwerin Hbf", "Hamburg Hbf"],
-    until: "2026-12-12",
-    ends: true,
+    until: "2027-12-11",
+    timetable: true,
   },
   {
     id: "bremen-norddeich",
@@ -72,7 +75,7 @@ export const DT_SECTIONS: readonly DtSection[] = [
       "Norddeich Mole",
     ],
     branchEnds: ["Emden Außenhafen"],
-    until: "2026-12-31",
+    until: "2027-12-31",
   },
   {
     id: "stuttgart-konstanz",
@@ -96,16 +99,7 @@ export const DT_SECTIONS: readonly DtSection[] = [
       "Radolfzell",
       "Konstanz",
     ],
-    until: "2026-12-31",
-  },
-  {
-    id: "erfurt-gera",
-    from: "Erfurt Hbf",
-    to: "Gera Hbf",
-    types: ["IC"],
-    stations: ["Erfurt Hbf", "Weimar", "Jena West", "Jena-Göschwitz", "Stadtroda", "Gera Hbf"],
-    must: ["Jena West", "Gera Hbf"],
-    until: "2026-12-31",
+    until: "2027-12-31",
   },
   {
     id: "dresden-chemnitz",
@@ -113,7 +107,7 @@ export const DT_SECTIONS: readonly DtSection[] = [
     to: "Chemnitz Hbf",
     types: ["IC"],
     stations: ["Dresden Hbf", "Freiberg (Sachs)", "Chemnitz Hbf"],
-    until: "2026-12-31",
+    until: "2027-12-31",
   },
 ];
 
@@ -125,6 +119,7 @@ export const DT_ENDED: readonly { from: string; to: string; until: string | null
   { from: "Potsdam", to: "Cottbus", until: "2025-12-13", why: "ended" },
   { from: "Westerland (Sylt)", to: "Niebüll", until: null, why: "dropped" },
   { from: "Freilassing", to: "Berchtesgaden", until: null, why: "dropped" },
+  { from: "Erfurt", to: "Gera", until: null, why: "noTrains" },
   { from: "Dortmund", to: "Dillenburg", until: null, why: "noTrains" },
 ];
 
@@ -260,7 +255,9 @@ export function dtForTrain(train: string, route?: { origin: string; dest: string
   });
 }
 
-/** "until 12 Dec 2026" for an announced end, "confirmed until 31 Dec 2026" otherwise. */
-export const untilKey = (sec: DtSection) => (sec.ends ? "dt.until" : "dt.untilConf") as "dt.until" | "dt.untilConf";
+/** "until 12 Dec 2026" for an announced end, "in the current timetable" for trains DB names without a date,
+ * "confirmed until 31 Dec 2027" otherwise. */
+export const untilKey = (sec: DtSection): "dt.until" | "dt.untilTimetable" | "dt.untilConf" =>
+  sec.ends ? "dt.until" : sec.timetable ? "dt.untilTimetable" : "dt.untilConf";
 
 export const sectionLabel = (sec: DtSection) => `${shortStation(sec.from)} – ${shortStation(sec.to)}`;

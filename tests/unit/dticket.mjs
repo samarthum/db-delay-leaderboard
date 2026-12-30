@@ -35,26 +35,32 @@ const stops = JSON.parse(fs.readFileSync(path.join(ROOT, "data/stops.json"), "ut
 const known = new Set(stops.stations);
 for (const s of dt.DT_SECTIONS) {
   for (const st of [...s.stations, ...(s.must ?? [])]) ok(known.has(st), `${s.id}: station "${st}" is in data/stops.json`);
-  ok(dt.trainsOnSection(s).length > 0, `${s.id}: at least one train with a page runs on it`);
+  // Trains named by DB can be newer than the monthly data (ICE 1030/1031 run to Rostock only since 13 Dec 2026).
+  if (!s.trains) ok(dt.trainsOnSection(s).length > 0, `${s.id}: at least one train with a page runs on it`);
   ok(/^\d{4}-\d{2}-\d{2}$/.test(s.until), `${s.id}: until is a date`);
 }
 
-const D = "2026-12-05";
+const D = "2026-12-30";
 // Rostock – Stralsund: IC and ICE, whole stretch.
 ok(ids("IC 2260", D) === "rostock-stralsund", `IC 2260 on Rostock–Stralsund (${ids("IC 2260", D)})`);
 {
   const r = dt.dtForTrain("IC 2260", undefined, D)[0];
   ok(r && r.from === "Rostock Hbf" && r.to === "Stralsund Hbf", `IC 2260 stretch Rostock–Stralsund (${r && r.from}–${r && r.to})`);
 }
-// Rostock – Hamburg: only ICE 1520/1521, only until 12 Dec 2026.
-ok(ids("ICE 1520", D).includes("rostock-hamburg"), "ICE 1520 on Rostock–Hamburg on 5 Dec");
-ok(ids("ICE 1520", "2026-12-12").includes("rostock-hamburg"), "ICE 1520 still on 12 Dec (last day)");
-ok(!ids("ICE 1520", "2026-12-13").includes("rostock-hamburg"), "ICE 1520 gone on 13 Dec");
-ok(!dt.trainsOnSection(dt.DT_SECTIONS.find((s) => s.id === "rostock-hamburg")).some((t) => !["ICE 1520", "ICE 1521"].includes(t.name)), "Rostock–Hamburg lists only ICE 1520/1521");
-// Erfurt – Gera needs Jena West or Gera: an IC that only touches Erfurt and Weimar is not on it.
-for (const t of dt.trainsOnSection(dt.DT_SECTIONS.find((s) => s.id === "erfurt-gera"))) ok(t.name.startsWith("IC "), `Erfurt–Gera: ${t.name} is an IC`);
+// Rostock – Hamburg: only ICE 1030/1031 since 13 Dec 2026 (ICE 1520/1521 before), for this timetable.
+{
+  const rh = dt.DT_SECTIONS.find((s) => s.id === "rostock-hamburg");
+  ok(rh.trains.join() === "ICE 1030,ICE 1031", `Rostock–Hamburg names ICE 1030/1031 (${rh.trains})`);
+  ok(dt.untilKey(rh) === "dt.untilTimetable", "Rostock–Hamburg says 'in the current timetable'");
+  ok(dt.activeSections("2027-12-11").includes(rh) && !dt.activeSections("2027-12-12").includes(rh), "Rostock–Hamburg drops with the timetable");
+  ok(!dt.trainsOnSection(rh).some((t) => !rh.trains.includes(t.name)), "Rostock–Hamburg lists only its named trains");
+  for (const n of ["ICE 1520", "ICE 1521"]) ok(!ids(n, D).includes("rostock-hamburg"), `${n} no longer on Rostock–Hamburg`);
+}
+// Erfurt – Gera: still in the tariff terms, but the IC no longer runs (13 Dec 2026), so it is only an earlier section.
+ok(!dt.DT_SECTIONS.some((s) => s.id === "erfurt-gera") && dt.DT_ENDED.some((e) => e.from === "Erfurt" && e.to === "Gera"), "Erfurt–Gera is an earlier section");
+ok(ids("IC 2150", D) === "", "IC 2150 (Gera–Kassel) gets no row");
 // No ICE on IC-only sections.
-for (const id of ["bremen-norddeich", "stuttgart-konstanz", "erfurt-gera", "dresden-chemnitz"])
+for (const id of ["bremen-norddeich", "stuttgart-konstanz", "dresden-chemnitz"])
   ok(dt.trainsOnSection(dt.DT_SECTIONS.find((s) => s.id === id)).every((t) => t.name.startsWith("IC ")), `${id}: IC only`);
 // A train far from every section gets nothing.
 ok(ids("ICE 1541", D) === "", "ICE 1541 (Hamburg–Berlin) gets no row");
@@ -66,15 +72,8 @@ const byName = new Map(trains.map((t) => [`${t[0]} ${t[1]}`, t]));
 const route = (name, o, d) => dt.dtForTrain(name, { origin: o, dest: d }, D);
 ok(ids("IC 2843", D) === "", "IC 2843: 3 runs via Freiberg–Chemnitz in a year is a one-off, no row");
 // Train-page placement. stops.json merges every run under a number, so these pin the cases the reviews caught.
-const one = (name, o, d, id) => route(name, o, d).find((r) => r.sec.id === id);
 const is = (r, from, to, other) => r && r.from === from && r.to === to && r.otherRuns === other;
 const show = (r) => JSON.stringify(r && { from: r.from, to: r.to, otherRuns: r.otherRuns });
-{
-  const r = one("ICE 1520", "Köln Hbf", "Rostock Hbf", "rostock-hamburg");
-  ok(is(r, "Hamburg Hbf", "Rostock Hbf", false), `ICE 1520 (Köln–Rostock page): Hamburg–Rostock, plain (${show(r)})`);
-  const q = one("ICE 1521", "Rostock Hbf", "Köln Hbf", "rostock-hamburg");
-  ok(is(q, "Rostock Hbf", "Hamburg Hbf", false), `ICE 1521: Rostock–Hamburg, plain (${show(q)})`);
-}
 for (const [n, o, d, from, to] of [
   ["IC 2270", "Chemnitz Hbf", "Rostock Hbf", "Chemnitz Hbf", "Dresden Hbf"],
   ["IC 2271", "Rostock Hbf", "Chemnitz Hbf", "Dresden Hbf", "Chemnitz Hbf"],
@@ -82,7 +81,6 @@ for (const [n, o, d, from, to] of [
   ["IC 1734", "Bremen Hbf", "Emden Außenhafen", "Bremen Hbf", "Emden Außenhafen"],
   ["IC 2431", "Emden Außenhafen", "Cottbus Hbf", "Emden Außenhafen", "Bremen Hbf"],
   ["IC 2385", "Stuttgart Hbf", "Konstanz", "Stuttgart Hbf", "Konstanz"],
-  ["IC 2150", "Gera Hbf", "Kassel-Wilhelmshöhe", "Gera Hbf", "Erfurt Hbf"],
 ]) {
   const r = route(n, o, d)[0];
   ok(is(r, from, to, false), `${n} (${o}–${d} page): ${from}–${to}, plain (${show(r)})`);
@@ -107,16 +105,17 @@ for (const [n, o, d] of [
 }
 ok(byName.has("IC 2843") && byName.has("IC 2604"), "fixture trains still in data");
 // The page text has no singular forms: the count of sections must never be 1 on any day.
-for (let d = new Date("2026-12-01"); d <= new Date("2027-01-02"); d.setDate(d.getDate() + 1)) {
+for (let d = new Date("2026-12-01"); d <= new Date("2028-01-02"); d.setDate(d.getDate() + 1)) {
   const day = d.toISOString().slice(0, 10);
   ok(dt.activeSections(day).length !== 1, `not exactly one section on ${day}`);
 }
 
-// Expiry: everything drops on 1 Jan 2027 (the 2026 tariff ends 31 Dec).
-ok(dt.activeSections("2026-12-31").length === 5, `5 sections on 31 Dec (${dt.activeSections("2026-12-31").length})`);
-ok(dt.activeSections("2027-01-01").length === 0, "no sections on 1 Jan 2027");
-ok(dt.expiredSections("2027-01-01").length === dt.DT_SECTIONS.length, "all expired on 1 Jan 2027");
-ok(ids("IC 2260", "2027-01-01") === "", "IC 2260 row gone on 1 Jan 2027");
+// Expiry: the 2027 tariff terms carry the sections over New Year; everything drops on 1 Jan 2028.
+for (const day of ["2026-12-31", "2027-01-01"]) ok(dt.activeSections(day).length === 5, `5 sections on ${day} (${dt.activeSections(day).length})`);
+ok(ids("IC 2260", "2027-01-01") === "rostock-stralsund", "IC 2260 row stays on 1 Jan 2027");
+ok(dt.activeSections("2028-01-01").length === 0, "no sections on 1 Jan 2028");
+ok(dt.expiredSections("2028-01-01").length === dt.DT_SECTIONS.length, "all expired on 1 Jan 2028");
+ok(ids("IC 2260", "2028-01-01") === "", "IC 2260 row gone on 1 Jan 2028");
 
 // Price: 63 € through 2026, 66.80 € from 2027.
 ok(dt.dtPriceNow("2026-12-31") === 63 && dt.dtNextPrice("2026-12-31") === 66.8, "price 63, next 66.80 on 31 Dec");
