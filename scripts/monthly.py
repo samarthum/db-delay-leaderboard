@@ -456,6 +456,9 @@ def gate(args):
     diff_summary(old, new, ro, rn, so, sn)
     if problems:
         summary(f"\n{len(problems)} gate check(s) failed: not committing.")
+        if os.environ.get("GITHUB_ACTIONS"):  # the failures on the run's page, not only in its log and summary
+            for line in problems[:10]:
+                print(f"::error title=gate::{line[5:]}".replace("\n", " "), flush=True)
         sys.exit(1)
     summary(f"\nAll {len(notes)} gate checks passed.")
 
