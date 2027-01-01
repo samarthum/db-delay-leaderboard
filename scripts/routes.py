@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """City-pair route pages: which A -> B trips get a page, and the numbers on it."""
 
-import argparse, json, re, sys, tempfile, time
+import argparse, json, os, re, sys, tempfile, time
 from collections import defaultdict
 from pathlib import Path
 import duckdb
@@ -9,6 +9,10 @@ from compute import ONE_ROW_PER_STOP, STOP_ORDER  # noqa: E402
 
 RUN_KEY = r"hash(regexp_extract(id, '^(.*-\d{10})-\d+$', 1))"
 MAJOR_RUNS, MIN_MINUTES, MIN_TRIPS, MIN_RATED, MIN_TRAIN_RUNS = 2000, 35, 4000, 2, 20
+# Sticky page rule (Jan 2027): a new route needs MIN_TRIPS measured trips, but a route that already had a page (in the
+# previous routes.json or in retired.json) keeps it while it has STAY_TRIPS, so busy pairs near the line stop dropping in
+# and out at each monthly refresh (docs/notes/data-pipeline.md, "routes.py").
+STAY_TRIPS = 3500
 LEAGUE_MIN_TRIPS, CURVE_MIN_POINTS, RECENT_MONTHS, MIN_RECENT_RUNS, STABLE_MINUTES, MIN_STABLE, STOP_SHARE = (
     10000,
     3,
@@ -41,7 +45,7 @@ def short(name):
 
 
 def main():
-    global MIN_TRIPS, MIN_MINUTES, MIN_RATED, MAJOR_RUNS
+    global MIN_TRIPS, MIN_MINUTES, MIN_RATED, MAJOR_RUNS, STAY_TRIPS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data-dir")
     ap.add_argument("--cache-dir", default=str(Path(tempfile.gettempdir()) / "db-delay-parquet"))
@@ -49,6 +53,12 @@ def main():
     ap.add_argument("--out", default="data/routes.json")
     ap.add_argument("--memory-limit", default="1500MB")
     ap.add_argument("--min-trips", type=int, default=MIN_TRIPS)
+    ap.add_argument("--stay-trips", type=int, default=STAY_TRIPS, help="trips an existing page needs to stay")
+    ap.add_argument(
+        "--pages-from",
+        action="append",
+        help="files whose route slugs already have a page (default: --out and retired.json beside it)",
+    )
     ap.add_argument("--min-minutes", type=int, default=MIN_MINUTES)
     ap.add_argument("--min-rated", type=int, default=MIN_RATED)
     ap.add_argument("--major-runs", type=int, default=MAJOR_RUNS)
@@ -59,6 +69,18 @@ def main():
         args.min_rated,
         args.major_runs,
     )
+    STAY_TRIPS = min(args.stay_trips, MIN_TRIPS)
+    had, before = set(), None
+    for f in args.pages_from or [args.out, str(Path(args.out).parent / "retired.json")]:
+        try:
+            doc = json.loads(Path(f).read_text())
+        except (OSError, ValueError):
+            continue
+        r = doc.get("routes", [])
+        had |= {x["slug"] for x in r} if isinstance(r, list) else set(r)
+        if f == args.out and isinstance(r, list):
+            before = {x["slug"] for x in r}
+    log(f"routes that already have a page (stay while >= {STAY_TRIPS} trips): {len(had)}")
 
     stats = json.loads(Path(args.stats).read_text())
     window, p = stats["window"], stats["params"]
@@ -112,10 +134,18 @@ def main():
       coalesce(sum(sb.d) filter (where {meas}), 0) sumd, count(*) filter (where sb.canc) ncanc,
       median(date_diff('minute', sa.dep_plan, sb.arr_plan)) filter (where sa.start >= timestamp {sql_str(recent)} and sb.arr_plan is not null) mins
     from sa join sb on sa.run = sb.run and sb.t > sa.dep_plan and sa.name <> sb.name
-    group by 1, 2 having count(*) filter (where {meas}) >= {MIN_TRIPS}""").fetchall()
-    sel = [r for r in pairs if r[8] is not None and r[8] >= MIN_MINUTES]
+    group by 1, 2 having count(*) filter (where {meas}) >= {STAY_TRIPS}""").fetchall()
+    slug_of = lambda r: f"{slugify(short(r[0]))}-{slugify(short(r[1]))}"
+    pairs = [r for r in pairs if r[3] >= MIN_TRIPS or slug_of(r) in had]
+    sel, seen = [], set()
+    for r in sorted((r for r in pairs if r[8] is not None and r[8] >= MIN_MINUTES), key=lambda r: -r[3]):
+        # A pair kept only by the sticky rule must not clash with a busier pair of the same short names.
+        if r[3] >= MIN_TRIPS or slug_of(r) not in seen:
+            sel.append(r)
+            seen.add(slug_of(r))
     log(
-        f"pairs with >= {MIN_TRIPS} measured trips: {len(pairs)}; a real trip served lately (>= {MIN_MINUTES} min): {len(sel)} in {time.time() - t0:.1f}s"
+        f"pairs with >= {MIN_TRIPS} measured trips, or >= {STAY_TRIPS} with a page already: {len(pairs)} "
+        f"({sum(1 for r in pairs if r[3] < MIN_TRIPS)} kept by the sticky rule); a real trip served lately (>= {MIN_MINUTES} min): {len(sel)} in {time.time() - t0:.1f}s"
     )
     con.execute("create table sel(a varchar, b varchar)")
     con.executemany("insert into sel values (?, ?)", [(r[0], r[1]) for r in sel])
@@ -255,6 +285,13 @@ def main():
     for r in routes:
         r.setdefault("rank", None)
     routes.sort(key=lambda r: r["slug"])
+    now = {r["slug"] for r in routes}
+    summary = f"route pages: {len(routes)}, {sum(1 for r in routes if r['trips'] < MIN_TRIPS)} of them kept by the sticky rule (>= {STAY_TRIPS} trips)"
+    if before is not None:
+        summary += f"; vs the previous file: {len(before & now)} kept, {len(before - now)} gone, {len(now - before)} new ({len((now - before) & had)} back from retired)"
+    log(summary)
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::notice title=routes.py::{summary}", flush=True)
 
     doc = {
         "generatedAt": stats.get("generatedAt"),
@@ -262,6 +299,7 @@ def main():
         "params": {
             "minMinutes": MIN_MINUTES,
             "minTrips": MIN_TRIPS,
+            "stayTrips": STAY_TRIPS,
             "minRated": MIN_RATED,
             "minTrainRuns": MIN_TRAIN_RUNS,
             "leagueMinTrips": LEAGUE_MIN_TRIPS,

@@ -1,7 +1,7 @@
 // Keeps data/retired.json: the train, line and route pages that the build no longer makes.
 //
 // Pages come and go with the data: a monthly refresh moves the 12-month window and a train under 20 measured runs, a
-// line under 1,000 or a route under 4,000 measured trips leaves the build; the weekly data abroad can drop a
+// line under 1,000 or a route under its trip line (4,000 for a new page, 3,500 to keep one) leaves the build; the weekly data abroad can drop a
 // cross-border route. Their addresses stay in search engines, bookmarks and "Your trains", so the build keeps a quiet,
 // noindex page for each one (components/pages/RetiredPage.tsx) instead of a 404 (Search Console flagged 536 such
 // addresses on 7 Dec 2026).

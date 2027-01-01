@@ -224,7 +224,7 @@ Privacy and delay alerts (`docs/notes/alerts.md`):
   waitlist is for the launch email. The train bell opens one-trip push settings separately.
 
 - Retired pages (7 Dec 2026): a train, line or route page that the 12-month window drops (train under 20 measured runs,
-  line under 1,000, route under 4,000 measured long-distance trips, a cross-border route with under 3 trains in the
+  line under 1,000, route under 4,000 measured long-distance trips (3,500 once it has a page, sticky since Jan 2027), a cross-border route with under 3 trains in the
   timetable) keeps its address as a quiet `noindex, follow` page instead of a 404: name, one line on why there are no
   figures, the search box filled with its two stations, its station pages, and the route's other direction when that
   is live. A regional line whose slug moved (same name, a shared end station, e.g. RE 2 Hof - München now listed from

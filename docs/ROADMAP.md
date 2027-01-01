@@ -108,8 +108,8 @@ Order agreed with the owner. Done items stay listed briefly so the history of de
 
 - Retired pages (7 Dec 2026): Search Console reported 536 sitemap addresses as not found after the 2 Dec refresh
    dropped them (and a few Nov ones). They now stay as noindex pages with a search box (`docs/notes/seo-aeo.md`).
-   Open decision: busy routes just under the 4,000-trip line (Berlin Hbf - Kassel had 4,594 the month before) drop in
-   and out of the build; a lower or sticky threshold would keep them (owner to decide).
+   Busy routes just under the 4,000-trip line dropped in and out of the build each month; since January 2027 the rule
+   is sticky (new routes need 4,000 trips, a route with a page keeps it while it has 3,500; `scripts/routes.py`).
 
 ## Earlier train comparison and search follow-up (22 December 2026)
 

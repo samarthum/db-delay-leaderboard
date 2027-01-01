@@ -242,6 +242,8 @@ export interface RoutesFile {
   params: {
     minMinutes: number;
     minTrips: number;
+    /** Trips a route that already had a page needs to keep it (sticky rule, Jan 2027). */
+    stayTrips?: number;
     minRated: number;
     minTrainRuns: number;
     leagueMinTrips: number;
