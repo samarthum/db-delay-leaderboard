@@ -97,6 +97,8 @@ def nl_stations(cache):
         return cached[-1]
     if not names:
         raise SystemExit("no RdT station list found")
+    if cached and cached[-1].name >= f"rdt-stations-{names[-1]}.csv":
+        return cached[-1]  # a cached list at least as new (the fixture test's own list: no network dependence)
     return fetch(f"{RDT}/stations/stations-{names[-1]}.csv", cache / f"rdt-stations-{names[-1]}.csv")
 
 

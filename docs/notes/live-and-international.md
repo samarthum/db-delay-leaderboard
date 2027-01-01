@@ -52,6 +52,9 @@ Owner's test: "amsterdam to dusseldorf", "düsseldorf amsterdam", "Köln Bruxell
   `tests/data/verify_abroad_history.py` (csv + dicts, every cell, 0 differences or no commit), synthetic test
   `tests/data/test_abroad_history.py`. Runs in the monthly job (`monthly.yml`) with the window; the gate allows a source
   to lag by up to 2 months (the months used are in the file).
+  The fixture's RdT station list is named `rdt-stations-9999-12.csv` and the script keeps a cached list at least as
+  new as the newest online: when RdT published `stations-2027-01.csv` (Jan 2027) the old fixture name (2023-09) made
+  the test fetch the real list, which lacks its invented codes, and the monthly job stopped at this step.
 - **No source yet (UI says "No data yet for <country>")**: AT: data.oebb.at mentions train-run CSVs with delays updated
   weekly, but the page gives no download links to scripts and mobilitaetsdaten.gv.at timed out from Actions; CZ, PL, DK,
   FR: no per-train, per-stop delay data found (SNCF publishes monthly aggregates only).

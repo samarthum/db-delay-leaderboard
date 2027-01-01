@@ -77,7 +77,7 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="abroad-hist-"))
     cache = tmp / "cache"
     cache.mkdir()
-    with open(cache / "rdt-stations-2023-09.csv", "w", newline="") as f:
+    with open(cache / "rdt-stations-9999-12.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(
             [
