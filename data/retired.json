@@ -810,6 +810,18 @@
    "to": "Hamburg-Altona",
    "until": "2026-10"
   },
+  "ice-226": {
+   "name": "ICE 226",
+   "from": "Nürnberg Hbf",
+   "to": "Dortmund Hbf",
+   "until": "2026-11"
+  },
+  "ice-227": {
+   "name": "ICE 227",
+   "from": "Dortmund Hbf",
+   "to": "Nürnberg Hbf",
+   "until": "2026-11"
+  },
   "ice-2521": {
    "name": "ICE 2521",
    "from": "Köln Hbf",
